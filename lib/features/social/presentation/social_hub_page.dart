@@ -121,6 +121,7 @@ class _SocialHubPageState extends ConsumerState<SocialHubPage> {
   @override
   Widget build(BuildContext context) {
     final policy = ref.watch(accessPolicyProvider).valueOrNull;
+    final scheme = Theme.of(context).colorScheme;
     final canManage = policy?.allows(CodexPermission.manageSocial) == true;
     final canView = policy?.allows(CodexPermission.viewSocial) == true;
     final canCreateContent = policy?.allows(CodexPermission.createSocialContent) == true;
@@ -137,8 +138,14 @@ class _SocialHubPageState extends ConsumerState<SocialHubPage> {
             title: Text(codexText(context, 'مركز السوشيال')),
             bottom: TabBar(
               isScrollable: true,
+              tabAlignment: TabAlignment.start,
               indicatorSize: TabBarIndicatorSize.label,
-              dividerColor: Colors.transparent,
+              indicatorColor: scheme.primary,
+              indicatorWeight: 3,
+              dividerColor: scheme.outlineVariant.withOpacity(.55),
+              labelColor: scheme.primary,
+              unselectedLabelColor: scheme.onSurfaceVariant,
+              labelPadding: const EdgeInsets.symmetric(horizontal: 14),
               labelStyle: TextStyle(fontSize: 12, fontWeight: FontWeight.w900),
               unselectedLabelStyle: TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
               tabs: [
@@ -203,12 +210,16 @@ class _SocialHubPageState extends ConsumerState<SocialHubPage> {
             ),
             for (final account in accounts)
               Card(
+                margin: const EdgeInsets.only(bottom: 10),
+                color: Theme.of(context).colorScheme.surface,
+                elevation: 0,
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(17), side: BorderSide(color: Theme.of(context).colorScheme.outlineVariant.withOpacity(.72))),
                 clipBehavior: Clip.antiAlias,
                 child: InkWell(
                   onTap: () => context.push('/social/accounts/${account['id']}'),
                   child: ListTile(
                     contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-                    leading: CircleAvatar(child: Icon(_platformIcon(account['platform'] as String?))),
+                    leading: CircleAvatar(backgroundColor: Theme.of(context).colorScheme.primary.withOpacity(.11), child: Icon(_platformIcon(account['platform'] as String?), color: Theme.of(context).colorScheme.primary)),
                     title: Text(account['display_name'] as String? ?? codexText(context, 'حساب سوشيال'), maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w800)),
                     subtitle: Text(
                       '${account['platform']} • ${account['handle'] ?? 'اسم المستخدم غير متاح'}\n'
