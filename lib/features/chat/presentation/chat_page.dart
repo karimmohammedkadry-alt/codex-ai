@@ -440,8 +440,9 @@ class _ChatPageState extends ConsumerState<ChatPage> {
           throw StateError('لم يتم إرسال الرسالة لأن رفع المرفق فشل. الملف والرسالة المؤقتة تم تنظيفهما؛ جرّب الإرسال مرة أخرى.');
         }
       }
+      if (!mounted) return;
       _composer.clear();
-      if (mounted) setState(() { _selectedAttachment = null; _selectedAttachmentSize = null; });
+      setState(() { _selectedAttachment = null; _selectedAttachmentSize = null; });
       await _load();
     } catch (error) {
       if (mounted) ScaffoldMessenger.of(context).showSnackBar(
