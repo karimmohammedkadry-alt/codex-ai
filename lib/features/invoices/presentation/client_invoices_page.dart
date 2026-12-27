@@ -169,7 +169,7 @@ class _ClientInvoicesPageState extends ConsumerState<ClientInvoicesPage>{
   }
   return _InvoiceData(invoices,clients,itemsByInvoice,paymentsByInvoice,receiptsByPayment,reversalsByPayment);
  }
- void _refresh()=>setState(()=>_future=_load());
+ void _refresh(){if(!mounted)return;setState(()=>_future=_load());}
  String _clientName(_InvoiceData d,String? id){
   for(final c in d.clients){if(c['id']==id){final company=(c['company_name'] as String?)?.trim();return company?.isNotEmpty==true?company!:c['full_name'] as String? ?? codexText(context, 'عميل');}}
   return codexText(context, 'عميل غير معروف');
