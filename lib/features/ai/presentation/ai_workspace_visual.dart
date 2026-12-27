@@ -14,6 +14,7 @@ class _AiWorkspaceVisualState extends State<AiWorkspaceVisual>
   double _tiltX = -.035;
   double _tiltY = .025;
   int _selectedNode = 0;
+  bool _reduceMotion = false;
 
   static const _nodes = <({String title, String subtitle, IconData icon})>[
     (title: 'Analyze', subtitle: 'Business signals', icon: Icons.insights_rounded),
@@ -28,6 +29,20 @@ class _AiWorkspaceVisualState extends State<AiWorkspaceVisual>
       vsync: this,
       duration: const Duration(seconds: 9),
     )..repeat();
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final reduceMotion = MediaQuery.of(context).disableAnimations;
+    if (_reduceMotion == reduceMotion) return;
+    _reduceMotion = reduceMotion;
+    if (_reduceMotion) {
+      _motion.stop();
+      _motion.value = 0;
+    } else if (!_motion.isAnimating) {
+      _motion.repeat();
+    }
   }
 
   @override
@@ -121,11 +136,11 @@ class _AiWorkspaceVisualState extends State<AiWorkspaceVisual>
                 child: AnimatedBuilder(
                   animation: _motion,
                   builder: (context, child) {
-                    final phase = _motion.value * math.pi * 2;
+                    final phase = _reduceMotion ? 0.0 : _motion.value * math.pi * 2;
                     final transform = Matrix4.identity()
                       ..setEntry(3, 2, .0014)
-                      ..rotateX(_tiltX + math.sin(phase) * .018)
-                      ..rotateY(_tiltY + math.cos(phase) * .025);
+                      ..rotateX(_tiltX + (_reduceMotion ? 0 : math.sin(phase) * .018))
+                      ..rotateY(_tiltY + (_reduceMotion ? 0 : math.cos(phase) * .025));
                     return Transform(
                       alignment: Alignment.center,
                       transform: transform,
@@ -296,13 +311,19 @@ class _WorkspaceNode extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
-    return Material(
-      color: Colors.transparent,
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(13),
-        child: AnimatedContainer(
-          duration: const Duration(milliseconds: 180),
+    return Semantics(
+      button: true,
+      selected: selected,
+      label: '$title. $subtitle',
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          onTap: onTap,
+          borderRadius: BorderRadius.circular(13),
+          child: AnimatedContainer(
+            duration: MediaQuery.disableAnimationsOf(context)
+                ? Duration.zero
+                : const Duration(milliseconds: 180),
           width: 112,
           padding: const EdgeInsets.all(9),
           decoration: BoxDecoration(
@@ -334,6 +355,7 @@ class _WorkspaceNode extends StatelessWidget {
                 style: TextStyle(fontSize: 8, color: colors.onSurfaceVariant),
               ),
             ],
+          ),
           ),
         ),
       ),
