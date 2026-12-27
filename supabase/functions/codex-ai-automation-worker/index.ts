@@ -317,7 +317,7 @@ Deno.serve(async (req: Request) => {
         request_id: row.id,
         attempt: row.attempt_count,
         terminal,
-        persistence_failed: Boolean(updateError),
+        persistence_failed: Boolean(finalizeError),
       }));
     }
   }
