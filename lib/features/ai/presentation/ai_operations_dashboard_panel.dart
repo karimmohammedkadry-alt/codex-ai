@@ -1,3 +1,4 @@
+import 'dart:ui';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -236,28 +237,68 @@ class _AiOpsMetric extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
+    final isAlert = label.contains('فشلت') || label.contains('فشل');
+    final accent = isAlert ? colors.error : colors.primary;
+    final icon = switch (label) {
+      'الوكلاء المفعّلون' => Icons.smart_toy_outlined,
+      'تشغيل آخر 7 أيام' => Icons.history_rounded,
+      'موافقات معلّقة' => Icons.pending_actions_rounded,
+      'أدوات فشلت' => Icons.warning_amber_rounded,
+      'اكتملت' => Icons.check_circle_outline_rounded,
+      'فشلت' => Icons.error_outline_rounded,
+      'تعمل الآن' => Icons.autorenew_rounded,
+      _ => Icons.hourglass_top_rounded,
+    };
     return Container(
       constraints: const BoxConstraints(minWidth: 132),
-      padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 11),
+      padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 12),
       decoration: BoxDecoration(
-        color: colors.surfaceContainerHighest.withOpacity(.42),
-        borderRadius: BorderRadius.circular(13),
-        border: Border.all(color: colors.outlineVariant.withOpacity(.55)),
+        gradient: LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [
+            accent.withOpacity(.09),
+            colors.surfaceContainerHighest.withOpacity(.30),
+          ],
+        ),
+        borderRadius: BorderRadius.circular(15),
+        border: Border.all(color: accent.withOpacity(.16)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         mainAxisSize: MainAxisSize.min,
         children: [
-          Text(
-            value,
-            style: Theme.of(context).textTheme.titleLarge?.copyWith(
-              fontWeight: FontWeight.w900,
-            ),
+          Row(
+            children: [
+              Container(
+                width: 27,
+                height: 27,
+                decoration: BoxDecoration(
+                  color: accent.withOpacity(.12),
+                  borderRadius: BorderRadius.circular(9),
+                ),
+                child: Icon(icon, size: 15, color: accent),
+              ),
+              const Spacer(),
+              Text(
+                value,
+                style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                  fontWeight: FontWeight.w900,
+                  color: isAlert ? accent : colors.onSurface,
+                  fontFeatures: const [FontFeature.tabularFigures()],
+                ),
+              ),
+            ],
           ),
-          const SizedBox(height: 3),
+          const SizedBox(height: 9),
           Text(
             codexText(context, label),
-            style: Theme.of(context).textTheme.bodySmall,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: Theme.of(context).textTheme.bodySmall?.copyWith(
+              color: colors.onSurfaceVariant,
+              fontWeight: FontWeight.w700,
+            ),
           ),
         ],
       ),
