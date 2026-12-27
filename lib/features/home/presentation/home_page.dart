@@ -313,36 +313,59 @@ class _MetricCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
     return Card(
       margin: EdgeInsets.zero,
+      color: scheme.surface,
+      elevation: 0,
       clipBehavior: Clip.antiAlias,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(17),
+        side: BorderSide(color: scheme.outlineVariant.withOpacity(.72)),
+      ),
       child: Padding(
-        padding: const EdgeInsets.all(17),
+        padding: const EdgeInsets.all(16),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Row(children: [
               Container(
-                width: 40,
-                height: 40,
+                width: 42,
+                height: 42,
                 decoration: BoxDecoration(
-                  color: color.withOpacity(.10),
+                  gradient: LinearGradient(
+                    begin: Alignment.topLeft,
+                    end: Alignment.bottomRight,
+                    colors: [color.withOpacity(.17), color.withOpacity(.06)],
+                  ),
                   borderRadius: BorderRadius.circular(13),
+                  border: Border.all(color: color.withOpacity(.13)),
                 ),
                 child: Icon(icon, color: color, size: 20),
               ),
               const Spacer(),
-              Text(value, style: theme.textTheme.headlineSmall?.copyWith(
-                fontSize: 25,
-                fontWeight: FontWeight.w900,
-                fontFeatures: const [FontFeature.tabularFigures()],
-              )),
+              Text(
+                value,
+                style: theme.textTheme.headlineSmall?.copyWith(
+                  fontSize: 25,
+                  fontWeight: FontWeight.w900,
+                  fontFeatures: const [FontFeature.tabularFigures()],
+                ),
+              ),
             ]),
-            const SizedBox(height: 15),
+            const SizedBox(height: 14),
             Text(title, style: theme.textTheme.titleMedium?.copyWith(fontSize: 13, fontWeight: FontWeight.w900)),
-            const SizedBox(height: 4),
-            Text(foot, maxLines: 2, overflow: TextOverflow.ellipsis,
-              style: theme.textTheme.bodySmall?.copyWith(fontSize: 10, color: theme.colorScheme.onSurfaceVariant)),
+            const SizedBox(height: 5),
+            Text(
+              foot,
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              style: theme.textTheme.bodySmall?.copyWith(
+                fontSize: 10,
+                height: 1.4,
+                color: scheme.onSurfaceVariant,
+              ),
+            ),
           ],
         ),
       ),
@@ -352,27 +375,46 @@ class _MetricCard extends StatelessWidget {
 
 class _ActionTile extends StatelessWidget {
   const _ActionTile({required this.icon, required this.title, required this.subtitle, required this.onTap});
-  final IconData icon; final String title, subtitle; final VoidCallback onTap;
+  final IconData icon;
+  final String title;
+  final String subtitle;
+  final VoidCallback onTap;
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
     return Card(
       margin: EdgeInsets.zero,
+      color: scheme.surface,
+      elevation: 0,
       clipBehavior: Clip.antiAlias,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(17),
+        side: BorderSide(color: scheme.outlineVariant.withOpacity(.72)),
+      ),
       child: InkWell(
-        borderRadius: BorderRadius.circular(CodexColors.radiusLg),
+        borderRadius: BorderRadius.circular(17),
         onTap: onTap,
         child: Padding(
           padding: const EdgeInsets.all(15),
           child: Row(children: [
             Container(
-              width: 44,
-              height: 44,
+              width: 45,
+              height: 45,
               decoration: BoxDecoration(
-                color: theme.colorScheme.primary.withOpacity(.08),
-                borderRadius: BorderRadius.circular(13),
+                gradient: LinearGradient(
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                  colors: [
+                    scheme.primary.withOpacity(.15),
+                    scheme.secondary.withOpacity(.07),
+                  ],
+                ),
+                borderRadius: BorderRadius.circular(14),
+                border: Border.all(color: scheme.primary.withOpacity(.12)),
               ),
-              child: Icon(icon, color: theme.colorScheme.primary),
+              child: Icon(icon, color: scheme.primary, size: 21),
             ),
             const SizedBox(width: 12),
             Expanded(child: Column(
@@ -380,12 +422,26 @@ class _ActionTile extends StatelessWidget {
               children: [
                 Text(title, style: theme.textTheme.titleMedium?.copyWith(fontSize: 13, fontWeight: FontWeight.w900)),
                 const SizedBox(height: 4),
-                Text(subtitle, maxLines: 2, overflow: TextOverflow.ellipsis,
-                  style: theme.textTheme.bodySmall?.copyWith(fontSize: 10)),
+                Text(
+                  subtitle,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    fontSize: 10,
+                    height: 1.4,
+                    color: scheme.onSurfaceVariant,
+                  ),
+                ),
               ],
             )),
             const SizedBox(width: 8),
-            Icon(Icons.arrow_forward_ios_rounded, size: 13, color: theme.colorScheme.onSurfaceVariant),
+            Icon(
+              Directionality.of(context) == TextDirection.rtl
+                  ? Icons.arrow_back_ios_rounded
+                  : Icons.arrow_forward_ios_rounded,
+              size: 13,
+              color: scheme.onSurfaceVariant,
+            ),
           ]),
         ),
       ),
