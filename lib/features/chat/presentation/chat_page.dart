@@ -806,7 +806,7 @@ class _ChatHero extends StatelessWidget {
     padding: const EdgeInsets.all(19),
     decoration: BoxDecoration(
       borderRadius: BorderRadius.circular(23),
-      gradient: const LinearGradient(begin: Alignment.topRight, end: Alignment.bottomLeft, colors: [Color(0xFF2563EB), Color(0xFF173B86), Color(0xFF080A0F)]),
+      gradient: const LinearGradient(begin: Alignment.topRight, end: Alignment.bottomLeft, colors: [Color(0xFF2563EB), Color(0xFF173B86), Color(0xFF1C2A3D)]),
       boxShadow: [BoxShadow(color: const Color(0xFF2563EB).withOpacity(.14), blurRadius: 22, offset: const Offset(0, 9))],
     ),
     child: Row(children: [
