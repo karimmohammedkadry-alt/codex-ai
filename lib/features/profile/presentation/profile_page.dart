@@ -45,6 +45,7 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
       final client = ref.read(supabaseClientProvider);
       if (client == null) throw StateError('خدمة قاعدة البيانات غير متاحة.');
       await client.rpc('update_own_profile_name', params: {'p_full_name': value});
+      if (!mounted) return;
       ref.invalidate(currentProfileProvider);
       _message('تم تحديث الاسم الظاهر.');
     } catch (_) {
@@ -64,6 +65,7 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
     setState(() => _changing = true);
     try {
       await ref.read(authServiceProvider).updatePassword(value);
+      if (!mounted) return;
       _newPassword.clear();
       _message('تم تغيير كلمة المرور');
     } on PasswordSecurityException catch (error) {
