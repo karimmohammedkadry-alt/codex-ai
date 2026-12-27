@@ -183,7 +183,7 @@ class _EmployeeTargetsPageState extends ConsumerState<EmployeeTargetsPage> {
     );
     if (values == null || !mounted) return;
     try {
-      await db.from('employee_target_updates').insert({
+      final inserted = await db.from('employee_target_updates').insert({
         'target_id': target['id'],
         'employee_uid': uid,
         'submitted_by_uid': uid,
@@ -191,7 +191,10 @@ class _EmployeeTargetsPageState extends ConsumerState<EmployeeTargetsPage> {
         'note': values['note'],
         'evidence_url': values['evidence_url'],
         'status': 'pending',
-      });
+      }).select('id').maybeSingle();
+      if (inserted == null) {
+        throw StateError('Target progress update was not submitted.');
+      }
       _message(codexText(context, 'تم إرسال الإنجاز للمراجعة.'));
       await _load();
     } catch (e) {
