@@ -251,49 +251,35 @@ Deno.serve(async (req: Request) => {
       if (runError || !run) throw new Error("Unable to create the Agent audit run.");
       runId = run.id;
 
-      const { error: linkError } = await admin
+      const { data: linkData, error: linkError } = await admin
         .from("codex_ai_automation_requests")
         .update({ agent_run_id: runId, updated_at: new Date().toISOString() })
-        .eq("id", row.id)
-        .eq("status", "processing")
-        .eq("claimed_by_uid", WORKER_ID)
-        .eq("attempt_count", row.attempt_count);
-      if (linkError) throw new Error("Unable to link the Agent audit run to its request.");
-
-      const result = await analyze(row);
-      const finishedAt = new Date().toISOString();
-      const { error: auditError } = await admin
-        .from("codex_ai_agent_runs")
-        .update({
-          status: "succeeded",
-          output_summary: result.summary,
-          model_provider: result.provider,
-          model_name: result.model,
-          finished_at: finishedAt,
-          heartbeat_at: finishedAt,
-          worker_lease_expires_at: null,
-        })
-        .eq("id", runId);
-      if (auditError) throw new Error("Unable to persist the Agent audit result.");
-
-      const { data, error } = await admin
-        .from("codex_ai_automation_requests")
-        .update({
-          status: "completed",
-          result_summary: result.summary,
-          agent_run_id: runId,
-          error_message: null,
-          completed_at: finishedAt,
-          lease_expires_at: null,
-          updated_at: finishedAt,
-        })
         .eq("id", row.id)
         .eq("status", "processing")
         .eq("claimed_by_uid", WORKER_ID)
         .eq("attempt_count", row.attempt_count)
         .select("id")
         .maybeSingle();
-      if (error || !data) throw new Error("Request lease was lost before completion could be saved.");
+      if (linkError || !linkData) throw new Error("Unable to link the Agent audit run to its request.");
+
+      const result = await analyze(row);
+      const { data: finalized, error: finalizeError } = await admin.rpc(
+        "finish_codex_ai_automation_request",
+        {
+          p_request_id: row.id,
+          p_attempt_count: row.attempt_count,
+          p_worker_id: WORKER_ID,
+          p_request_status: "completed",
+          p_agent_run_id: runId,
+          p_result_summary: result.summary,
+          p_error_message: null,
+          p_model_provider: result.provider,
+          p_model_name: result.model,
+        },
+      );
+      if (finalizeError || finalized !== true) {
+        throw new Error("Request lease was lost or atomic finalization failed.");
+      }
       results.push({ request_id: row.id, status: "completed" });
       console.info(JSON.stringify({
         worker: WORKER_ID,
@@ -304,44 +290,26 @@ Deno.serve(async (req: Request) => {
       }));
     } catch (error) {
       const message = String(error).slice(0, 900);
-      const finishedAt = new Date().toISOString();
-      if (runId) {
-        const { error: auditError } = await admin
-          .from("codex_ai_agent_runs")
-          .update({
-            status: "failed",
-            error_message: message,
-            finished_at: finishedAt,
-            worker_lease_expires_at: null,
-          })
-          .eq("id", runId);
-        if (auditError) {
-          console.error(JSON.stringify({
-            worker: WORKER_ID,
-            event: "audit_failure_persist_failed",
-            request_id: row.id,
-          }));
-        }
-      }
+      // Request state and audit-run state transition together in one database transaction.
+      const { data: finalized, error: finalizeError } = await admin.rpc(
+        "finish_codex_ai_automation_request",
+        {
+          p_request_id: row.id,
+          p_attempt_count: row.attempt_count,
+          p_worker_id: WORKER_ID,
+          p_request_status: "failed",
+          p_agent_run_id: runId,
+          p_result_summary: null,
+          p_error_message: message,
+          p_model_provider: null,
+          p_model_name: null,
+        },
+      );
 
-      // Keep failed state so the SQL claim function applies exponential-ish cooldown.
       const terminal = row.attempt_count >= 3;
-      const { error: updateError } = await admin
-        .from("codex_ai_automation_requests")
-        .update({
-          status: "failed",
-          agent_run_id: runId,
-          error_message: message,
-          completed_at: terminal ? finishedAt : null,
-          lease_expires_at: null,
-          updated_at: finishedAt,
-        })
-        .eq("id", row.id)
-        .eq("status", "processing")
-        .eq("claimed_by_uid", WORKER_ID)
-        .eq("attempt_count", row.attempt_count);
-
-      const status = updateError ? "persistence_failed" : terminal ? "failed" : "retry_scheduled";
+      const status = finalizeError || finalized !== true
+        ? "persistence_failed"
+        : terminal ? "failed" : "retry_scheduled";
       results.push({ request_id: row.id, status });
       console.error(JSON.stringify({
         worker: WORKER_ID,
