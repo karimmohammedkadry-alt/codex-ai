@@ -204,7 +204,29 @@ class ClientDetailsPage extends ConsumerWidget {
 
   Future<void> _openClientEmail(BuildContext context, Client client) async {
     final email = client.email.trim();
-    final validEmail = RegExp(r'^[^\\s@]+@[^\\s@]+\\.[^\\s@]+
+    final at = email.indexOf('@');
+    final validEmail = at > 0 &&
+        email.lastIndexOf('.') > at + 1 &&
+        !email.contains(' ');
+    if (!validEmail) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(codexText(context, 'البريد الإلكتروني غير صالح. راجع بيانات العميل أولًا.'))),
+      );
+      return;
+    }
+    final uri = Uri(
+      scheme: 'mailto',
+      path: email,
+      queryParameters: {'subject': codexText(context, 'متابعة من CODEX')},
+    );
+    final opened = await launchUrl(uri, mode: LaunchMode.externalApplication);
+    if (!opened && context.mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(codexText(context, 'تعذر فتح تطبيق البريد الإلكتروني.'))),
+      );
+    }
+  }
+
     final phoneStatus = client.customFields['phone_status']?.toString() ?? '';
     if (client.source == 'CODEX Sales Contact Pack' && phoneStatus != 'تم التحقق يدويًا') {
       ScaffoldMessenger.of(context).showSnackBar(
