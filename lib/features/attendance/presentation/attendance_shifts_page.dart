@@ -333,7 +333,10 @@ class AttendanceShiftsPage extends ConsumerWidget {
         if (shift == null) {
           payload.remove('updated_by_uid');
           payload['created_by_uid'] = client.auth.currentUser!.id;
-          await client.from('attendance_shifts').insert(payload);
+          final inserted = await client.from('attendance_shifts').insert(payload).select('id').maybeSingle();
+          if (inserted == null) {
+            throw StateError('Attendance shift was not created.');
+          }
         } else {
           final updated = await client.from('attendance_shifts')
               .update(payload)
