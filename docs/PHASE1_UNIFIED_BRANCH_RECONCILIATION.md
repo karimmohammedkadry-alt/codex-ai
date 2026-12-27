@@ -1,0 +1,103 @@
+# CODEX Phase 1 — Unified Branch Reconciliation & Consolidation
+
+Date: 2026-12-27
+Repository: karimmohammedkadry-alt/codex-ai
+Working branch: codex/unified-mainline-phase1-2026-12-27
+Source baseline: design/d9-visual-update-center-2026-12-26
+Target: a reviewed unified development line; `main` remains untouched.
+
+## 1. Branch safety and ancestry findings
+
+- Created the unified working branch from the D9 design branch. This preserves the current D9 baseline and keeps the work isolated from `main`.
+- GitHub compare reports D9 vs `main`: diverged, D9 ahead by 2,242 and behind by 3, with merge base `f41495732230497c4c1e45ed1b0b14d53cadec82`. The compare API file list is capped; the ahead count is not a count of unique product features.
+- `phase56-integrated-main` vs `main`: diverged, 123 ahead and 189 behind, merge base `f1a6b834d2ffd2d36e77ede666f200b3f11f8ad2`.
+- D9 vs `phase56-integrated-main`: diverged, phase56 is 123 commits ahead and 2,428 behind D9 from the shared merge base. Compare reports 68 changed files, including app shell/router/access policy and sales, AI, chat, integrations, knowledge, audit, infrastructure and Social UI.
+- The older phase56 branch must not be merged wholesale into D9. Its own final audit records a materially older schema snapshot (62 tables / 62 RLS) while newer D9 phase-1 documentation records 86 public tables and later phase-1 completion documentation records 89. Treat its 68-file delta as a selective review list, not a merge instruction.
+- `codex/phase1-core-redesign-ai-foundation` is an ancestor of D9 (compare reports it is behind D9 by 338 commits, with no changed files when comparing that branch to D9). Its completed feature work is therefore already represented in the D9 ancestry; do not cherry-pick it again.
+- No merge, force push, main-branch update, Production database write, Vercel deployment, or backup deletion was performed.
+
+## 2. Current navigation and route inventory (source verified)
+
+The current GoRouter uses a single ShellRoute and retains dedicated routes for feature pages and detail flows:
+
+- Home: `/home`
+- Business: `/clients` (+ new/detail/edit), `/crm`, `/sales`, `/contracts`, `/invoices`
+- Operations: `/projects` (+ lifecycle), `/tasks`, `/calendar`, `/knowledge`, `/automation`
+- Social: `/social` (+ account detail); SocialHubPage already composes Accounts, Content, Campaigns and Analytics tabs.
+- Team: `/chat`, `/attendance`, `/attendance/shifts`, `/targets`, `/users`
+- Control: `/erp`, `/reports`, `/notifications`, `/ai`, `/integrations`, `/infrastructure`, `/audit`, `/approvals`, `/settings`, `/settings/excel-training`, `/settings/system-logs`, `/profile`.
+
+The desktop sidebar already groups most of these routes into Business, Operations, Team, Social and Control sections. Mobile exposes a reduced bottom bar and a More sheet with the same groups. These are navigation groups only: feature routes remain independent, and there is not yet a persistent internal center navigation with a real center Overview for every group. This is the primary Phase 1 architecture gap.
+
+## 3. Functional consolidation rules
+
+1. Preserve every existing route as a compatibility route until all in-app links, notifications, deep links and permissions are migrated.
+2. Use one canonical center shell per major hub. The center root must open a working Overview dashboard, not an intermediate page of launch cards.
+3. Put secondary page navigation inside that center shell (desktop secondary sidebar/tabs; mobile scrollable tabs or an in-center menu).
+4. Keep child screens distinct and reuse their current repositories/providers/RPCs; do not combine unrelated screens into a single giant widget.
+5. A shared workflow may have one canonical action/service, while multiple screens can link to it. Do not duplicate business writes.
+6. Keep finance as a distinct internal center/section with invoices, payments, expenses, receipts and refunds; do not bury all finance functionality in a generic ERP dashboard.
+7. Treat AI Center as a first-class internal center with Overview, Assistant, Agents, Runs, Automation, Knowledge, Integrations and Settings. Preserve current AI Agent console/runtime boundaries and permissions.
+8. Preserve existing role/department/per-user permission model. Client navigation checks are hints only; Supabase RLS and guarded RPC/Edge Function authorization remain authoritative.
+9. Keep social OAuth connections, token vault references, account IDs, posts, campaigns and metrics intact. Do not recreate or reseed Social records.
+10. Keep excluded functionality excluded: no Leave Management, no electronic signature workflow, no Payroll, no Help Center/About pages unless separately requested.
+
+## 4. Existing source components to reuse
+
+| Area | Existing source | Consolidation direction |
+|---|---|---|
+| Clients / CRM | clients page, details/form, repository/providers; CRM page/repository/providers | Business Center: shared client identity and lifecycle; preserve detail/edit routes |
+| Sales | sales pipeline, sales activity, quotations/contract/invoice schema | Business Center: shared opportunity and quote workflow; do not create parallel lead/client entities |
+| Projects / Tasks | projects page/lifecycle, tasks page/repository/providers/model, calendar | Operations Center: project workspace + task/timeline/calendar views; preserve project/task IDs |
+| Finance | ERP page/finance panels, invoices page, payment/expense tables and RPCs | Finance Center: one finance data contract and clear invoices/collections/expenses views |
+| People | users page/repository, attendance/shifts, targets, chat | People Center: employee profile, role authority, specialty, department and per-user overrides remain distinct concepts |
+| AI | assistant page, agent console/memory dialogs, AI operations panel, automation, knowledge, integrations | AI Center: keep separate views and runtime tools, no fake combined assistant |
+| Social | SocialHubPage + account dashboard/content/campaigns/analytics | Preserve existing tabbed workspace; add deep links only where permission-safe |
+| Control | reports, monitoring, audit, approvals, settings, logs | Control Center: owner-only logs stay under Settings; shared profile/notifications remain global utilities |
+
+## 5. Permission and data-contract safeguards
+
+- Existing access policy maps route families to the current permission catalog. Any new hub root/subroute must map to the correct existing permission(s) before routing is enabled.
+- Existing roles are Owner/Admin/Member. Employee specialty (Sales/Marketing/Media/etc.) and department must not be conflated with account authority.
+- Existing RBAC structures include roles, permissions, role_permissions, user_permission_overrides, department_permissions and app_users. Do not introduce a parallel permission engine.
+- Existing app_users/firebase_uid and related helper names are legacy identity dependencies. Do not rename/drop them as part of page consolidation.
+- Department is currently represented by text fields/department keys; no new normalized departments table is assumed.
+- Existing clients, tasks, projects, invoices, payments, contracts, social accounts/posts/campaigns and AI tables are canonical starting points. No destructive schema change is justified by a UI merge.
+- No Production migrations are included in this phase. Any future schema gap must be separately documented and separately approved before Production application.
+
+## 6. Phase 56 selective integration review queue
+
+The 68-file compare delta requires per-file review before any cherry-pick or manual port. Priority source areas:
+- `lib/app/app_shell.dart`, `lib/core/router/app_router.dart`, `lib/core/security/access_policy.dart`: navigation and route/permission conflict risk.
+- `lib/features/ai/presentation/ai_assistant_page.dart`: assistant behavior and current D9 runtime compatibility.
+- `lib/features/chat/presentation/chat_page.dart`: message/file behavior and storage/RLS assumptions.
+- `lib/features/integrations/presentation/integrations_page.dart`: OAuth/provider configuration and permissions.
+- `lib/features/knowledge/presentation/knowledge_base_page.dart`: review lifecycle and protected state transitions.
+- `lib/features/sales/presentation/sales_activity_page.dart` and `sales_pipeline_page.dart`: activity and pipeline behavior.
+- Social content/campaign/analytics screens: compare against the D9 tabbed Social Hub before porting.
+- Audit/infrastructure screens: compare current policy checks and live schema assumptions.
+
+Do not import older migration histories or older schema counts from phase56 into the unified branch. Any source behavior not present in D9 must be isolated, reviewed, and ported without reverting newer migrations or security fixes.
+
+## 7. Verification status and exit gate
+
+Completed in this checkpoint:
+- Unified branch created from D9.
+- Main/D9/phase56/phase1 ancestry comparisons reviewed.
+- Current shell and router source reviewed.
+- Current route families and existing page compositions mapped.
+- Existing access-policy route mapping reviewed.
+- Consolidation rules and selective phase56 review queue recorded.
+
+Still required before Phase 1 can be declared complete:
+- Inspect every feature page, repository/provider and its read/write contracts (not just route existence).
+- Complete page-by-page state/action/permission matrix (loading, empty, populated, error, unauthorized, create/edit/detail).
+- Review the 68 phase56 delta files and selectively port any unique missing behavior.
+- Implement the canonical center roots, real Overview screens and persistent internal navigation without breaking compatibility routes.
+- Add route-to-permission mappings for all new center roots/subroutes.
+- Source review of all affected files after changes.
+- Final tests are intentionally deferred to Phase 5 per the agreed project sequence; this report does not claim runtime acceptance or 100% completion.
+
+## 8. Explicit non-actions
+
+No `main` update, PR merge, force push, Vercel build/deploy, Production database write, test environment creation, sample Production data insertion, backup deletion, retention/expiry rule, or paid AI billing activation.
