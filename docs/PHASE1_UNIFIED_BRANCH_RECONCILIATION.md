@@ -21,11 +21,14 @@ Target: a reviewed unified development line; `main` remains untouched.
 The current GoRouter uses a single ShellRoute and retains dedicated routes for feature pages and detail flows:
 
 - Home: `/home`
-- Business: `/clients` (+ new/detail/edit), `/crm`, `/sales`, `/contracts`, `/invoices`
-- Operations: `/projects` (+ lifecycle), `/tasks`, `/calendar`, `/knowledge`, `/automation`
+- Business: `/business-center` with nested Clients (+ new/detail/edit), CRM, Sales and Contracts. Legacy Business invoice links redirect to Finance.
+- Operations: `/operations-center` with nested Projects (+ lifecycle), Tasks and Calendar. Knowledge and Automation are no longer duplicated here; their canonical home is AI Center.
+- Finance: `/finance-center` with the finance overview and nested Invoices/Reports.
+- AI: `/ai-center` with Assistant, Agents & Runs, Automation, Knowledge and Integrations.
 - Social: `/social` (+ account detail); SocialHubPage already composes Accounts, Content, Campaigns and Analytics tabs.
-- Team: `/chat`, `/attendance`, `/attendance/shifts`, `/targets`, `/users`
-- Control: `/erp`, `/reports`, `/notifications`, `/ai`, `/integrations`, `/infrastructure`, `/audit`, `/approvals`, `/settings`, `/settings/excel-training`, `/settings/system-logs`, `/profile`.
+- People: `/people-center` with Users, Chat, Attendance (+ shifts) and Targets.
+- Control: `/control-center` with Monitoring, Reports, Approvals, Audit and Settings (+ Owner-only System Logs and permission-gated Excel training).
+- Shared utilities remain Notifications and Profile.
 
 The desktop sidebar already groups most of these routes into Business, Operations, Team, Social and Control sections. Mobile exposes a reduced bottom bar and a More sheet with the same groups. At the D9 baseline, these were navigation groups only and there was no real Overview route for each center. The implementation checkpoint below now adds canonical center roots, nested child routes and persistent internal navigation for Business, Operations, People, Finance, AI and Control. Social retains its existing tabbed workspace.
 
@@ -86,8 +89,8 @@ A source change has now been committed to `lib/app/app_shell.dart` on the unifie
 - Added a persistent, permission-filtered secondary navigation strip inside the workspace for Business, Operations, Team and Control route families.
 - The strip appears consistently in desktop, tablet and phone shell layouts.
 - It links existing screens rather than replacing them, preserving existing feature route paths and deep-link compatibility.
-- Business navigation reuses CRM, Clients, Sales, Contracts and Invoices.
-- Operations navigation reuses Projects, Tasks, Calendar, Knowledge and Automation.
+- Business navigation reuses Clients, CRM, Sales and Contracts; invoicing is owned by Finance.
+- Operations navigation reuses Projects, Tasks and Calendar; AI Knowledge and Automation are owned by AI Center.
 - Team navigation reuses Users, Attendance, Targets and Chat.
 - Control navigation exposes the existing AI Center, Finance, Reports, Integrations, Monitoring, Approvals and Settings destinations.
 - Social remains on its existing integrated tabbed workspace; it already has Accounts, Content, Campaigns and Analytics inside the Social Hub.
@@ -117,17 +120,17 @@ Visual verification is still pending a real Flutter build and screenshots on lig
 
 Added a real center Overview route and child-route structure on the unified branch:
 
-- Business Center: `/business-center`, with nested Clients (including new/detail/edit), CRM, Sales, Contracts and Invoices.
-- Operations Center: `/operations-center`, with nested Projects (including lifecycle), Tasks, Calendar, Knowledge and Automation.
+- Business Center: `/business-center`, with nested Clients (including new/detail/edit), CRM, Sales and Contracts. The old nested Business invoice route redirects to Finance.
+- Operations Center: `/operations-center`, with nested Projects (including lifecycle), Tasks and Calendar. Old Operations Knowledge/Automation paths redirect to AI Center.
 - People Center: `/people-center`, with nested Users, Chat, Attendance (including shifts) and Targets.
-- Finance Center: `/finance-center`, with nested ERP, Invoices and Reports.
+- Finance Center: `/finance-center`, with the finance overview and nested Invoices and Reports.
 - AI Center: `/ai-center`, with nested Assistant, Agents & Runs, Automation, Knowledge and Integrations.
 - Control Center: `/control-center`, with nested Monitoring, Reports, Approvals, Audit and Settings. Owner-only System Logs and permission-gated Excel training are nested under Control Center Settings.
 - Social remains its existing full tabbed workspace; no redundant launch/picker screen was added.
 
 Each Overview now opens directly as a center workspace. Child pages remain distinct Flutter pages but use nested routes, so the in-center navigation stays in context. Old top-level routes remain as compatibility routes for saved links, notifications and existing callers.
 
-The Overview pages display permission-filtered shortcuts. Business and Operations also show live summary values through existing client, CRM, task and project providers. Finance opens directly on the existing ERP/finance dashboard as its Overview. Its duplicate project-list query and project connectivity KPIs were removed so project execution remains owned by Operations Center; project financial summaries remain in Finance. AI Center shows the existing live AI operations panel. No sample or invented KPI values were introduced. The AI Agents & Runs page reuses the existing protected agent console and run-history implementation rather than creating a parallel runtime. The AI summary is loaded once at the center root; the child page does not repeat the same metrics query.
+The Overview pages display permission-filtered shortcuts. Business and Operations also show live summary values through existing client, CRM, task and project providers. Business invoicing is routed to Finance, while Knowledge Base and Automation have one canonical home in AI Center; duplicate Operations routes redirect to their AI Center equivalents. Finance opens directly on the existing ERP/finance dashboard as its Overview. Its duplicate project-list query and project connectivity KPIs were removed so project execution remains owned by Operations Center; project financial summaries remain in Finance. AI Center shows the existing live AI operations panel. No sample or invented KPI values were introduced. The AI Agents & Runs page reuses the existing protected agent console and run-history implementation rather than creating a parallel runtime. The AI summary is loaded once at the center root; the child page does not repeat the same metrics query.
 
 Permission checks were added for every center root and nested child route. Client creation/edit keeps its stricter manage/update-assigned checks. Control Center system logs remain Owner-only; nested Excel training retains the existing manage-settings/import-clients permission. Supabase RLS remains authoritative.
 
@@ -150,6 +153,10 @@ Completed in this checkpoint:
 - Nested center routes added for business, operations, people, finance, AI and control modules.
 - Existing detail flows retained under nested routes where applicable; old top-level routes remain available for compatibility.
 - Persistent in-center navigation added to desktop, tablet and phone shell layouts.
+- More-menu, desktop-sidebar utilities and workspace search destinations now use canonical nested center routes instead of opening duplicate legacy top-level pages.
+- Workspace titles and active navigation state recognize nested center routes; old direct links remain compatible.
+- Duplicate Knowledge Base/Automation navigation was removed from Operations; legacy Operations paths redirect to AI Center.
+- Duplicate Business invoice navigation was removed; its legacy nested route redirects to Finance Center.
 - Business/Operations live overview summaries use existing providers; Finance and AI reuse existing operational panels.
 - Dedicated AI Agents & Runs workspace added around the existing protected console and run history.
 - Owner-only system logs and Excel import permissions retained under Control Center Settings.
