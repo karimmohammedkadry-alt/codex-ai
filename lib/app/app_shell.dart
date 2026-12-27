@@ -758,13 +758,7 @@ class _HubNavigationBar extends StatelessWidget {
           itemBuilder: (context, index) {
             final item = items[index];
             final selected = location == item.location ||
-                (item.location != '/crm' && item.location != '/projects' &&
-                 item.location != '/users' && item.location != '/infrastructure' &&
-                 location.startsWith('${item.location}/')) ||
-                (item.location == '/crm' && location == '/crm') ||
-                (item.location == '/projects' && location == '/projects') ||
-                (item.location == '/users' && location == '/users') ||
-                (item.location == '/infrastructure' && location == '/infrastructure');
+                location.startsWith('${item.location}/');
             final label = language == 'en' ? switch (item.label) {
               'نظرة عامة' => 'Overview',
               'العملاء' => 'Clients',
