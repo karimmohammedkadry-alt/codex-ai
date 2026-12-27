@@ -96,13 +96,16 @@ class _ClientFormPageState extends ConsumerState<ClientFormPage> {
     super.initState();
     _nextFollowUpAt = DateTime.tryParse(widget.client?.nextFollowUpAt ?? '')?.toLocal();
   }
-  String? _required(String? value) => value == null || value.trim().isEmpty ? 'الحقل مطلوب' : null;
+  String? _required(String? value) => value == null || value.trim().isEmpty
+      ? codexText(context, 'الحقل مطلوب')
+      : null;
   String? _phoneValidator(String? value) {
-    if (widget.client?.source == 'CODEX Sales Contact Pack' && (value == null || value.trim().isEmpty)) return null;
+    if (widget.client?.source == 'CODEX Sales Contact Pack' &&
+        (value == null || value.trim().isEmpty)) return null;
     return _required(value);
   }
   Future<void> _save() async {
-    if (!_formKey.currentState!.validate()) return;
+    if (_saving || !_formKey.currentState!.validate()) return;
     setState(() => _saving = true);
     final old = widget.client;
     final client = Client(id: old?.id ?? generateUuidV4(), name: _name.text.trim(), company: _company.text.trim(), phone: _phone.text.trim(), email: _email.text.trim(), address: _address.text.trim(), status: _status, notes: _notes.text.trim(), assignedToUserId: old?.assignedToUserId, createdByUserId: old?.createdByUserId, source: old?.source, customFields: old?.customFields ?? const {}, lastContactedAt: old?.lastContactedAt, nextFollowUpAt: _nextFollowUpAt?.toUtc().toIso8601String(), importBatchId: old?.importBatchId, createdAt: old?.createdAt, updatedAt: old?.updatedAt, isArchived: old?.isArchived ?? false);
@@ -119,7 +122,7 @@ class _ClientFormPageState extends ConsumerState<ClientFormPage> {
     body: Form(key: _formKey, child: ListView(padding: const EdgeInsets.all(16), children: [
       _ClientFormHero(isEditing: widget.client != null, clientName: widget.client?.name),
       const SizedBox(height: 16),
-      TextFormField(controller: _name, validator: (value) => _required(value) == null ? null : codexText(context, 'الحقل مطلوب'), decoration: InputDecoration(labelText: codexText(context, 'اسم العميل *'))),
+      TextFormField(controller: _name, validator: _required, decoration: InputDecoration(labelText: codexText(context, 'اسم العميل *'))),
       const SizedBox(height: 12), TextFormField(controller: _company, decoration: InputDecoration(labelText: codexText(context, 'الشركة'))),
       const SizedBox(height: 12), TextFormField(controller: _phone, validator: _phoneValidator, keyboardType: TextInputType.phone, decoration: InputDecoration(labelText: codexText(context, widget.client?.source == 'CODEX Sales Contact Pack' ? 'رقم الهاتف (يمكن استكماله لاحقًا)' : 'رقم الهاتف *'), helperText: codexText(context, widget.client?.source == 'CODEX Sales Contact Pack' ? 'استكمل الرقم عند التحقق منه من مصدر موثوق' : 'رقم الهاتف إلزامي'))),
       const SizedBox(height: 12), TextFormField(controller: _email, keyboardType: TextInputType.emailAddress, decoration: InputDecoration(labelText: codexText(context, 'البريد الإلكتروني (اختياري)'))),
@@ -144,7 +147,9 @@ class _ClientFormPageState extends ConsumerState<ClientFormPage> {
                   firstDate: DateTime(2020),
                   lastDate: DateTime(2100),
                 );
-                if (picked != null) setState(() => _nextFollowUpAt = picked);
+                if (picked != null && mounted) {
+                  setState(() => _nextFollowUpAt = picked);
+                }
               },
               icon: const Icon(Icons.calendar_month_outlined),
             ),
