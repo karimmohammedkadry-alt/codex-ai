@@ -8,6 +8,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import 'app/codex_app.dart';
 import 'core/config/app_config.dart';
 import 'core/logging/app_logger.dart';
+import 'core/widgets/codex_brand_mark.dart';
 
 void main() {
   runZonedGuarded(() {
@@ -241,25 +242,7 @@ class _CodexLoadingScreenState extends State<_CodexLoadingScreen>
                 builder: (context, child) => Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Container(
-                      width: 62,
-                      height: 62,
-                      decoration: BoxDecoration(
-                        color: const Color(0xFFEFF6FF),
-                        borderRadius: BorderRadius.circular(19),
-                        border: Border.all(color: const Color(0xFFDBEAFE)),
-                      ),
-                      alignment: Alignment.center,
-                      child: const Text(
-                        'C',
-                        style: TextStyle(
-                          color: Color(0xFF2563EB),
-                          fontSize: 44,
-                          height: 1,
-                          fontWeight: FontWeight.w900,
-                        ),
-                      ),
-                    ),
+                    const CodexBrandMark(size: 62),
                     const SizedBox(height: 34),
                     Row(
                       children: [
