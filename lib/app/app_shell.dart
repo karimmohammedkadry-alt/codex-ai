@@ -518,12 +518,12 @@ class AppShell extends ConsumerWidget {
                                     _CodexUiEffects.tap();
                                     final id = Uri.encodeComponent(record['id'] as String);
                                     final destination = switch (kind) {
-                                      'client' => '/clients/$id',
+                                      'client' => '/business-center/clients/$id',
                                       'task' => '/tasks?taskId=$id',
-                                      'sale' || 'quotation' => '/sales',
-                                      'contract' => '/contracts',
-                                      'invoice' => '/invoices',
-                                      _ => '/projects/$id/lifecycle',
+                                      'sale' || 'quotation' => '/business-center/sales',
+                                      'contract' => '/business-center/contracts',
+                                      'invoice' => '/finance-center/invoices',
+                                      _ => '/operations-center/projects/$id/lifecycle',
                                     };
                                     context.go(destination);
                                   },
