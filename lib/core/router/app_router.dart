@@ -37,6 +37,7 @@ import '../../features/ai/presentation/ai_assistant_page.dart';
 import '../../features/integrations/presentation/integrations_page.dart';
 import '../../features/infrastructure/presentation/infrastructure_page.dart';
 import '../../features/invoices/presentation/client_invoices_page.dart';
+import '../../features/hubs/presentation/hub_overview_page.dart';
 import '../logging/app_logger.dart';
 import '../providers/core_providers.dart';
 import '../session/session_refresh_listenable.dart';
@@ -102,6 +103,12 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       ),
       ShellRoute(builder: (context, state, child) => AppShell(child: child), routes: [
         GoRoute(path: '/home', name: 'home', builder: (context, state) => const RoleBasedHomePage()),
+        GoRoute(path: '/business-center', name: 'business-center', builder: (context, state) => const HubOverviewPage(hub: CodexHub.business)),
+        GoRoute(path: '/operations-center', name: 'operations-center', builder: (context, state) => const HubOverviewPage(hub: CodexHub.operations)),
+        GoRoute(path: '/people-center', name: 'people-center', builder: (context, state) => const HubOverviewPage(hub: CodexHub.people)),
+        GoRoute(path: '/finance-center', name: 'finance-center', builder: (context, state) => const HubOverviewPage(hub: CodexHub.finance)),
+        GoRoute(path: '/ai-center', name: 'ai-center', builder: (context, state) => const HubOverviewPage(hub: CodexHub.ai)),
+        GoRoute(path: '/control-center', name: 'control-center', builder: (context, state) => const HubOverviewPage(hub: CodexHub.control)),
         GoRoute(path: '/clients', name: 'clients', builder: (context, state) => const ClientsPage()),
         GoRoute(path: '/clients/new', name: 'client-new', builder: (context, state) => const ClientFormPage()),
         GoRoute(path: '/clients/:clientId/edit', name: 'client-edit', builder: (context, state) { final extra = state.extra; return extra is Client ? ClientFormPage(client: extra) : ClientEditLoader(clientId: state.pathParameters['clientId']!); }),
