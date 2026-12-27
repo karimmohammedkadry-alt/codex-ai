@@ -126,7 +126,10 @@ class _AutomationPageState extends ConsumerState<AutomationPage> with SingleTick
   bool _canManageAutomation() =>
       ref.read(accessPolicyProvider).valueOrNull?.allows(CodexPermission.manageAutomation) ?? false;
 
-  void _refresh()=>setState(()=>_future=_load());
+  void _refresh() {
+    if (!mounted) return;
+    setState(() => _future = _load());
+  }
 
   String _friendlyAiRequestError(Object error) {
     final raw = error.toString();
