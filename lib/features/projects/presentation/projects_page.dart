@@ -200,13 +200,28 @@ class _ProjectsPageState extends ConsumerState<ProjectsPage> {
                     padding: const EdgeInsets.symmetric(vertical: 42),
                     child: Center(child: Text(codexText(context, 'لا توجد مشروعات في هذا التصنيف'))),
                   ),
-                for (final project in visible.take(_visibleCount))
-                  _ProjectCard(
-                    project: project,
-                    statuses: _statuses,
-                    priorities: _priorities,
-                    onTap: () => _openProject(project, canManage),
-                  ),
+                LayoutBuilder(builder: (context, constraints) {
+                  final columns = constraints.maxWidth >= 1050 ? 2 : 1;
+                  final gap = 12.0;
+                  final cardWidth =
+                      (constraints.maxWidth - gap * (columns - 1)) / columns;
+                  return Wrap(
+                    spacing: gap,
+                    runSpacing: 0,
+                    children: [
+                      for (final project in visible.take(_visibleCount))
+                        SizedBox(
+                          width: cardWidth,
+                          child: _ProjectCard(
+                            project: project,
+                            statuses: _statuses,
+                            priorities: _priorities,
+                            onTap: () => _openProject(project, canManage),
+                          ),
+                        ),
+                    ],
+                  );
+                }),
                 if (visible.length > _visibleCount)
                   Padding(
                     padding: const EdgeInsets.symmetric(vertical: 12),
