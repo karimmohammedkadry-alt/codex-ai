@@ -184,6 +184,7 @@ class _AiAgentConsoleDialogState extends ConsumerState<AiAgentConsoleDialog> {
   }
 
   Future<void> _create() async {
+    if (ref.read(accessPolicyProvider).valueOrNull?.allows(CodexPermission.manageAi) != true) return;
     final initialTemplate = _agentTemplates['management']!;
     final name = TextEditingController(text: codexText(context, initialTemplate['name']!));
     final description = TextEditingController(text: codexText(context, initialTemplate['description']!));
@@ -287,6 +288,7 @@ class _AiAgentConsoleDialogState extends ConsumerState<AiAgentConsoleDialog> {
   }
 
   Future<void> _configureTools(Map<String, dynamic> agent) async {
+    if (ref.read(accessPolicyProvider).valueOrNull?.allows(CodexPermission.manageAi) != true) return;
     try {
       final db = ref.read(supabaseClientProvider)!;
       final response = await db.functions.invoke('codex-ai-agent-runtime', body: {'action': 'registry'});
@@ -360,6 +362,7 @@ class _AiAgentConsoleDialogState extends ConsumerState<AiAgentConsoleDialog> {
   }
 
   Future<void> _run(Map<String, dynamic> agent) async {
+    if (ref.read(accessPolicyProvider).valueOrNull?.allows(CodexPermission.manageAi) != true) return;
     final prompt = TextEditingController();
     final ok = await showDialog<bool>(
       context: context,
@@ -413,6 +416,8 @@ class _AiAgentConsoleDialogState extends ConsumerState<AiAgentConsoleDialog> {
     String decision,
     List<Map<String, dynamic>> toolCalls,
   ) async {
+    if (ref.read(accessPolicyProvider).valueOrNull?.allows(CodexPermission.manageAi) != true) return;
+    if (decision != 'approved' && decision != 'rejected') return;
     final isApproval = decision == 'approved';
     final confirmed = await showDialog<bool>(
       context: context,
@@ -471,6 +476,7 @@ class _AiAgentConsoleDialogState extends ConsumerState<AiAgentConsoleDialog> {
   }
 
   Future<void> _executeRun(Map<String, dynamic> run) async {
+    if (ref.read(accessPolicyProvider).valueOrNull?.allows(CodexPermission.manageAi) != true) return;
     try {
       final response = await ref.read(supabaseClientProvider)!.functions.invoke(
         'codex-ai-agent-runtime',
@@ -509,6 +515,7 @@ class _AiAgentConsoleDialogState extends ConsumerState<AiAgentConsoleDialog> {
     Map<String, dynamic> run,
     List<Map<String, dynamic>> toolCalls,
   ) async {
+    if (ref.read(accessPolicyProvider).valueOrNull?.allows(CodexPermission.manageAi) != true) return;
     final attempt = (run['execution_attempt'] as num?)?.toInt() ?? 0;
     final prompt = run['input_summary']?.toString().trim() ?? '';
     final agentId = run['agent_id']?.toString() ?? '';
