@@ -235,7 +235,8 @@ class _ClientInvoicesPageState extends ConsumerState<ClientInvoicesPage>{
      ),
     );
     if (confirmedNotRecorded != true || !mounted) return;
-    await _paymentAttempts.remove(uid, invoiceId);
+    // The next save atomically replaces the old attempt. If secure storage
+    // fails, the previous idempotency key remains available for reconciliation.
     existing = null;
    }
    attempt = existing ?? InvoicePaymentAttempt(
