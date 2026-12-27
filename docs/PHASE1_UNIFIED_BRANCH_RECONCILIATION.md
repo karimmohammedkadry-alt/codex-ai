@@ -113,7 +113,34 @@ Implemented:
 
 Visual verification is still pending a real Flutter build and screenshots on light/dark modes and different screen sizes. Existing screens may contain hard-coded colors outside the shared theme; these need a page-by-page audit before claiming full theme consistency. The shell navigation currently has 152 Material icon references, and the hub secondary-navigation chips now apply explicit selected/unselected icon and label colors, border, spacing and shape for a more consistent hierarchy.
 
-## 9. Verification status and exit gate
+## 9. Implementation checkpoint — full center entry and nested navigation
+
+Added a real center Overview route and child-route structure on the unified branch:
+
+- Business Center: `/business-center`, with nested Clients (including new/detail/edit), CRM, Sales, Contracts and Invoices.
+- Operations Center: `/operations-center`, with nested Projects (including lifecycle), Tasks, Calendar, Knowledge and Automation.
+- People Center: `/people-center`, with nested Users, Chat, Attendance (including shifts) and Targets.
+- Finance Center: `/finance-center`, with nested ERP, Invoices and Reports.
+- AI Center: `/ai-center`, with nested Assistant, Agents & Runs, Automation, Knowledge and Integrations.
+- Control Center: `/control-center`, with nested Monitoring, Reports, Approvals, Audit and Settings. Owner-only System Logs and permission-gated Excel training are nested under Control Center Settings.
+- Social remains its existing full tabbed workspace; no redundant launch/picker screen was added.
+
+Each Overview now opens directly as a center workspace. Child pages remain distinct Flutter pages but use nested routes, so the in-center navigation stays in context. Old top-level routes remain as compatibility routes for saved links, notifications and existing callers.
+
+The Overview pages display permission-filtered shortcuts. Business and Operations also show live summary values through existing client, CRM, task and project providers. Finance reuses the existing finance operations panel, and AI reuses the existing AI operations panel. No sample or invented KPI values were introduced. The AI Agents & Runs page reuses the existing protected agent console and run-history implementation rather than creating a parallel runtime.
+
+Permission checks were added for every center root and nested child route. Client creation/edit keeps its stricter manage/update-assigned checks. Control Center system logs remain Owner-only; nested Excel training retains the existing manage-settings/import-clients permission. Supabase RLS remains authoritative.
+
+## 10. Phase 56 selective source review
+
+Reviewed the 68-file compare list and spot-checked the highest-impact source areas before considering any port:
+- Current D9 AI Assistant, Chat, Knowledge, Integrations, Social and Employee Targets implementations are materially longer than their Phase 56 counterparts in the inspected files. The D9 versions retain later UX/permission/flow handling; importing the older versions would be a regression.
+- The Phase 56 Sales Activity, Social Content/Campaigns/Analytics and Employee Targets files are present in D9 already, with the D9 copies larger than the older Phase 56 versions.
+- The inspected Phase 56 migrations for Sales Activity, Employee Target reviews, Automation event queue, API secret handling and Audit hardening are byte-identical to the D9 copies. They do not need to be re-added.
+- Phase 56 Social Hub and navigation changes are not wholesale-imported; D9 already has the integrated Social workspace and newer shell/access logic.
+- This is a selective source and migration review, not a claim that all 68 files have been individually function-tested. No older schema snapshot or migration history was copied over D9.
+
+## 11. Verification status and exit gate
 
 Completed in this checkpoint:
 - Unified branch created from D9.
