@@ -291,7 +291,7 @@ class AccessPolicy {
       return allows(CodexPermission.manageUsers) ||
           allows(CodexPermission.viewChat) || allows(CodexPermission.viewAttendance) ||
           allows(CodexPermission.viewAllAttendance) || allows(CodexPermission.manageAttendance) ||
-          allows(CodexPermission.viewTargets);
+          allows(CodexPermission.reviewAttendance) || allows(CodexPermission.viewTargets);
     }
     if (location == '/finance-center') {
       // ErpPage only renders finance/subscription modules; viewErp alone would
