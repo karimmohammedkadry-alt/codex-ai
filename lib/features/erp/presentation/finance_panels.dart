@@ -147,7 +147,7 @@ class _FinanceOperationsPanelState extends ConsumerState<FinanceOperationsPanel>
     while (true) {
       final rows = await client
           .from('client_payment_reversals')
-          .select('id,payment_id,invoice_id,amount,currency,reason,reference,status,requested_by_uid,reviewed_by_uid,created_at')
+          .select('id,payment_id,invoice_id,project_id,request_key,amount,currency,reason,reference,status,requested_by_uid,reviewed_by_uid,reviewed_at,created_at')
           .order('created_at', ascending: false)
           .order('id', ascending: true)
           .range(offset, offset + pageSize - 1);
@@ -665,7 +665,7 @@ class _FinanceOperationsPanelState extends ConsumerState<FinanceOperationsPanel>
                       break;
                     }
                   }
-                  final projectId = payment?['project_id']?.toString();
+                  final projectId = reversal['project_id']?.toString() ?? payment?['project_id']?.toString();
                   final isProject = reversal['invoice_id'] == null && projectId != null;
                   final status = reversal['status']?.toString() ?? 'pending';
                   final canReview = canManage && status == 'pending' &&
