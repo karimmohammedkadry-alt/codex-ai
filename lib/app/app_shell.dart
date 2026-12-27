@@ -178,26 +178,31 @@ class AppShell extends ConsumerWidget {
                       ),
                     ],
                   ),
-                if (['/finance-center','/control-center/reports','/notifications','/ai-center/assistant','/ai-center/integrations','/control-center/infrastructure','/control-center/audit','/control-center/approvals','/control-center/settings/excel-training','/control-center/settings','/profile'].any(canOpen))
+                if (['/control-center','/control-center/reports','/control-center/infrastructure','/control-center/audit','/control-center/approvals','/control-center/settings/excel-training','/control-center/settings'].any(canOpen))
                   _MoreGroup(
                   title: isArabic ? 'مركز التحكم' : 'Control',
                   icon: Icons.settings_suggest_outlined,
-                  expanded: ['/finance-center','/control-center/reports','/notifications','/ai-center/assistant','/ai-center/integrations','/control-center/infrastructure','/control-center/audit','/control-center/approvals','/control-center/settings/excel-training','/control-center/settings','/profile'].any(current.startsWith),
+                  expanded: ['/control-center','/control-center/reports','/control-center/infrastructure','/control-center/audit','/control-center/approvals','/control-center/settings/excel-training','/control-center/settings'].any(current.startsWith),
                   children: [
                     if (canOpen('/control-center')) _MoreItem(icon: Icons.dashboard_outlined, title: 'لوحة مركز التحكم', selected: current == '/control-center', onTap: () => _navigate(sheetContext, '/control-center')),
-                    if (canOpen('/finance-center')) _MoreItem(icon: Icons.account_balance_wallet_outlined, title: 'المالية والتشغيل', selected: current.startsWith('/finance-center'), onTap: () => _navigate(sheetContext, '/finance-center')),
                     if (canOpen('/control-center/approvals')) _MoreItem(icon: Icons.fact_check_outlined, title: 'مركز الموافقات', selected: current.startsWith('/control-center/approvals'), onTap: () => _navigate(sheetContext, '/control-center/approvals')),
                     if (canOpen('/control-center/reports')) _MoreItem(icon: Icons.assessment_outlined, title: 'التقارير والتحليلات', selected: current.startsWith('/control-center/reports'), onTap: () => _navigate(sheetContext, '/control-center/reports')),
-                    if (canOpen('/notifications')) _MoreItem(icon: Icons.notifications_none_rounded, title: 'الإشعارات', selected: current.startsWith('/notifications'), onTap: () => _navigate(sheetContext, '/notifications')),
-                    if (canOpen('/ai-center/assistant')) _MoreItem(icon: Icons.auto_awesome_outlined, title: 'مساعد CODEX', selected: current.startsWith('/ai-center/assistant'), onTap: () => _navigate(sheetContext, '/ai-center/assistant')),
-                    if (canOpen('/ai-center/integrations')) _MoreItem(icon: Icons.api_outlined, title: 'تكاملات API', selected: current.startsWith('/ai-center/integrations'), onTap: () => _navigate(sheetContext, '/ai-center/integrations')),
                     if (canOpen('/control-center/infrastructure')) _MoreItem(icon: Icons.monitor_heart_outlined, title: 'مراقبة البنية التحتية', selected: current.startsWith('/control-center/infrastructure'), onTap: () => _navigate(sheetContext, '/control-center/infrastructure')),
                     if (canOpen('/control-center/audit')) _MoreItem(icon: Icons.security_outlined, title: 'سجل المراجعة', selected: current.startsWith('/control-center/audit'), onTap: () => _navigate(sheetContext, '/control-center/audit')),
-                    if (canOpen('/profile')) _MoreItem(icon: Icons.person_outline_rounded, title: 'الملف الشخصي', selected: current.startsWith('/profile'), onTap: () => _navigate(sheetContext, '/profile')),
                     if (canOpen('/control-center/settings')) _MoreItem(icon: Icons.settings_outlined, title: 'الإعدادات', selected: current == '/control-center/settings', onTap: () => _navigate(sheetContext, '/control-center/settings')),
                     if (canOpen('/control-center/settings/excel-training')) _MoreItem(icon: Icons.upload_file_outlined, title: 'استيراد العملاء Excel', selected: current.startsWith('/control-center/settings/excel-training'), onTap: () => _navigate(sheetContext, '/control-center/settings/excel-training')),
                   ],
                 ),
+                if (['/notifications','/profile'].any(canOpen))
+                  _MoreGroup(
+                    title: isArabic ? 'الحساب' : 'Account',
+                    icon: Icons.person_outline_rounded,
+                    expanded: ['/notifications','/profile'].any(current.startsWith),
+                    children: [
+                      if (canOpen('/notifications')) _MoreItem(icon: Icons.notifications_none_rounded, title: 'الإشعارات', selected: current.startsWith('/notifications'), onTap: () => _navigate(sheetContext, '/notifications')),
+                      if (canOpen('/profile')) _MoreItem(icon: Icons.person_outline_rounded, title: 'الملف الشخصي', selected: current.startsWith('/profile'), onTap: () => _navigate(sheetContext, '/profile')),
+                    ],
+                  ),
                 const Divider(height: 20),
                 StatefulBuilder(builder: (context, setSheetState) => SwitchListTile(
                   value: _CodexUiEffects.soundEnabled,
