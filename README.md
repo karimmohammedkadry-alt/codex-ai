@@ -266,3 +266,11 @@ Production review confirms the codex-payment-receipts bucket is private, has a 1
 - Updated the invoice reversal flow to persist a user-scoped request key in secure storage, reuse it for identical retries, pass it to the new RPC signature, and clear it only after the server confirms the request. A secure-storage cleanup failure does not misreport a confirmed request as failed; retaining the key remains safe for retry.
 - Corrected the Finance panel's duplicate desktop reversal action and added the same project-reversal action to the compact/mobile payment list.
 - Changes are committed to the active branch only. Production migration history and functions remain unchanged. No tests, analyzer, build, deployment, or Production writes were run.
+
+
+### Finance retry and contract-document lifecycle hardening — branch-only (2026-12-28)
+
+- A successful project-payment or project-reversal RPC is no longer reported as failed if secure-storage cleanup of its idempotency key fails. The retained key remains safe for an identical retry.
+- Finance reversal history now loads the project target, request key, and review timestamp introduced by the project-reversal migration. Project labels prefer the reversal's explicit project link and fall back to the original payment relationship.
+- Contract document upload now checks that its dialog remains mounted after file selection/read and after Storage upload. If the dialog closes before the database insert, the newly uploaded object is removed; after a successful insert, a closed dialog is not updated or reported as a failed upload.
+- These are source-only changes on the active branch. The three sales/finance migrations remain unapplied to Production; no tests, analyzer, build, deploy, or Production writes were run.
