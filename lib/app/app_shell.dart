@@ -1044,6 +1044,30 @@ class _WorkspaceTopBar extends ConsumerWidget {
 
 String _workspaceTitleForLocation(String location) {
   if (location == '/' || location.startsWith('/home')) return 'الرئيسية';
+  if (location.startsWith('/business-center/clients')) return 'العملاء';
+  if (location.startsWith('/business-center/crm')) return 'CRM والمتابعات';
+  if (location.startsWith('/business-center/sales')) return 'المبيعات وعروض الأسعار';
+  if (location.startsWith('/business-center/contracts')) return 'العقود';
+  if (location.startsWith('/operations-center/projects')) return 'المشروعات';
+  if (location.startsWith('/operations-center/tasks')) return 'المهام';
+  if (location.startsWith('/operations-center/calendar')) return 'التقويم الموحد';
+  if (location.startsWith('/operations-center/knowledge')) return 'قاعدة المعرفة';
+  if (location.startsWith('/operations-center/automation')) return 'الأتمتة';
+  if (location.startsWith('/people-center/chat')) return 'مركز المحادثات';
+  if (location.startsWith('/people-center/users')) return 'الموظفون والصلاحيات';
+  if (location.startsWith('/people-center/attendance')) return 'الحضور والانصراف';
+  if (location.startsWith('/people-center/targets')) return 'الأهداف والأداء';
+  if (location.startsWith('/finance-center')) return 'المركز المالي';
+  if (location.startsWith('/ai-center/agents')) return 'AI Agents & Runs';
+  if (location.startsWith('/ai-center/assistant')) return 'مساعد CODEX';
+  if (location.startsWith('/ai-center/integrations')) return 'تكاملات AI';
+  if (location.startsWith('/ai-center/automation')) return 'أتمتة AI';
+  if (location.startsWith('/ai-center/knowledge')) return 'معرفة AI';
+  if (location.startsWith('/control-center/infrastructure')) return 'مراقبة البنية التحتية';
+  if (location.startsWith('/control-center/reports')) return 'التقارير والتحليلات';
+  if (location.startsWith('/control-center/approvals')) return 'مركز الموافقات';
+  if (location.startsWith('/control-center/audit')) return 'سجل المراجعة';
+  if (location.startsWith('/control-center/settings')) return 'الإعدادات';
   if (location.startsWith('/clients')) return 'العملاء';
   if (location.startsWith('/crm')) return 'CRM والمتابعات';
   if (location.startsWith('/sales')) return 'المبيعات وعروض الأسعار';
