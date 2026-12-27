@@ -25,7 +25,8 @@ class CodexColors {
   static const surfaceMuted = Color(0xFFF8FAFC);
   static const blueTint = Color(0xFFEFF6FF);
   static const blueBorder = Color(0xFFDBEAFE);
-  static const textMuted = Color(0xFF94A3B8);
+  // AA-readable muted text on white and soft-gray surfaces (4.5:1+).
+  static const textMuted = Color(0xFF64748B);
   static const shadowSoft = Color(0x0A152638);
   static const shadowCard = Color(0x10152638);
   static const contentMaxWidth = 1600.0;
