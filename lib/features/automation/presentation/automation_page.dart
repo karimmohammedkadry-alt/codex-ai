@@ -223,8 +223,26 @@ class _AutomationPageState extends ConsumerState<AutomationPage> with SingleTick
       return;
     }
     final db=ref.read(supabaseClientProvider);if(db==null)return;
-    try{await db.from('automation_rules').update({'is_active':active,'updated_at':DateTime.now().toUtc().toIso8601String()}).eq('id',rule['id']);_refresh();}
-    catch(e){if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(codexText(context, 'تعذر تحديث قاعدة الأتمتة. تحقق من البيانات والصلاحيات وحاول مرة أخرى.'))));}
+    try {
+      final updated = await db.from('automation_rules')
+          .update({
+            'is_active': active,
+            'updated_at': DateTime.now().toUtc().toIso8601String(),
+          })
+          .eq('id', rule['id'])
+          .select('id')
+          .maybeSingle();
+      if (updated == null) {
+        throw StateError('Automation rule was not updated.');
+      }
+      _refresh();
+    } catch (_) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+          content: Text(codexText(context, 'تعذر تحديث قاعدة الأتمتة. تحقق من البيانات والصلاحيات وحاول مرة أخرى.')),
+        ));
+      }
+    }
   }
   @override
   Widget build(BuildContext context){
