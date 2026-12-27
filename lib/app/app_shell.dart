@@ -162,8 +162,7 @@ class AppShell extends ConsumerWidget {
                     children: [
                       _MoreItem(icon: Icons.dashboard_outlined, title: 'لوحة المركز المالي', selected: current == '/finance-center', onTap: () => _navigate(sheetContext, '/finance-center')),
                       if (canOpen('/finance-center/invoices')) _MoreItem(icon: Icons.receipt_long_outlined, title: 'فواتير المركز المالي', selected: current.startsWith('/finance-center/invoices'), onTap: () => _navigate(sheetContext, '/finance-center/invoices')),
-                      if (canOpen('/finance-center/reports')) _MoreItem(icon: Icons.analytics_outlined, title: 'تقارير المركز المالي', selected: current.startsWith('/finance-center/reports'), onTap: () => _navigate(sheetContext, '/finance-center/reports')),
-                    ],
+                      ],
                   ),
                 if (canOpen('/social'))
                   _MoreGroup(
@@ -750,7 +749,6 @@ List<_HubNavItem> _hubItemsForLocation(String location) {
     return const [
       _HubNavItem('نظرة عامة', '/finance-center', Icons.dashboard_outlined),
       _HubNavItem('الفواتير', '/finance-center/invoices', Icons.receipt_long_outlined),
-      _HubNavItem('التقارير', '/finance-center/reports', Icons.analytics_outlined),
     ];
   }
   if (['/ai-center','/ai','/automation','/knowledge','/integrations'].any(location.startsWith)) {
