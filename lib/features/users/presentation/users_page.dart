@@ -254,7 +254,7 @@ class _UsersPageState extends ConsumerState<UsersPage> {
                                 SizedBox(width: 9),
                                 Expanded(
                                   child: Text(
-                                    'يمكن إنشاء Admin أو Employee. إنشاء Owner محجوز لإجراء إداري آمن منفصل. يمكن تخصيص صلاحيات الحساب بعد إنشائه.',
+                                    'يمكن إنشاء Manager أو Employee. إنشاء Owner محجوز لإجراء إداري آمن منفصل. يمكن تخصيص صلاحيات الحساب بعد إنشائه.',
                                     style: TextStyle(fontSize: 11, height: 1.55),
                                   ),
                                 ),
