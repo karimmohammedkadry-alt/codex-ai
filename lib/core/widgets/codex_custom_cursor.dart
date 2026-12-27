@@ -30,7 +30,9 @@ class _CodexCustomCursorState extends State<CodexCustomCursor> {
           widget.child,
           if (_visible)
             AnimatedPositioned(
-              duration: const Duration(milliseconds: 45),
+              duration: MediaQuery.of(context).disableAnimations
+                  ? Duration.zero
+                  : const Duration(milliseconds: 45),
               curve: Curves.easeOut,
               left: _position.dx - 11,
               top: _position.dy - 11,
