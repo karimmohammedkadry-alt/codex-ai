@@ -443,6 +443,9 @@ class _ActivityCard extends StatelessWidget {
   @override Widget build(BuildContext context) {
     final overdue = item.isFollowUp && item.status == CrmFollowUpStatus.pending && item.followUpAt != null && item.followUpAt!.isBefore(DateTime.now());
     final icon = switch(item.type) { CrmActivityType.call => Icons.call_outlined, CrmActivityType.whatsapp => Icons.chat_outlined, CrmActivityType.email => Icons.email_outlined, CrmActivityType.meeting => Icons.groups_outlined, CrmActivityType.note => Icons.sticky_note_2_outlined, CrmActivityType.followUp => Icons.event_repeat_outlined };
+    final email = item.clientEmail.trim();
+    final emailAt = email.indexOf('@');
+    final hasValidEmail = emailAt > 0 && email.lastIndexOf('.') > emailAt + 1 && !email.contains(' ');
     return Card(margin: const EdgeInsets.only(bottom: 10), child: Padding(padding: const EdgeInsets.all(14), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
       Row(children: [CircleAvatar(backgroundColor: Theme.of(context).colorScheme.primaryContainer, child: Icon(icon, color: Theme.of(context).colorScheme.primary)), const SizedBox(width: 10), Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Text(item.title, style: const TextStyle(fontWeight: FontWeight.w700)), Text('${item.clientName} • ${codexText(context, item.typeLabel)}${item.isSalesActivity ? ' • ${codexText(context, 'سجل المبيعات')}' : ''}', style: Theme.of(context).textTheme.bodySmall)])), if (canDelete) PopupMenuButton<String>(onSelected: (v) { if(v == 'delete') onDelete(); }, itemBuilder: (_) => [PopupMenuItem(value: 'delete', child: Text(codexText(context, 'حذف النشاط')))])]),
       if (item.clientPhone.trim().isNotEmpty)
@@ -464,29 +467,33 @@ class _ActivityCard extends StatelessWidget {
                 icon: const Icon(Icons.call_outlined, size: 16),
                 label: Text(codexText(context, 'اتصال')),
               ),
-              final email = item.clientEmail.trim();
-              final at = email.indexOf('@');
-              if (at > 0 && email.lastIndexOf('.') > at + 1 && !email.contains(' '))
-                OutlinedButton.icon(
-                  onPressed: () async {
-                    final uri = Uri(
-                      scheme: 'mailto',
-                      path: email,
-                      queryParameters: {'subject': codexText(context, 'متابعة من CODEX')},
-                    );
-                    if (!await launchUrl(uri, mode: LaunchMode.externalApplication) && context.mounted) {
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        SnackBar(content: Text(codexText(context, 'تعذر فتح تطبيق البريد الإلكتروني.'))),
-                      );
-                    }
-                  },
-                  icon: const Icon(Icons.email_outlined, size: 16),
-                  label: Text(codexText(context, 'بريد')),
-                ),
             ],
           ),
         ),
-            if (item.description.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 10), child: Text(item.description)),
+      if (hasValidEmail)
+        Padding(
+          padding: const EdgeInsets.only(top: 8),
+          child: Align(
+            alignment: AlignmentDirectional.centerStart,
+            child: OutlinedButton.icon(
+              onPressed: () async {
+                final uri = Uri(
+                  scheme: 'mailto',
+                  path: email,
+                  queryParameters: {'subject': codexText(context, 'متابعة من CODEX')},
+                );
+                if (!await launchUrl(uri, mode: LaunchMode.externalApplication) && context.mounted) {
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    SnackBar(content: Text(codexText(context, 'تعذر فتح تطبيق البريد الإلكتروني.'))),
+                  );
+                }
+              },
+              icon: const Icon(Icons.email_outlined, size: 16),
+              label: Text(codexText(context, 'إرسال بريد')),
+            ),
+          ),
+        ),
+      if (item.description.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 10), child: Text(item.description)),
       if ((item.outcome ?? '').trim().isNotEmpty)
         Padding(
           padding: const EdgeInsets.only(top: 8),
