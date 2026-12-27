@@ -874,15 +874,23 @@ class _ProjectWorkspaceState extends ConsumerState<_ProjectWorkspace> {
         startAt: DateTime.tryParse(task['start_at']?.toString() ?? ''),
         updatedAt: DateTime.tryParse(task['updated_at']?.toString() ?? '')?.toUtc(),
       );
-      final summary = await ref.read(tasksActionsProvider).changeStatus(
+      await ref.read(tasksActionsProvider).changeStatus(
         taskItem,
         nextStatus,
       );
+      final queued = await ref.read(offlineTaskStatusQueueProvider.future);
+      final taskId = task['id'].toString();
+      final pendingForTask = queued.any((operation) =>
+          operation.taskId == taskId &&
+          operation.state == 'pending' &&
+          operation.newStatus == status);
+      final conflictForTask = queued.any((operation) =>
+          operation.taskId == taskId && operation.state == 'conflict');
       _refresh();
       if (mounted) {
-        final message = summary.pending > 0
+        final message = pendingForTask
             ? 'تم حفظ تغيير الحالة في قائمة المزامنة المشفرة، وسيتم إرساله عند عودة الاتصال.'
-            : summary.conflicts > 0
+            : conflictForTask
                 ? 'تم رصد تعارض في تحديث المهمة. راجع قائمة مزامنة المهام لحلّه.'
                 : 'تم تحديث حالة المهمة بنجاح.';
         ScaffoldMessenger.of(context).showSnackBar(
