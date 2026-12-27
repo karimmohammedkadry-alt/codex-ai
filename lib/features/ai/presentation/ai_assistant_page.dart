@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/providers/core_providers.dart';
 import '../../../core/security/access_policy.dart';
 import 'ai_agent_console_dialog.dart';
+import 'ai_workspace_visual.dart';
 
 
 class _AiCommandHero extends StatelessWidget {
@@ -280,6 +281,8 @@ class _AiAssistantPageState extends ConsumerState<AiAssistantPage>{
     final pending=d.actions.where((a)=>a['approval_status']=='pending' || (a['approval_status']=='approved' && (a['proposed_actions'] as List? ?? []).isNotEmpty)).toList();
     return ListView(padding:const EdgeInsets.all(16),children:[
      const _AiCommandHero(),
+     const SizedBox(height:12),
+     const AiWorkspaceVisual(),
      if(d.truncatedDatasets.isNotEmpty)Card(child:Padding(padding:const EdgeInsets.all(14),child:Row(crossAxisAlignment:CrossAxisAlignment.start,children:[
       const Icon(Icons.warning_amber_rounded,color:Colors.orange),const SizedBox(width:10),
       Expanded(child:Text(codexText(context, 'التحليل جزئي: وصلنا إلى حد 5,000 سجل في ${d.truncatedDatasets.join("، ")}. المؤشرات لا تشمل بقية السجلات؛ لا تعتبر غياب نتيجة دليلًا قاطعًا.'),style:const TextStyle(fontSize:12))),
