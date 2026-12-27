@@ -78,14 +78,19 @@ class SupabaseCrmRepository implements CrmRepository {
       limit: boundedLimit,
     );
     if (!includeSalesActivities) {
-      return _mapActivityRows(clientRows, const <Map<String, dynamic>>[]);
+      final activities = await _mapActivityRows(
+        clientRows,
+        const <Map<String, dynamic>>[],
+      );
+      return activities.take(boundedLimit).toList(growable: false);
     }
     final salesRows = await _fetchActivityRows(
       table: 'sales_activities',
       columns: 'id,client_id,activity_type,title,description,outcome,follow_up_status,occurred_at,follow_up_at,performed_by_uid',
       limit: boundedLimit,
     );
-    return _mapActivityRows(clientRows, salesRows);
+    final activities = await _mapActivityRows(clientRows, salesRows);
+    return activities.take(boundedLimit).toList(growable: false);
   }
 
   @override
