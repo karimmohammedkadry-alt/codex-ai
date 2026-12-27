@@ -370,7 +370,7 @@ class _ClientInvoicesPageState extends ConsumerState<ClientInvoicesPage>{
    final boldData = await rootBundle.load('assets/fonts/NotoNaskhArabic-Bold.ttf');
    final regular = pw.Font.ttf(regularData);
    final bold = pw.Font.ttf(boldData);
-   final doc = pw.Document(title: 'CODEX Invoice ${invoice['invoice_number']}', author: 'CODEX SYSTEM');
+   final doc = pw.Document(title: 'CODEX Invoice ${invoice['invoice_number']}', author: 'CODEX');
    final currency = invoice['currency']?.toString() ?? 'EGP';
    final fmt = (dynamic value) => (value as num?)?.toStringAsFixed(2) ?? '0.00';
    doc.addPage(pw.MultiPage(
