@@ -6,15 +6,6 @@ import '../../../core/providers/core_providers.dart';
 import '../../../core/security/access_policy.dart';
 import 'finance_panels.dart';
 
-final erpProjectsProvider = FutureProvider<List<Map<String, dynamic>>>((ref) async {
-  final client = ref.watch(supabaseClientProvider);
-  if (client == null) throw StateError('تعذر الاتصال بالخدمة.');
-  final rows = await client.from('projects')
-      .select('id,name,description,status,priority,start_date,due_date,owner_uid,created_at')
-      .order('created_at', ascending: false);
-  return rows.map((row) => Map<String, dynamic>.from(row)).toList();
-});
-
 class ErpPage extends ConsumerWidget {
   const ErpPage({super.key});
 
@@ -23,11 +14,6 @@ class ErpPage extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final theme = Theme.of(context);
     final policy = ref.watch(accessPolicyProvider).valueOrNull;
-    final canViewProjects =
-        (policy?.allows(CodexPermission.viewProjects) ?? false) ||
-        (policy?.allows(CodexPermission.manageProjects) ?? false);
-    // Do not query the projects table for Finance/Subscriptions-only users.
-    final projects = canViewProjects ? ref.watch(erpProjectsProvider) : null;
     final canFinance = policy?.allows(CodexPermission.viewFinance) ?? false;
     // The database explicitly grants subscription managers scoped SELECT access.
     // Keep manager-only permission sets usable without granting unrelated subscription scope.
@@ -35,26 +21,24 @@ class ErpPage extends ConsumerWidget {
         (policy?.allows(CodexPermission.viewSubscriptions) ?? false) ||
         (policy?.allows(CodexPermission.manageSubscriptions) ?? false);
     final modules = <_ErpModule>[
-      if (canViewProjects) _ErpModule(codexText(context, 'ملخص المشروعات'), codexText(context, 'مؤشر سريع؛ إدارة التفاصيل من صفحة المشروعات'), Icons.account_tree_outlined, const Color(0xFF4F46E5)),
-      if (canFinance) _ErpModule(codexText(context, 'المالية التشغيلية'), codexText(context, 'المدفوعات والتكاليف والمصروفات'), Icons.account_balance_wallet_outlined, const Color(0xFFD97706)),
-      if (canSubscriptions) _ErpModule(codexText(context, 'اشتراكات العملاء'), codexText(context, 'الخدمات المتكررة ومواعيد التجديد'), Icons.autorenew_rounded, const Color(0xFF0D9488)),
+      if (canFinance) _ErpModule(codexText(context, 'المالية التشغيلية'), codexText(context, 'المدفوعات والتكاليف والمصروفات'), Icons.account_balance_wallet_outlined, theme.colorScheme.primary),
+      if (canSubscriptions) _ErpModule(codexText(context, 'اشتراكات العملاء'), codexText(context, 'الخدمات المتكررة ومواعيد التجديد'), Icons.autorenew_rounded, theme.colorScheme.secondary),
     ];
     return Directionality(
       textDirection: Directionality.of(context),
       child: Scaffold(
         appBar: AppBar(
-          title: Text(codexText(context, 'المالية والتشغيل'), style: TextStyle(fontWeight: FontWeight.w900)),
+          title: Text(codexText(context, 'المركز المالي'), style: TextStyle(fontWeight: FontWeight.w900)),
           actions: const [],
         ),
         body: LayoutBuilder(builder: (context, constraints) {
           final width = constraints.maxWidth;
           final columns = width >= 1250 ? 4 : width >= 850 ? 3 : width >= 520 ? 2 : 1;
           final padding = width >= 1000 ? 30.0 : width >= 560 ? 20.0 : 14.0;
-          final projectCount = projects?.valueOrNull?.length;
           return ListView(
             padding: EdgeInsets.fromLTRB(padding, 18, padding, 32),
             children: [
-              _ControlCenterHero(icon: Icons.account_balance_wallet_rounded, eyebrow: 'BUSINESS CONTROL CENTER', title: codexText(context, 'المالية والتشغيل'), subtitle: codexText(context, 'متابعة التحصيل والتكاليف والمصروفات واشتراكات العملاء من مساحة واحدة.')),
+              _FinanceCenterHero(icon: Icons.account_balance_wallet_rounded, eyebrow: 'FINANCE CENTER', title: codexText(context, 'المالية والتشغيل'), subtitle: codexText(context, 'متابعة التحصيل والتكاليف والمصروفات واشتراكات العملاء من مساحة واحدة.')),
               const SizedBox(height: 16),
               LayoutBuilder(builder: (context, summaryConstraints) {
                 final compact = summaryConstraints.maxWidth < 420;
@@ -66,22 +50,15 @@ class ErpPage extends ConsumerWidget {
                   runSpacing: 10,
                   children: [
                     SizedBox(width: itemWidth, child: _ErpSummary(value: modules.length.toString(), label: codexText(context, 'وحدات حسب الصلاحية'), icon: Icons.widgets_outlined)),
-                    if (canViewProjects) ...[
-                      SizedBox(width: itemWidth, child: _ErpSummary(value: projects!.hasError ? codexText(context, 'غير متاح') : projects!.isLoading ? '…' : codexText(context, 'متاح'), label: codexText(context, 'اتصال المشروعات'), icon: Icons.cloud_done_outlined)),
-                      SizedBox(width: itemWidth, child: _ErpSummary(value: projectCount?.toString() ?? '—', label: codexText(context, 'مشروعات ظاهرة'), icon: Icons.account_tree_outlined)),
-                    ],
                   ],
                 );
               }),
               const SizedBox(height: 24),
               Row(children: [
                 Expanded(child: Text(codexText(context, 'وحدات النظام'), style: theme.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w900))),
-                if (canViewProjects) Text('${codexText(context, 'المشروعات')}: ' + (projectCount?.toString() ?? '…'), style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
               ]),
               const SizedBox(height: 5),
-              Text(codexText(context, canViewProjects
-                  ? 'تُعرض بيانات كل وحدة وفق صلاحيات الحساب. حالة الاتصال المعروضة تخص تحميل المشروعات، ويمكن إعادة المحاولة عند حدوث خطأ.'
-                  : 'تُعرض بيانات كل وحدة وفق صلاحيات الحساب.'), style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
+              Text(codexText(context, 'تُعرض البيانات المالية والاشتراكات وفق صلاحيات الحساب، مع فصل متابعة تنفيذ المشروعات داخل Operations Center.'), style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
               const SizedBox(height: 14),
               GridView.builder(
                 shrinkWrap: true,
@@ -295,8 +272,8 @@ class _InvoiceOverviewPanelState extends ConsumerState<_InvoiceOverviewPanel> {
 }
 
 
-class _ControlCenterHero extends StatelessWidget {
-  const _ControlCenterHero({required this.icon, required this.eyebrow, required this.title, required this.subtitle});
+class _FinanceCenterHero extends StatelessWidget {
+  const _FinanceCenterHero({required this.icon, required this.eyebrow, required this.title, required this.subtitle});
   final IconData icon;
   final String eyebrow;
   final String title;
@@ -307,7 +284,7 @@ class _ControlCenterHero extends StatelessWidget {
     padding: const EdgeInsets.all(20),
     decoration: BoxDecoration(
       borderRadius: BorderRadius.circular(24),
-      gradient: const LinearGradient(begin: Alignment.topRight, end: Alignment.bottomLeft, colors: [Color(0xFF2563EB), Color(0xFF173B86), Color(0xFF080A0F)]),
+      gradient: const LinearGradient(begin: Alignment.topRight, end: Alignment.bottomLeft, colors: [Color(0xFF2563EB), Color(0xFF173B86), Color(0xFF1C2A3D)]),
       boxShadow: [BoxShadow(color: const Color(0xFF2563EB).withOpacity(.14), blurRadius: 22, offset: const Offset(0, 9))],
     ),
     child: Row(children: [
