@@ -31,6 +31,16 @@ begin
     raise exception 'Invalid worker claim parameters' using errcode = '22023';
   end if;
 
+  update public.codex_ai_automation_requests r
+     set status = 'failed',
+         error_message = 'Worker lease expired after the maximum number of attempts.',
+         completed_at = pg_catalog.now(),
+         lease_expires_at = null,
+         updated_at = pg_catalog.now()
+   where r.status = 'processing'
+     and r.lease_expires_at < pg_catalog.now()
+     and r.attempt_count >= 3;
+
   return query
   with candidates as (
     select r.id, a.system_instructions, a.model_provider
@@ -63,7 +73,7 @@ begin
      set status = 'processing',
          claimed_by_uid = p_worker_id,
          attempt_count = r.attempt_count + 1,
-         lease_expires_at = pg_catalog.now() + interval '3 minutes',
+         lease_expires_at = pg_catalog.now() + interval '10 minutes',
          error_message = null,
          completed_at = null,
          updated_at = pg_catalog.now()
