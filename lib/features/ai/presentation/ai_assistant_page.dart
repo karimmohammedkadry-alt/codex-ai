@@ -112,15 +112,26 @@ class _AiAssistantPageState extends ConsumerState<AiAssistantPage>{
   final canReadSales=policy.allows(CodexPermission.viewSales)||policy.allows(CodexPermission.manageSales);
   final canReadFinance=policy.allows(CodexPermission.viewFinance);
   final canReadSubscriptions=policy.allows(CodexPermission.viewSubscriptions)||policy.allows(CodexPermission.manageSubscriptions);
+  final canReadAiLogs=policy.allows(CodexPermission.viewAi)||policy.allows(CodexPermission.manageAi);
+  final canReadTargets=policy.allows(CodexPermission.viewTargets)||policy.allows(CodexPermission.manageTargets);
+  Future<List<dynamic>> loadAiLogs() async {
+   if(!canReadAiLogs) {
+    final label=codexText(context,'سجل إجراءات الذكاء الاصطناعي');
+    if(!restricted.contains(label))restricted.add(label);
+    return <dynamic>[];
+   }
+   return await db.from('ai_action_logs').select()
+    .order('created_at',ascending:false).limit(100);
+  }
   final r=await Future.wait<dynamic>(<Future<dynamic>>[
    loadWhenAllowed(allowed:canReadTasks,label:'المهام',table:'tasks',columns:'id,status,due_at,priority'),
    loadWhenAllowed(allowed:canReadProjects,label:'المشروعات',table:'projects',columns:'id,status,due_date'),
    loadWhenAllowed(allowed:canReadSales,label:'فرص البيع',table:'sales_opportunities',columns:'id,stage,amount,currency,probability,expected_close_date'),
-   db.from('ai_action_logs').select().order('created_at',ascending:false).limit(100),
+   loadAiLogs(),
    loadWhenAllowed(allowed:canReadFinance,label:'المؤشرات المالية',table:'client_payments',columns:'id,amount,currency,status,paid_at,due_date'),
    loadWhenAllowed(allowed:canReadFinance,label:'المؤشرات المالية',table:'operational_expenses',columns:'id,amount,currency,expense_date'),
    loadWhenAllowed(allowed:canReadSubscriptions,label:'الاشتراكات',table:'client_subscriptions',columns:'id,amount,currency,billing_interval,status,next_billing_date'),
-   _loadPagedRows('employee_targets','id,metric_label,target_value,actual_value,period_start,period_end,department_key'),
+   loadWhenAllowed(allowed:canReadTargets,label:'الأهداف المتاحة',table:'employee_targets',columns:'id,metric_label,target_value,actual_value,period_start,period_end,department_key'),
    loadWhenAllowed(allowed:canReadFinance,label:'المؤشرات المالية',table:'client_payment_reversals',columns:'id,amount,currency,status,created_at'),
   ]);
   final pages=[r[0] as _PagedAiRows,r[1] as _PagedAiRows,r[2] as _PagedAiRows,
