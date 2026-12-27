@@ -1810,6 +1810,8 @@ const Map<String, String> _codexEnglish = {
   "ساعة": "hour",
   "أقل من دقيقة": "Less than a minute",
   "تعذر تحميل مركز الوكلاء. تحقق من الاتصال والصلاحيات ثم حاول مرة أخرى.": "Could not load the agent center. Check your connection and permissions, then try again.",
+  "عندك صلاحية إدارة AI، لكن لازم كمان تفعيل صلاحية عرض AI حتى يقدر المركز يحمّل البيانات ويشتغل.": "You have AI management permission, but AI view permission must also be enabled so the console can load data and work.",
+  "لا تملك صلاحية عرض مركز وكلاء AI.": "You do not have permission to view the AI Agent Center.",
   "Tokens مسجلة": "Recorded tokens",
   "تكلفة مسجلة": "Recorded cost",
   "متوسط المدة": "Average duration",
