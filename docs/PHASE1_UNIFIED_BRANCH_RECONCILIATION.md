@@ -127,7 +127,7 @@ Added a real center Overview route and child-route structure on the unified bran
 
 Each Overview now opens directly as a center workspace. Child pages remain distinct Flutter pages but use nested routes, so the in-center navigation stays in context. Old top-level routes remain as compatibility routes for saved links, notifications and existing callers.
 
-The Overview pages display permission-filtered shortcuts. Business and Operations also show live summary values through existing client, CRM, task and project providers. Finance reuses the existing finance operations panel, and AI reuses the existing AI operations panel. No sample or invented KPI values were introduced. The AI Agents & Runs page reuses the existing protected agent console and run-history implementation rather than creating a parallel runtime.
+The Overview pages display permission-filtered shortcuts. Business and Operations also show live summary values through existing client, CRM, task and project providers. Finance opens directly on the existing ERP/finance dashboard as its Overview; AI Center shows the existing live AI operations panel. No sample or invented KPI values were introduced. The AI Agents & Runs page reuses the existing protected agent console and run-history implementation rather than creating a parallel runtime. The AI summary is loaded once at the center root; the child page does not repeat the same metrics query.
 
 Permission checks were added for every center root and nested child route. Client creation/edit keeps its stricter manage/update-assigned checks. Control Center system logs remain Owner-only; nested Excel training retains the existing manage-settings/import-clients permission. Supabase RLS remains authoritative.
 
