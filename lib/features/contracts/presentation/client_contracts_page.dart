@@ -191,6 +191,7 @@ class _ClientContractsPageState extends ConsumerState<ClientContractsPage> {
     var future = load();
 
     Future<void> uploadDocument({
+      required BuildContext dialogContext,
       required StateSetter setDialogState,
       Map<String, dynamic>? previousVersion,
     }) async {
@@ -199,8 +200,9 @@ class _ClientContractsPageState extends ConsumerState<ClientContractsPage> {
           type: FileType.custom,
           allowedExtensions: ['pdf', 'doc', 'docx', 'png', 'jpg', 'jpeg'],
         );
-        if (file == null) return;
+        if (file == null || !dialogContext.mounted) return;
         final bytes = await file.readAsBytes();
+        if (!dialogContext.mounted) return;
         if (bytes.isEmpty || bytes.length > 25 * 1024 * 1024) {
           throw Exception(codexText(context, 'الملف فارغ أو يتجاوز الحد الأقصى لحجم 25 ميجابايت.'));
         }
@@ -219,6 +221,10 @@ class _ClientContractsPageState extends ConsumerState<ClientContractsPage> {
         await db.storage.from('codex-contract-documents').uploadBinary(
           path, bytes, fileOptions: FileOptions(contentType: mime, upsert: false),
         );
+        if (!dialogContext.mounted) {
+          await db.storage.from('codex-contract-documents').remove([path]);
+          return;
+        }
         try {
           final inserted = await db.from('contract_documents').insert({
             'contract_id': contract['id'],
@@ -236,9 +242,11 @@ class _ClientContractsPageState extends ConsumerState<ClientContractsPage> {
           await db.storage.from('codex-contract-documents').remove([path]);
           rethrow;
         }
-        setDialogState(() => future = load());
+        if (dialogContext.mounted) {
+          setDialogState(() => future = load());
+        }
       } catch (error) {
-        if (mounted) {
+        if (mounted && dialogContext.mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(content: Text(codexText(context, 'تعذر رفع مستند العقد. تحقق من نوع الملف وحجمه والصلاحيات.'))),
           );
@@ -259,7 +267,7 @@ class _ClientContractsPageState extends ConsumerState<ClientContractsPage> {
               child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
                 if (canManage)
                   FilledButton.icon(
-                    onPressed: () => uploadDocument(setDialogState: setDialogState),
+                    onPressed: () => uploadDocument(dialogContext: dialogContext, setDialogState: setDialogState),
                     icon: const Icon(Icons.upload_file),
                     label: Text(codexText(context, 'رفع مستند')),
                   ),
@@ -336,6 +344,7 @@ class _ClientContractsPageState extends ConsumerState<ClientContractsPage> {
                                   tooltip: codexText(context, 'رفع إصدار جديد'),
                                   icon: const Icon(Icons.upload_file),
                                   onPressed: () => uploadDocument(
+                                    dialogContext: dialogContext,
                                     setDialogState: setDialogState,
                                     previousVersion: doc,
                                   ),
