@@ -77,12 +77,18 @@ class _KnowledgeBasePageState extends ConsumerState<KnowledgeBasePage> {
     if (db == null || uid == null) return;
     try {
       if (article == null) {
-        await db.from('knowledge_articles').insert({...values, 'author_uid': uid});
+        await db.from('knowledge_articles')
+            .insert({...values, 'author_uid': uid})
+            .select('id')
+            .single();
       } else {
-        await db.from('knowledge_articles').update({
+        final updated = await db.from('knowledge_articles').update({
           ...values,
           'updated_at': DateTime.now().toUtc().toIso8601String(),
-        }).eq('id', article['id']);
+        }).eq('id', article['id']).select('id').maybeSingle();
+        if (updated == null) {
+          throw StateError('Knowledge article was not updated; it may no longer exist or access was denied.');
+        }
       }
       _refresh();
       if (mounted) {
