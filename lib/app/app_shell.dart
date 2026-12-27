@@ -19,6 +19,7 @@ class AppShell extends ConsumerWidget {
     _ShellDestination(label: 'الأعمال', icon: Icons.people_alt_outlined, selectedIcon: Icons.people_alt_rounded, location: '/business-center'),
     _ShellDestination(label: 'التشغيل', icon: Icons.work_outline_rounded, selectedIcon: Icons.work_rounded, location: '/operations-center'),
     _ShellDestination(label: 'السوشيال', icon: Icons.campaign_outlined, selectedIcon: Icons.campaign_rounded, location: '/social'),
+    _ShellDestination(label: 'AI Center', icon: Icons.auto_awesome_outlined, selectedIcon: Icons.auto_awesome_rounded, location: '/ai-center'),
     _ShellDestination(label: 'الفريق', icon: Icons.groups_2_outlined, selectedIcon: Icons.groups_2_rounded, location: '/people-center'),
     _ShellDestination(label: 'التحكم', icon: Icons.admin_panel_settings_outlined, selectedIcon: Icons.admin_panel_settings_rounded, location: '/control-center'),
     _ShellDestination(label: 'المالية', icon: Icons.account_balance_wallet_outlined, selectedIcon: Icons.account_balance_wallet_rounded, location: '/finance-center'),
@@ -32,15 +33,14 @@ class AppShell extends ConsumerWidget {
     if (location.startsWith('/operations-center') || location.startsWith('/tasks') || location.startsWith('/calendar') || location.startsWith('/projects') ||
         location.startsWith('/knowledge') || location.startsWith('/automation')) return 2;
     if (location.startsWith('/social')) return 3;
-
+    if (location.startsWith('/ai-center') || location.startsWith('/ai') || location.startsWith('/integrations')) return 4;
     if (location.startsWith('/people-center') || location.startsWith('/chat') || location.startsWith('/attendance') ||
-        location.startsWith('/targets') || location.startsWith('/users')) return 4;
-    if (location.startsWith('/finance-center')) return 6;
+        location.startsWith('/targets') || location.startsWith('/users')) return 5;
     if (location.startsWith('/control-center') || location.startsWith('/settings') || location.startsWith('/profile') ||
         location.startsWith('/reports') || location.startsWith('/erp') ||
-        location.startsWith('/notifications') || location.startsWith('/ai') ||
-        location.startsWith('/integrations') || location.startsWith('/infrastructure') ||
-        location.startsWith('/audit') || location.startsWith('/approvals')) return 5;
+        location.startsWith('/notifications') || location.startsWith('/infrastructure') ||
+        location.startsWith('/audit') || location.startsWith('/approvals')) return 6;
+    if (location.startsWith('/finance-center')) return 7;
     return -1;
   }
 
@@ -1447,6 +1447,7 @@ String _localizedMenuText(String label, String languageCode) {
     'السوشيال' => 'Social',
     'الفريق' => 'Team',
     'التحكم' => 'Control',
+    'AI Center' => 'AI Center',
     'المالية' => 'Finance',
     'المركز المالي' => 'Finance center',
     'لوحة مركز الأعمال' => 'Business overview',
