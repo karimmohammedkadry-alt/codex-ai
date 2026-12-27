@@ -106,7 +106,10 @@ class _SocialAnalyticsPageState extends ConsumerState<SocialAnalyticsPage> {
     );
   }
 
-  void _refresh() => setState(() => _future = _load());
+  void _refresh() {
+    if (!mounted || !widget.canView) return;
+    setState(() => _future = _load());
+  }
 
   double? _number(Map<String, dynamic>? row, String key) {
     final value = row?[key];
