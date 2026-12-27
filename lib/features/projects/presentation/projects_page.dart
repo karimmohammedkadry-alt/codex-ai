@@ -68,6 +68,7 @@ class _ProjectsPageState extends ConsumerState<ProjectsPage> {
   Future<List<Map<String, dynamic>>> _load() => ref.read(projectsListProvider.future);
 
   void _refresh() {
+    if (!mounted) return;
     ref.invalidate(projectsListProvider);
     setState(() => _future = _load());
   }
@@ -587,7 +588,10 @@ class _ProjectWorkspaceState extends ConsumerState<_ProjectWorkspace> {
     return _WorkspaceData(results[0], results[1], results[2], results[3], results[4], dependencies);
   }
 
-  void _refresh() => setState(() => _future = _load());
+  void _refresh() {
+    if (!mounted) return;
+    setState(() => _future = _load());
+  }
 
   String _employeeName(_WorkspaceData data, String? uid) {
     for (final employee in data.employees) {
