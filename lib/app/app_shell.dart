@@ -1276,18 +1276,30 @@ class _DesktopSidebarState extends ConsumerState<_DesktopSidebar> {
                           if (canOpen('/social')) _SidebarGroup(title: 'مركز السوشيال', icon: Icons.campaign_outlined, children: [
                             _SidebarUtility(icon: Icons.campaign_outlined, label: 'مركز السوشيال', onTap: () => widget.onSelect('/social')),
                           ]),
-                          if (['/finance-center','/control-center/reports','/notifications','/ai-center/assistant','/ai-center/integrations','/control-center/infrastructure','/control-center/audit','/control-center/approvals','/control-center/settings/excel-training','/profile','/control-center/settings'].any(canOpen)) _SidebarGroup(title: 'مركز التحكم', icon: Icons.admin_panel_settings_outlined, children: [
-                            if (canOpen('/finance-center')) _SidebarUtility(icon: Icons.account_balance_wallet_outlined, label: 'المالية والتشغيل', onTap: () => widget.onSelect('/finance-center')),
-                            if (canOpen('/control-center/approvals')) _SidebarUtility(icon: Icons.fact_check_outlined, label: 'مركز الموافقات', onTap: () => widget.onSelect('/control-center/approvals')),
+                          if (['/ai-center','/ai-center/assistant','/ai-center/agents','/ai-center/automation','/ai-center/knowledge','/ai-center/integrations'].any(canOpen)) _SidebarGroup(title: 'AI Center', icon: Icons.auto_awesome_outlined, children: [
+                            if (canOpen('/ai-center')) _SidebarUtility(icon: Icons.dashboard_outlined, label: 'نظرة عامة', onTap: () => widget.onSelect('/ai-center')),
+                            if (canOpen('/ai-center/assistant')) _SidebarUtility(icon: Icons.auto_awesome_outlined, label: 'المساعد الذكي', onTap: () => widget.onSelect('/ai-center/assistant')),
+                            if (canOpen('/ai-center/agents')) _SidebarUtility(icon: Icons.smart_toy_outlined, label: 'الوكلاء وعمليات التشغيل', onTap: () => widget.onSelect('/ai-center/agents')),
+                            if (canOpen('/ai-center/automation')) _SidebarUtility(icon: Icons.bolt_outlined, label: 'الأتمتة', onTap: () => widget.onSelect('/ai-center/automation')),
+                            if (canOpen('/ai-center/knowledge')) _SidebarUtility(icon: Icons.menu_book_outlined, label: 'قاعدة المعرفة', onTap: () => widget.onSelect('/ai-center/knowledge')),
+                            if (canOpen('/ai-center/integrations')) _SidebarUtility(icon: Icons.integration_instructions_outlined, label: 'التكاملات', onTap: () => widget.onSelect('/ai-center/integrations')),
+                          ]),
+                          if (['/finance-center','/finance-center/invoices'].any(canOpen)) _SidebarGroup(title: 'المركز المالي', icon: Icons.account_balance_wallet_outlined, children: [
+                            if (canOpen('/finance-center')) _SidebarUtility(icon: Icons.dashboard_outlined, label: 'نظرة عامة', onTap: () => widget.onSelect('/finance-center')),
+                            if (canOpen('/finance-center/invoices')) _SidebarUtility(icon: Icons.receipt_long_outlined, label: 'الفواتير والتحصيل', onTap: () => widget.onSelect('/finance-center/invoices')),
+                          ]),
+                          if (['/control-center','/control-center/reports','/control-center/approvals','/control-center/infrastructure','/control-center/audit','/control-center/settings','/control-center/settings/excel-training'].any(canOpen)) _SidebarGroup(title: 'مركز التحكم', icon: Icons.admin_panel_settings_outlined, children: [
+                            if (canOpen('/control-center')) _SidebarUtility(icon: Icons.dashboard_outlined, label: 'نظرة عامة', onTap: () => widget.onSelect('/control-center')),
+                            if (canOpen('/control-center/approvals')) _SidebarUtility(icon: Icons.fact_check_outlined, label: 'الموافقات', onTap: () => widget.onSelect('/control-center/approvals')),
                             if (canOpen('/control-center/reports')) _SidebarUtility(icon: Icons.assessment_outlined, label: 'التقارير والتحليلات', onTap: () => widget.onSelect('/control-center/reports')),
-                            if (canOpen('/notifications')) _SidebarUtility(icon: Icons.notifications_none_rounded, label: 'الإشعارات', onTap: () => widget.onSelect('/notifications')),
-                            if (canOpen('/ai-center/assistant')) _SidebarUtility(icon: Icons.auto_awesome_outlined, label: 'مساعد CODEX', onTap: () => widget.onSelect('/ai-center/assistant')),
-                            if (canOpen('/ai-center/integrations')) _SidebarUtility(icon: Icons.api_outlined, label: 'تكاملات API', onTap: () => widget.onSelect('/ai-center/integrations')),
                             if (canOpen('/control-center/infrastructure')) _SidebarUtility(icon: Icons.monitor_heart_outlined, label: 'مراقبة البنية التحتية', onTap: () => widget.onSelect('/control-center/infrastructure')),
                             if (canOpen('/control-center/audit')) _SidebarUtility(icon: Icons.security_outlined, label: 'سجل المراجعة', onTap: () => widget.onSelect('/control-center/audit')),
-                            if (canOpen('/profile')) _SidebarUtility(icon: Icons.person_outline_rounded, label: 'الملف الشخصي', onTap: () => widget.onSelect('/profile')),
                             if (canOpen('/control-center/settings')) _SidebarUtility(icon: Icons.settings_outlined, label: 'الإعدادات', onTap: () => widget.onSelect('/control-center/settings')),
                             if (canOpen('/control-center/settings/excel-training')) _SidebarUtility(icon: Icons.upload_file_outlined, label: 'استيراد العملاء Excel', onTap: () => widget.onSelect('/control-center/settings/excel-training')),
+                          ]),
+                          if (canOpen('/notifications') || canOpen('/profile')) _SidebarGroup(title: 'الحساب', icon: Icons.person_outline_rounded, children: [
+                            if (canOpen('/notifications')) _SidebarUtility(icon: Icons.notifications_none_rounded, label: 'الإشعارات', onTap: () => widget.onSelect('/notifications')),
+                            if (canOpen('/profile')) _SidebarUtility(icon: Icons.person_outline_rounded, label: 'الملف الشخصي', onTap: () => widget.onSelect('/profile')),
                           ]),
                         ],
                       ),
