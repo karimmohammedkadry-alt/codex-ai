@@ -587,9 +587,14 @@ class _ProjectWorkspaceState extends ConsumerState<_ProjectWorkspace> {
     );
     if (values == null || !mounted) return;
     try {
-      await ref.read(supabaseClientProvider)!.from('projects')
+      final updated = await ref.read(supabaseClientProvider)!.from('projects')
           .update({...values, 'updated_at': DateTime.now().toUtc().toIso8601String()})
-          .eq('id', widget.project['id']);
+          .eq('id', widget.project['id'])
+          .select('id')
+          .maybeSingle();
+      if (updated == null) {
+        throw StateError('لم يتم تحديث المشروع؛ ربما لم يعد متاحًا أو لا تملك الصلاحية.');
+      }
       widget.project.addAll(values);
       _refresh();
       if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(codexText(context, 'تم تحديث بيانات المشروع'))));
