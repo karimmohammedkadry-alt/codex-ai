@@ -172,7 +172,7 @@ class HubOverviewPage extends ConsumerWidget {
           _HubEntry('التقارير', 'مؤشرات الأداء والتقارير', '/control-center/reports', Icons.assessment_outlined, [CodexPermission.viewReports]),
           _HubEntry('الموافقات', 'الطلبات التي تحتاج مراجعة', '/control-center/approvals', Icons.fact_check_outlined, [CodexPermission.manageAttendance, CodexPermission.reviewAttendance, CodexPermission.manageTargets, CodexPermission.manageFinance, CodexPermission.manageAi, CodexPermission.manageKnowledge]),
           _HubEntry('سجل التدقيق', 'الأحداث الإدارية والتغييرات', '/control-center/audit', Icons.policy_outlined, [CodexPermission.viewAuditLogs]),
-          _HubEntry('الإعدادات', 'إعدادات مساحة العمل', '/control-center/settings', Icons.settings_outlined, [CodexPermission.viewSettings]),
+          _HubEntry('الإعدادات', 'إعدادات مساحة العمل', '/control-center/settings', Icons.settings_outlined, [CodexPermission.viewSettings, CodexPermission.manageSettings]),
         ];
     }
   }
