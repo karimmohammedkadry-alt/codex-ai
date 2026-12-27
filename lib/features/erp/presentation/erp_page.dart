@@ -38,12 +38,14 @@ class ErpPage extends ConsumerWidget {
           return ListView(
             padding: EdgeInsets.fromLTRB(padding, 18, padding, 32),
             children: [
-              _FinanceCenterHero(icon: Icons.account_balance_wallet_rounded, eyebrow: 'FINANCE CENTER', title: codexText(context, 'المالية والتشغيل'), subtitle: codexText(context, 'متابعة التحصيل والتكاليف والمصروفات واشتراكات العملاء من مساحة واحدة.')),
+              _FinanceCenterHero(icon: Icons.account_balance_wallet_rounded, eyebrow: 'FINANCE CENTER', title: codexText(context, 'المركز المالي'), subtitle: codexText(context, 'متابعة التحصيل والتكاليف والمصروفات واشتراكات العملاء من مساحة واحدة.')),
               const SizedBox(height: 16),
               LayoutBuilder(builder: (context, summaryConstraints) {
                 final compact = summaryConstraints.maxWidth < 420;
-                final itemWidth = compact
-                    ? (summaryConstraints.maxWidth - 10) / 2
+                final itemWidth = modules.length == 1
+                    ? summaryConstraints.maxWidth
+                    : compact
+                        ? (summaryConstraints.maxWidth - 10) / 2
                     : (summaryConstraints.maxWidth - 20) / 3;
                 return Wrap(
                   spacing: 10,
@@ -60,7 +62,15 @@ class ErpPage extends ConsumerWidget {
               const SizedBox(height: 5),
               Text(codexText(context, 'تُعرض البيانات المالية والاشتراكات وفق صلاحيات الحساب، مع فصل متابعة تنفيذ المشروعات داخل Operations Center.'), style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
               const SizedBox(height: 14),
-              GridView.builder(
+              if (modules.isEmpty)
+                Card(
+                  child: Padding(
+                    padding: const EdgeInsets.all(20),
+                    child: Text(codexText(context, 'لا توجد وحدات مالية متاحة لصلاحيات حسابك الحالية.'), textAlign: TextAlign.center),
+                  ),
+                )
+              else
+                GridView.builder(
                 shrinkWrap: true,
                 physics: const NeverScrollableScrollPhysics(),
                 itemCount: modules.length,
