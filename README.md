@@ -158,3 +158,16 @@ The following sales-to-cash workflow was reviewed against the active Flutter rep
 ### Lifecycle integration fix prepared on the active branch
 
 Static review found that quote-derived invoices did not inherit an existing source contract/project link, and converting a contract to a project did not attach that new project to a still-draft invoice. Migration `20261228002000_link_quote_invoices_to_contract_projects.sql` now addresses both directions: invoice creation inherits an existing contract/project for the accepted quotation; contract-to-project conversion links matching draft invoices when the actor also has `finance.manage`. If a linked draft invoice exists, conversion is rejected before creating the project unless the actor has `finance.manage`, preventing stale contract/project references under invoker RLS. Issued invoices remain immutable and are not rewritten. This migration is committed on the active branch only and has **not** been applied to Production; it requires a separate explicit Production migration approval.
+
+### Social OAuth and sync static security review (2026-12-28)
+
+Static review of the active-branch `social-oauth-start`, `social-oauth-callback`, `social-sync`, and `social-sync-scheduler` sources plus Production PostgreSQL policies/functions found:
+
+- OAuth start requires a valid Supabase user session and `social.manage`, and checks that the requested social account is visible to that user.
+- OAuth state is generated with high entropy, stored as a hash, expires after 10 minutes, and is atomically marked consumed once in the callback. The initiating CODEX user's active `social.manage` authorization is revalidated after the provider round-trip.
+- TikTok uses PKCE (`S256`). Meta callback exchanges the authorization code and requests the selected Page/Instagram business account credentials.
+- Provider credentials are written through service-role-only RPCs into Supabase Vault; token-read and token-write RPC execution is not granted to `authenticated`. OAuth state rows are service-role-only.
+- User-triggered sync requires a valid user session and `social.manage`; scheduled sync requires a Vault-backed cron secret. The scheduler selects active, connected accounts and runs a bounded concurrency pool. Production Cron job 7 is active every six hours.
+- Sync code checks account/provider consistency, refreshes expiring TikTok tokens, records sync history, upserts metrics, and sanitizes error text before storing it.
+
+This is a static security/configuration review only. No Meta/TikTok credentials were read, no OAuth consent was initiated, and no provider sync was executed. Production connection readiness and metric correctness remain unverified until the user authorizes real provider accounts and a real sync completes.
