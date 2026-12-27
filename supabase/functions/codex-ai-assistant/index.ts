@@ -577,7 +577,7 @@ Deno.serve((req: Request) => withCodexCors(req, async () => {
   } catch (error) {
     logSystemError("codex-ai-assistant", "request_failed", error);
     const message = String(error).slice(0, 1200);
-    const status = /No confirmed free AI provider|All configured free AI providers|returned HTTP (?:401|402|403|408|409|425|429|5\\d\\d)|connection failed|timed out/i.test(message)
+    const status = /No confirmed free AI provider|All configured free AI providers|returned HTTP (?:401|402|403|408|409|425|429|5\d\d)|connection failed|timed out/i.test(message)
       ? 503
       : 500;
     return new Response(JSON.stringify({ error: message }), {
