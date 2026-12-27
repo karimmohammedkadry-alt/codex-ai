@@ -14,6 +14,7 @@ import '../../../core/providers/core_providers.dart';
 import '../../../core/security/access_policy.dart';
 import '../../../core/utils/uuid.dart';
 import '../data/invoice_payment_attempt_store.dart';
+import '../../erp/data/payment_reversal_attempt_store.dart';
 
 Map<String, double> _invoiceTotalsByCurrency(
   Iterable<Map<String, dynamic>> invoices,
@@ -57,6 +58,7 @@ class ClientInvoicesPage extends ConsumerStatefulWidget{
 class _ClientInvoicesPageState extends ConsumerState<ClientInvoicesPage>{
  late Future<_InvoiceData> _future;
  final InvoicePaymentAttemptStore _paymentAttempts = InvoicePaymentAttemptStore();
+ final PaymentReversalAttemptStore _reversalAttempts = PaymentReversalAttemptStore();
  final Set<String> _recordingPayments = <String>{};
  static const _statuses={'draft':'مسودة','sent':'مرسلة','partially_paid':'مدفوعة جزئيًا','paid':'مدفوعة','overdue':'متأخرة','cancelled':'ملغاة'};
  @override void initState(){super.initState();_future=_load();}
@@ -380,15 +382,39 @@ class _ClientInvoicesPageState extends ConsumerState<ClientInvoicesPage>{
   if(remaining<=0){_message(codexText(context, 'تم حجز أو عكس كامل قيمة هذه الدفعة بالفعل.'));return;}
   final values=await showDialog<Map<String,dynamic>>(context:context,builder:(_)=>_ReversalDialog(remaining:remaining));
   if(values==null||!mounted)return;
-  final db=ref.read(supabaseClientProvider);if(db==null)return;
+  final db=ref.read(supabaseClientProvider);
+  final uid=db?.auth.currentUser?.id;
+  if(db==null || uid==null)return;
+  final paymentId=payment['id']?.toString();
+  if(paymentId==null || paymentId.isEmpty)return;
+  final fingerprint=jsonEncode([
+   paymentId,
+   values['amount'],
+   values['reason'],
+   values['reference'],
+  ]);
   try{
+   final requestKey=await _reversalAttempts.getOrCreate(
+    uid,
+    fingerprint,
+    createKey:generateUuidV4,
+   );
+   if(!mounted)return;
    await db.rpc('request_codex_payment_reversal',params:{
-    'p_payment_id':payment['id'],'p_amount':values['amount'],
-    'p_reason':values['reason'],'p_reference':values['reference'],
+    'p_payment_id':paymentId,
+    'p_amount':values['amount'],
+    'p_reason':values['reason'],
+    'p_request_key':requestKey,
+    'p_reference':values['reference'],
    });
+   // A cleanup failure must not turn a confirmed server request into a false
+   // failure. Keeping the key is safe: an identical retry returns the same row.
+   try{
+    await _reversalAttempts.remove(uid,fingerprint);
+   }catch(_){}
    _refresh();
    _message(codexText(context, 'تم تسجيل طلب عكس القيد الداخلي للمراجعة. لن يتغير رصيد الفاتورة قبل اعتماده، ولن يتم تنفيذ أي تحويل مالي خارجي.'));
-  }catch(_){_message(codexText(context, 'تعذر تسجيل طلب عكس القيد. تحقق من البيانات والصلاحيات وحاول مرة أخرى.'));}
+  }catch(_){_message(codexText(context, 'تعذر تسجيل طلب عكس القيد. أعد المحاولة بنفس البيانات لتجنب تكرار الطلب.'));}
  }
 
  Future<void> _reviewReversal(Map<String,dynamic> reversal,String decision) async {
