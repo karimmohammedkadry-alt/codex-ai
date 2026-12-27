@@ -207,3 +207,12 @@ Production review confirms the codex-payment-receipts bucket is private, has a 1
 - Production `client_contracts.source_quotation_id` has a unique partial index, preventing multiple contracts from being linked to one source quotation. Invoice creation serializes on the source quotation row before checking for an existing active invoice.
 - The latest UI status-menu fix is committed as `eb793e9e49ab37e84d73ac7cc5a28fc850cb2ed5`; static checks confirmed draft cannot jump directly to accepted, sent can be accepted, and terminal statuses no longer expose invalid status actions.
 - All findings are static code/database-definition reviews. No production data was changed and no test/build/analyzer/deploy was run.
+
+
+### Finance retry durability and contract UI lifecycle review (2026-12-28)
+
+- Project-payment creation previously kept its idempotency key only in the finance page's in-memory map. A timeout followed by app restart/page disposal could generate a new key for an identical retry and create a duplicate payment. Added `ProjectPaymentAttemptStore` using user-scoped Flutter secure storage; it persists the key before the RPC and removes it only after the RPC confirms success. The fingerprint is canonical JSON of the payment payload. If storage persistence fails, the RPC is not sent; if cleanup fails after server success, the retained key remains safe for retry.
+- Contract status update now checks `mounted` after the status dialog closes, preventing an async database update after the page has been disposed.
+- Production contract status trigger and UI transitions match: draft -> pending_review/terminated; pending_review -> draft/active/terminated; active -> expired/terminated. New contracts must start draft and creator identity/permission are enforced in the database.
+- Open finance gap: project-only payments (payments with no invoice) are immutable after collection and support pending -> paid/void only. Unlike invoice-linked payments, they have no audited reversal/refund workflow. No ad-hoc update or delete path was added; this needs a dedicated reversal ledger and approval policy before implementation.
+- Static source verification only. No tests, analyzer, builds, production changes, or deployments were run.
