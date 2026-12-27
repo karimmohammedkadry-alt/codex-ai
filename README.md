@@ -154,3 +154,7 @@ The following sales-to-cash workflow was reviewed against the active Flutter rep
 - A signed-in Owner must run one plan-only AI Agent request from CODEX and provide its result. The current tool access does not provide a safe authenticated invocation path on the user's behalf.
 - Meta/TikTok OAuth and sync still require real account authorization and a real sync check. Production secret values are not readable through the available management interface; do not infer readiness from ACTIVE function status.
 - Do not create sample business transactions, enable automation rules, alter Cron/Secrets, deploy functions, or run builds/tests as part of a static audit. Full QA/build/APK verification remains reserved for the planned final QA phase.
+
+### Lifecycle integration fix prepared on the active branch
+
+Static review found that quote-derived invoices did not inherit an existing source contract/project link, and converting a contract to a project did not attach that new project to a still-draft invoice. Migration `20261228002000_link_quote_invoices_to_contract_projects.sql` now addresses both directions: invoice creation inherits an existing contract/project for the accepted quotation; contract-to-project conversion links matching draft invoices when the actor also has `finance.manage`. Issued invoices remain immutable and are not rewritten. This migration is committed on the active branch only and has **not** been applied to Production; it requires a separate explicit Production migration approval.
