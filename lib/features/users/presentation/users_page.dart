@@ -1540,7 +1540,7 @@ class _ManagedUserCardState extends State<_ManagedUserCard> {
                           Expanded(
                             child: Text(codexText(context, 'إدارة الحساب'), style: Theme.of(context).textTheme.bodySmall?.copyWith(fontWeight: FontWeight.w900)),
                           ),
-                          if (user.role != 'owner')
+                          if (user.role != 'owner' && user.isActive)
                             TextButton.icon(
                               onPressed: widget.busy ? null : widget.onTemplates,
                               icon: const Icon(Icons.admin_panel_settings_outlined, size: 15),
