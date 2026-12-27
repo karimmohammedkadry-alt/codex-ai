@@ -235,3 +235,10 @@ Production review confirms the codex-payment-receipts bucket is private, has a 1
 - Corrected `SalesPipelinePage._changeStage` so opportunity stage changes validate against the opportunity-stage map rather than the quotation-status transition helper. The database RPC remains authoritative for permission and state-transition enforcement.
 - Added mounted checks after asynchronous permission resolution in opportunity creation, owner reassignment, stage changes, quotation creation/status updates, and invoice-from-quotation creation. These prevent database writes from starting after the sales page has been disposed.
 - Static source verification only. Flutter analyzer, tests, builds, Production writes, and deployments were not run.
+
+### Project workspace and lifecycle disposal guards (2026-12-28)
+
+- Guarded project list/workspace refresh callbacks so asynchronous operations cannot call `setState` after their owning page is disposed.
+- Guarded lifecycle task-schedule and baseline permission continuations after asynchronous policy loading; lifecycle notifications now safely no-op after disposal.
+- These are lifecycle-safety changes only; no task, project, baseline, QA, bug, or deployment records were modified.
+- Static source verification only. Flutter analyzer, tests, builds, Production writes, and deployments were not run.
