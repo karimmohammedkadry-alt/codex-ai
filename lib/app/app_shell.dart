@@ -702,7 +702,6 @@ List<_HubNavItem> _hubItemsForLocation(String location) {
   if (['/tasks','/calendar','/projects','/knowledge','/automation'].any(location.startsWith)) {
     return const [
       _HubNavItem('نظرة عامة', '/projects', Icons.dashboard_outlined),
-      _HubNavItem('المشروعات', '/projects', Icons.account_tree_outlined),
       _HubNavItem('المهام', '/tasks', Icons.task_alt_outlined),
       _HubNavItem('التقويم', '/calendar', Icons.calendar_month_outlined),
       _HubNavItem('قاعدة المعرفة', '/knowledge', Icons.menu_book_outlined),
@@ -715,7 +714,6 @@ List<_HubNavItem> _hubItemsForLocation(String location) {
   if (['/chat','/attendance','/targets','/users'].any(location.startsWith)) {
     return const [
       _HubNavItem('نظرة عامة', '/users', Icons.dashboard_outlined),
-      _HubNavItem('الفريق', '/users', Icons.groups_2_outlined),
       _HubNavItem('الحضور', '/attendance', Icons.access_time_rounded),
       _HubNavItem('الأهداف', '/targets', Icons.track_changes_outlined),
       _HubNavItem('المحادثات', '/chat', Icons.forum_outlined),
@@ -728,7 +726,6 @@ List<_HubNavItem> _hubItemsForLocation(String location) {
       _HubNavItem('المالية', '/erp', Icons.account_balance_wallet_outlined),
       _HubNavItem('التقارير', '/reports', Icons.assessment_outlined),
       _HubNavItem('التكاملات', '/integrations', Icons.api_outlined),
-      _HubNavItem('المراقبة', '/infrastructure', Icons.monitor_heart_outlined),
       _HubNavItem('الموافقات', '/approvals', Icons.fact_check_outlined),
       _HubNavItem('الإعدادات', '/settings', Icons.settings_outlined),
     ];
