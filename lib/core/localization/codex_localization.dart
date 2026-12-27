@@ -1976,6 +1976,13 @@ const Map<String, String> _codexEnglish = {
   "تسجيل مصروف تشغيلي": "Record operating expense",
   "حفظ المصروف": "Save expense",
   "حفظ الاشتراك": "Save subscription",
+  "تعذر تحميل الحسابات. تحقق من الاتصال والصلاحيات ثم حاول مرة أخرى.": "Could not load accounts. Check your connection and permissions, then try again.",
+  "تعذر تحميل المرفقات. تحقق من الاتصال والصلاحيات ثم حاول مرة أخرى.": "Could not load attachments. Check your connection and permissions, then try again.",
+  "تحقق من الاتصال والصلاحيات ثم حاول مرة أخرى.": "Check your connection and permissions, then try again.",
+  "النشاط": "Activity",
+  "تاريخ الإضافة": "Created",
+  "العميل / المشروع": "Client / project",
+  "المصروف": "Expense",
 };
 const Map<String, String> _codexPrefixes = {
   "بداية: ": "Start: ",
