@@ -4,7 +4,12 @@ begin;
 -- Existing invoice reversals remain invoice-scoped; new project reversals are project-scoped.
 alter table public.client_payment_reversals
   alter column invoice_id drop not null,
-  add column if not exists project_id uuid references public.projects(id) on delete restrict;
+  add column if not exists project_id uuid references public.projects(id) on delete restrict,
+  add column if not exists request_key uuid;
+
+create unique index if not exists client_payment_reversals_request_key_uidx
+  on public.client_payment_reversals(request_key)
+  where request_key is not null;
 
 alter table public.client_payment_reversals
   add constraint client_payment_reversals_exactly_one_target_check
@@ -37,6 +42,7 @@ begin
        or new.payment_id is distinct from old.payment_id
        or new.invoice_id is distinct from old.invoice_id
        or new.project_id is distinct from old.project_id
+       or new.request_key is distinct from old.request_key
        or new.amount is distinct from old.amount
        or new.currency is distinct from old.currency
        or new.reason is distinct from old.reason
@@ -146,7 +152,8 @@ create or replace function public.request_codex_payment_reversal(
   p_payment_id uuid,
   p_amount numeric,
   p_reason text,
-  p_reference text default null
+  p_reference text default null,
+  p_request_key uuid
 )
 returns uuid
 language plpgsql
@@ -158,6 +165,7 @@ declare
   v_payment public.client_payments%rowtype;
   v_reversal_id uuid;
   v_reserved numeric(14,2);
+  v_existing public.client_payment_reversals%rowtype;
 begin
   if v_actor_uid is null
      or not private.is_active_codex_account()
@@ -167,13 +175,34 @@ begin
       using errcode = '42501';
   end if;
 
-  if p_payment_id is null or p_amount is null or p_amount <= 0
+  if p_request_key is null
+     or p_payment_id is null or p_amount is null or p_amount <= 0
      or p_amount <> pg_catalog.round(p_amount,2)
      or nullif(pg_catalog.btrim(p_reason), '') is null
      or pg_catalog.length(pg_catalog.btrim(p_reason)) < 3
      or pg_catalog.length(pg_catalog.btrim(p_reason)) > 1000 then
     raise exception 'A valid payment, amount, and reason are required'
       using errcode = '22023';
+  end if;
+
+  perform pg_catalog.pg_advisory_xact_lock(
+    pg_catalog.hashtextextended(p_request_key::text, 0)
+  );
+
+  select * into v_existing
+    from public.client_payment_reversals
+   where request_key = p_request_key;
+
+  if found then
+    if v_existing.payment_id is distinct from p_payment_id
+       or v_existing.amount is distinct from p_amount
+       or v_existing.reason is distinct from pg_catalog.btrim(p_reason)
+       or v_existing.reference is distinct from nullif(pg_catalog.btrim(p_reference), '')
+       or v_existing.requested_by_uid is distinct from v_actor_uid then
+      raise exception 'Reversal request key was already used with different details'
+        using errcode = '22023';
+    end if;
+    return v_existing.id;
   end if;
 
   select * into v_payment
@@ -218,11 +247,12 @@ begin
   end if;
 
   insert into public.client_payment_reversals (
-    payment_id, invoice_id, project_id, amount, currency, reason, reference, requested_by_uid
+    payment_id, invoice_id, project_id, request_key, amount, currency, reason, reference, requested_by_uid
   ) values (
     p_payment_id,
     v_payment.invoice_id,
     case when v_payment.invoice_id is null then v_payment.project_id else null end,
+    p_request_key,
     p_amount,
     v_payment.currency,
     pg_catalog.btrim(p_reason),
@@ -235,9 +265,9 @@ begin
 end;
 $function$;
 
-revoke all on function public.request_codex_payment_reversal(uuid,numeric,text,text)
+revoke all on function public.request_codex_payment_reversal(uuid,numeric,text,text,uuid)
   from public, anon;
-grant execute on function public.request_codex_payment_reversal(uuid,numeric,text,text)
+grant execute on function public.request_codex_payment_reversal(uuid,numeric,text,text,uuid)
   to authenticated;
 
 create or replace function public.review_codex_payment_reversal(
@@ -386,9 +416,9 @@ begin
   end if;
 
   if not has_function_privilege('authenticated',
-       'public.request_codex_payment_reversal(uuid,numeric,text,text)', 'EXECUTE')
+       'public.request_codex_payment_reversal(uuid,numeric,text,text,uuid)', 'EXECUTE')
      or has_function_privilege('anon',
-       'public.request_codex_payment_reversal(uuid,numeric,text,text)', 'EXECUTE') then
+       'public.request_codex_payment_reversal(uuid,numeric,text,text,uuid)', 'EXECUTE') then
     raise exception 'Payment reversal request grants are invalid';
   end if;
 
@@ -400,7 +430,7 @@ begin
   end if;
 
   if (select prosecdef from pg_proc
-       where oid='public.request_codex_payment_reversal(uuid,numeric,text,text)'::regprocedure) then
+       where oid='public.request_codex_payment_reversal(uuid,numeric,text,text,uuid)'::regprocedure) then
     raise exception 'Payment reversal request must remain SECURITY INVOKER';
   end if;
 
