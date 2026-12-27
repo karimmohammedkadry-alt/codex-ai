@@ -276,7 +276,15 @@ class SupabaseTasksRepository implements TasksRepository {
       // General edits are deliberately unable to bypass dependency/version guards.
       values.remove('status');
       values.remove('completed_at');
-      await _client.from('tasks').update(values).eq('id', task.id);
+      final updated = await _client.from('tasks').update(values)
+          .eq('id', task.id)
+          .select('id')
+          .maybeSingle();
+      if (updated == null) {
+        throw StateError(
+          'لم يتم حفظ تعديلات المهمة؛ ربما لم تعد متاحة أو لا تملك الصلاحية.',
+        );
+      }
     }
   }
 
