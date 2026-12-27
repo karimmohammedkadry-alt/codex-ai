@@ -33,7 +33,7 @@ begin
 
   return query
   with candidates as (
-    select r.id
+    select r.id, a.system_instructions, a.model_provider
       from public.codex_ai_automation_requests r
       join public.codex_ai_agents a on a.id = r.agent_id and a.enabled = true
       join public.app_users u on u.firebase_uid = r.requested_by_uid and u.is_active = true
@@ -42,16 +42,16 @@ begin
          r.status = 'pending'
          or (r.status = 'processing' and r.lease_expires_at < pg_catalog.now())
          or (r.status = 'failed'
-             and r.updated_at <= pg_catalog.now() - (pg_catalog.greatest(r.attempt_count, 1) * interval '1 minute'))
+             and r.updated_at <= pg_catalog.now() - (greatest(r.attempt_count, 1) * interval '1 minute'))
        )
        and (
-         pg_catalog.lower(pg_catalog.coalesce(u.role, '')) in ('owner', 'admin')
-         or pg_catalog.nullif(pg_catalog.lower(pg_catalog.btrim(a.department_key)), '') is null
+         lower(coalesce(u.role, '')) in ('owner', 'admin')
+         or nullif(lower(btrim(a.department_key)), '') is null
          or (
-           pg_catalog.lower(pg_catalog.btrim(a.department_key)) =
-           case pg_catalog.lower(pg_catalog.btrim(pg_catalog.coalesce(u.department, '')))
+           lower(btrim(a.department_key)) =
+           case lower(btrim(coalesce(u.department, '')))
              when 'media' then 'social'
-             else pg_catalog.lower(pg_catalog.btrim(pg_catalog.coalesce(u.department, '')))
+             else lower(btrim(coalesce(u.department, '')))
            end
          )
        )
@@ -68,10 +68,9 @@ begin
          completed_at = null,
          updated_at = pg_catalog.now()
     from candidates c
-    join public.codex_ai_agents a on a.id = r.agent_id
    where r.id = c.id
   returning r.id, r.agent_id, r.event_key, r.trigger_event, r.event_payload,
-            r.requested_by_uid, r.attempt_count, a.instructions, a.model_provider;
+            r.requested_by_uid, r.attempt_count, c.system_instructions, c.model_provider;
 end;
 $function$;
 
