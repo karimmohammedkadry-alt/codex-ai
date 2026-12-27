@@ -32,6 +32,9 @@ class _AiAgentsPageState extends ConsumerState<AiAgentsPage> {
         'codex-ai-agent-runtime',
         body: {'action': 'provider_status'},
       );
+      if (response.status < 200 || response.status >= 300) {
+        throw StateError('Provider diagnostics failed with HTTP ${response.status}.');
+      }
       final payload = response.data;
       if (payload is! Map || payload['providers'] is! List) {
         throw StateError('Invalid provider diagnostics response.');
