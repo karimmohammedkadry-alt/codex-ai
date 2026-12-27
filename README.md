@@ -248,3 +248,12 @@ Production review confirms the codex-payment-receipts bucket is private, has a 1
 - Project workspace task status changes now reject unknown status values before mapping them to the domain enum.
 - Added a mounted check immediately after the asynchronous task-status action, before reading the offline status queue through Riverpod. This avoids continuing with a disposed page/provider reference.
 - Static source verification only. No task records were changed; analyzer, tests, builds, Production writes, and deployments were not run.
+
+
+### Project-payment audited reversal workflow — branch-only (2026-12-28)
+
+- Added migration `20261228004000_project_payment_reversals.sql` on the active branch. It extends the existing immutable payment-reversal ledger to support exactly one target per reversal: either an invoice or a standalone project payment. Existing invoice reversal rows remain invoice-scoped.
+- The request RPC now accepts paid invoice payments and paid project-linked payments without an invoice. It locks the original payment row, reserves pending plus completed reversal amounts, and rejects requests above the unreversed amount. The trigger independently enforces the payment/target/currency relationship and amount ceiling.
+- Review remains a separate permission-gated RPC. The requester cannot approve or reject their own request. Invoice reversals update the invoice balance under the existing guarded transaction; project-only reversals leave the original payment untouched and are recorded as completed ledger entries.
+- The existing finance dashboard totals already subtract completed reversal amounts from paid collections, so completed project reversals are reflected in net collection totals without rewriting the original payment.
+- The migration has been committed to the active branch only. It has not been applied to Production. No payment/reversal rows were changed, no tests/analyzer/build were run, and no deployment occurred. Static SQL review remains pending alongside UI integration and later Stage 5 validation.
