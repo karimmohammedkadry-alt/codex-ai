@@ -144,7 +144,6 @@ class HubOverviewPage extends ConsumerWidget {
           _HubEntry('CRM والمتابعات', 'الفرص والأنشطة ومتابعة العملاء', '/business-center/crm', Icons.hub_outlined, [CodexPermission.viewCrm]),
           _HubEntry('المبيعات', 'مسار البيع والفرص وعروض الأسعار', '/business-center/sales', Icons.trending_up_rounded, [CodexPermission.viewSales]),
           _HubEntry('العقود', 'العقود واتفاقيات العملاء', '/business-center/contracts', Icons.description_outlined, [CodexPermission.viewContracts, CodexPermission.manageContracts]),
-          _HubEntry('الفواتير', 'الفواتير والتحصيلات', '/business-center/invoices', Icons.receipt_long_outlined, [CodexPermission.viewFinance]),
         ];
       case CodexHub.operations:
         return const [
