@@ -175,7 +175,26 @@ class _SocialHubPageState extends ConsumerState<SocialHubPage> {
       future: _future,
       builder: (context, snapshot) {
         if (snapshot.connectionState == ConnectionState.waiting) return const CodexLoadingSkeleton();
-        if (snapshot.hasError) return Center(child: Text('${codexText(context, 'تعذر تحميل الحسابات')}: ${snapshot.error}'));
+        if (snapshot.hasError) return Center(
+          child: Padding(
+            padding: const EdgeInsets.all(24),
+            child: Column(mainAxisSize: MainAxisSize.min, children: [
+              Icon(Icons.cloud_off_outlined, size: 40,
+                  color: Theme.of(context).colorScheme.error),
+              const SizedBox(height: 10),
+              Text(
+                codexText(context, 'تعذر تحميل الحسابات. تحقق من الاتصال والصلاحيات ثم حاول مرة أخرى.'),
+                textAlign: TextAlign.center,
+              ),
+              const SizedBox(height: 12),
+              OutlinedButton.icon(
+                onPressed: _refresh,
+                icon: const Icon(Icons.refresh_rounded),
+                label: Text(codexText(context, 'إعادة المحاولة')),
+              ),
+            ]),
+          ),
+        );
         final accounts = snapshot.data ?? [];
         return ListView(
           padding: const EdgeInsets.all(16),
