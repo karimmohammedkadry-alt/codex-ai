@@ -31,8 +31,12 @@ class _NotificationsPageState extends ConsumerState<NotificationsPage> {
     if (_loadingOlder || !_hasMore) return;
     setState(() => _loadingOlder = true);
     try {
+      final cursor = _olderNotifications.isNotEmpty
+          ? _olderNotifications.last
+          : currentItems.last;
       final page = await ref.read(notificationsRepositoryProvider).fetchNotifications(
-        offset: currentItems.length + _olderNotifications.length,
+        beforeCreatedAt: cursor.createdAt,
+        beforeId: cursor.id,
       );
       if (!mounted) return;
       setState(() {
