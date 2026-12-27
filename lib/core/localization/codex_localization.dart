@@ -1994,6 +1994,7 @@ const Map<String, String> _codexEnglish = {
   "لو الدفعة السابقة اتسجلت بالفعل، إنشاء محاولة جديدة ممكن يكرر التحصيل. راجع سجل التحصيل قبل المتابعة.": "If the previous payment was recorded, starting a new attempt may charge twice. Check the payment ledger before continuing.",
   "تأكدت أنها غير مسجلة": "I confirmed it was not recorded",
   "تعذر استرجاع محاولة الدفع المحفوظة بأمان. لم يتم إرسال دفعة جديدة لتجنب التكرار.": "The saved payment attempt could not be recovered safely. No new payment was sent to prevent duplication.",
+  "تم تسجيل الدفعة بنجاح، لكن تعذر مسح مفتاح المحاولة المحفوظ. راجع سجل التحصيل قبل تسجيل دفعة أخرى.": "The payment succeeded, but the saved attempt key could not be cleared. Check the payment ledger before recording another payment.",
 };
 const Map<String, String> _codexPrefixes = {
   "بداية: ": "Start: ",
