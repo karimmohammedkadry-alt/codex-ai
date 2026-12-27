@@ -446,9 +446,11 @@ class _ActivityCard extends StatelessWidget {
     final email = item.clientEmail.trim();
     final emailAt = email.indexOf('@');
     final hasValidEmail = emailAt > 0 && email.lastIndexOf('.') > emailAt + 1 && !email.contains(' ');
+    final phone = item.clientPhone.replaceAll(RegExp(r'[^0-9+]'), '');
+    final hasUsablePhone = phone.replaceAll(RegExp(r'[^0-9]'), '').length >= 7;
     return Card(margin: const EdgeInsets.only(bottom: 10), child: Padding(padding: const EdgeInsets.all(14), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
       Row(children: [CircleAvatar(backgroundColor: Theme.of(context).colorScheme.primaryContainer, child: Icon(icon, color: Theme.of(context).colorScheme.primary)), const SizedBox(width: 10), Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Text(item.title, style: const TextStyle(fontWeight: FontWeight.w700)), Text('${item.clientName} • ${codexText(context, item.typeLabel)}${item.isSalesActivity ? ' • ${codexText(context, 'سجل المبيعات')}' : ''}', style: Theme.of(context).textTheme.bodySmall)])), if (canDelete) PopupMenuButton<String>(onSelected: (v) { if(v == 'delete') onDelete(); }, itemBuilder: (_) => [PopupMenuItem(value: 'delete', child: Text(codexText(context, 'حذف النشاط')))])]),
-      if (item.clientPhone.trim().isNotEmpty)
+      if (hasUsablePhone)
         Padding(
           padding: const EdgeInsets.only(top: 10),
           child: Row(
@@ -458,7 +460,6 @@ class _ActivityCard extends StatelessWidget {
               Expanded(child: SelectableText(item.clientPhone, style: const TextStyle(fontWeight: FontWeight.w700))),
               OutlinedButton.icon(
                 onPressed: () async {
-                  final phone = item.clientPhone.replaceAll(RegExp(r'[^0-9+]'), '');
                   final uri = Uri(scheme: 'tel', path: phone);
                   if (!await launchUrl(uri, mode: LaunchMode.externalApplication) && context.mounted) {
                     ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(codexText(context, 'تعذر فتح تطبيق الاتصال.'))));
