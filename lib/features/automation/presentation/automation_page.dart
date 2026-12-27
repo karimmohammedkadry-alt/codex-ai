@@ -354,7 +354,7 @@ class _AutomationPageState extends ConsumerState<AutomationPage> with SingleTick
                     subtitle: Text(
                       '${_statusLabel(request['status'])} • ${request['created_at']}'
                       '${request['result_summary'] == null ? '' : '\n${request['result_summary']}'}'
-                      '${request['error_message'] == null ? '' : '\n${request['error_message']}'}',
+                      '${request['error_message'] == null ? '' : '\n${_friendlyAiRequestError(request['error_message'].toString())}'}',
                     ),
                     isThreeLine: request['result_summary'] != null || request['error_message'] != null,
                     trailing: _canRetryAiRequest(request)
