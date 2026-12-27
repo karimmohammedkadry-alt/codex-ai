@@ -850,14 +850,40 @@ class _ProjectWorkspaceState extends ConsumerState<_ProjectWorkspace> {
                 return const Center(child: CircularProgressIndicator());
               }
               if (snapshot.hasError) {
-                return Center(child: Padding(
-                  padding: const EdgeInsets.all(20),
-                  child: Column(mainAxisSize: MainAxisSize.min, children: [
-                    Text(codexText(context, 'تعذر تحميل تفاصيل المشروع')),
-                    Text('${snapshot.error}', textAlign: TextAlign.center),
-                    TextButton(onPressed: _refresh, child: Text(codexText(context, 'إعادة المحاولة'))),
-                  ]),
-                ));
+                final theme = Theme.of(context);
+                return Center(
+                  child: Padding(
+                    padding: const EdgeInsets.all(20),
+                    child: ConstrainedBox(
+                      constraints: const BoxConstraints(maxWidth: 400),
+                      child: Column(mainAxisSize: MainAxisSize.min, children: [
+                        Icon(Icons.cloud_off_outlined,
+                            size: 38, color: theme.colorScheme.error),
+                        const SizedBox(height: 10),
+                        Text(
+                          codexText(context, 'تعذر تحميل تفاصيل المشروع'),
+                          style: theme.textTheme.titleMedium?.copyWith(
+                            fontWeight: FontWeight.w900,
+                          ),
+                        ),
+                        const SizedBox(height: 6),
+                        Text(
+                          codexText(context, 'تحقق من الاتصال والصلاحيات ثم حاول مرة أخرى.'),
+                          textAlign: TextAlign.center,
+                          style: theme.textTheme.bodyMedium?.copyWith(
+                            color: theme.colorScheme.onSurfaceVariant,
+                          ),
+                        ),
+                        const SizedBox(height: 12),
+                        OutlinedButton.icon(
+                          onPressed: _refresh,
+                          icon: const Icon(Icons.refresh_rounded),
+                          label: Text(codexText(context, 'إعادة المحاولة')),
+                        ),
+                      ]),
+                    ),
+                  ),
+                );
               }
               final data = snapshot.data!;
               final items = data.tasks;
