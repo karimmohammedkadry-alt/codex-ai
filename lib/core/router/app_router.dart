@@ -34,6 +34,7 @@ import '../../features/audit/presentation/audit_logs_page.dart';
 import '../../features/automation/presentation/automation_page.dart';
 import '../../features/approvals/presentation/approval_inbox_page.dart';
 import '../../features/ai/presentation/ai_assistant_page.dart';
+import '../../features/ai/presentation/ai_agents_page.dart';
 import '../../features/integrations/presentation/integrations_page.dart';
 import '../../features/infrastructure/presentation/infrastructure_page.dart';
 import '../../features/invoices/presentation/client_invoices_page.dart';
@@ -134,6 +135,7 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         ]),
         GoRoute(path: '/ai-center', name: 'ai-center', builder: (context, state) => const HubOverviewPage(hub: CodexHub.ai), routes: [
           GoRoute(path: 'assistant', builder: (context, state) => const AiAssistantPage()),
+          GoRoute(path: 'agents', builder: (context, state) => const AiAgentsPage()),
           GoRoute(path: 'automation', builder: (context, state) => const AutomationPage()),
           GoRoute(path: 'knowledge', builder: (context, state) => const KnowledgeBasePage()),
           GoRoute(path: 'integrations', builder: (context, state) => const IntegrationsPage()),
