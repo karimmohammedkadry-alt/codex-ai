@@ -282,7 +282,8 @@ class AccessPolicy {
     }
     if (location == '/operations-center') {
       return allows(CodexPermission.viewProjects) || allows(CodexPermission.manageProjects) ||
-          allows(CodexPermission.viewTasks) || allows(CodexPermission.manageTasks);
+          allows(CodexPermission.viewTasks) || allows(CodexPermission.manageTasks) ||
+          allows(CodexPermission.viewSocial);
     }
     if (location == '/people-center') {
       return allows(CodexPermission.manageUsers) ||
