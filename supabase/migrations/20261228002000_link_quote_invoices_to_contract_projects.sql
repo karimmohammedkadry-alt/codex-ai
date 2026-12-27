@@ -172,6 +172,22 @@ begin
       using errcode = '23505';
   end if;
 
+  -- A linked draft invoice must be updated in the same transaction as the
+  -- contract's project link. Require finance permission up front so the
+  -- invoker-RLS update cannot be silently skipped and leave stale references.
+  if c.source_quotation_id is not null
+     and exists (
+       select 1
+         from public.client_invoices i
+        where i.quotation_id = c.source_quotation_id
+          and i.client_id = c.client_id
+          and i.status = 'draft'
+     )
+     and not private.has_codex_permission('finance.manage') then
+    raise exception 'Finance management permission is required to convert a contract with a linked draft invoice'
+      using errcode = '42501';
+  end if;
+
   insert into public.projects (
     name, description, status, priority, start_date,
     client_id, owner_uid, created_by_uid
