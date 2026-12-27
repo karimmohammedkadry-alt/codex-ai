@@ -914,7 +914,7 @@ class _ProjectTimeline extends StatelessWidget {
             const SizedBox(height: 4),
             Text(
               codexText(context, 'المراحل والمهام تظهر كنطاقات زمنية، وروابط الاعتماد توضح المهام التي يجب إكمالها أولًا.'),
-              style: TextStyle(fontSize: 11, color: Colors.grey),
+              style: TextStyle(fontSize: 11, color: Theme.of(context).colorScheme.onSurfaceVariant),
             ),
             const SizedBox(height: 12),
             Row(
@@ -1014,7 +1014,7 @@ class _TimelineRangeRow extends StatelessWidget {
         padding: const EdgeInsets.symmetric(vertical: 5),
         child: Row(children: [
           Expanded(child: Text(title, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 12))),
-          Text(codexText(context, 'أضف تاريخ البداية والنهاية لعرض الجدول الزمني'), style: TextStyle(fontSize: 10, color: Colors.grey)),
+          Text(codexText(context, 'أضف تاريخ البداية والنهاية لعرض الجدول الزمني'), style: TextStyle(fontSize: 10, color: Theme.of(context).colorScheme.onSurfaceVariant)),
         ]),
       );
     }
