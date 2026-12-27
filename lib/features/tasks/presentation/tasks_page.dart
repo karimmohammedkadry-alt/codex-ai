@@ -417,8 +417,12 @@ class TasksPage extends ConsumerWidget {
                       borderRadius: BorderRadius.circular(17),
                       side: BorderSide(
                         color: task.status == TaskStatus.done
-                            ? Theme.of(context).colorScheme.primary.withOpacity(.24)
-                            : Theme.of(context).colorScheme.outlineVariant.withOpacity(.72),
+                            ? Theme.of(context).colorScheme.primary.withOpacity(.28)
+                            : task.dueAt != null &&
+                                    task.dueAt!.isBefore(DateTime.now()) &&
+                                    _isOpen(task)
+                                ? Theme.of(context).colorScheme.error.withOpacity(.42)
+                                : Theme.of(context).colorScheme.outlineVariant.withOpacity(.72),
                       ),
                     ),
                     child: ListTile(
@@ -461,7 +465,7 @@ class TasksPage extends ConsumerWidget {
                       subtitle: Padding(
                         padding: const EdgeInsets.only(top: 4),
                         child: Text(
-                          '${task.statusLabel} • أولوية ${task.priorityLabel}\n${task.dueAt == null ? 'بدون موعد تسليم' : _date(task.dueAt!)}${task.clientName.isEmpty ? '' : ' • ${task.clientName}'}',
+                          '${task.statusLabel} • ${codexText(context, 'أولوية')} ${task.priorityLabel}\n${task.dueAt == null ? codexText(context, 'بدون موعد تسليم') : _date(task.dueAt!)}${task.clientName.isEmpty ? '' : ' • ${task.clientName}'}',
                           maxLines: 2,
                           overflow: TextOverflow.ellipsis,
                           style: TextStyle(
