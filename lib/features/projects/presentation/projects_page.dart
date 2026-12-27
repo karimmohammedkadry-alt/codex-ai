@@ -1254,14 +1254,16 @@ class _ProjectTimeline extends StatelessWidget {
               style: TextStyle(fontSize: 11, color: Theme.of(context).colorScheme.onSurfaceVariant),
             ),
             const SizedBox(height: 12),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Text(rangeStart.toString().substring(0, 10), style: const TextStyle(fontSize: 10)),
-                Text(rangeEnd.toString().substring(0, 10), style: const TextStyle(fontSize: 10)),
-              ],
-            ),
-            const SizedBox(height: 10),
+            if (dates.isNotEmpty) ...[
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Text(rangeStart.toString().substring(0, 10), style: const TextStyle(fontSize: 10)),
+                  Text(rangeEnd.toString().substring(0, 10), style: const TextStyle(fontSize: 10)),
+                ],
+              ),
+              const SizedBox(height: 10),
+            ],
             if (project['start_date'] != null && project['due_date'] != null)
               _TimelineRangeRow(
                 title: codexText(context, 'المشروع'),
