@@ -157,6 +157,9 @@ async function loadAgentAndTools(
   const actorDepartmentRaw = String(actor.department ?? "").trim().toLowerCase();
   const actorDepartment = actorDepartmentRaw === "media" ? "social" : actorDepartmentRaw;
   const normalizedAgentDepartment = agentDepartment === "media" ? "social" : agentDepartment;
+  if (!agentDepartment && !isPrivileged) {
+    throw new Error("Agents without a department are restricted to Owner and Admin.");
+  }
   if (agentDepartment && !isPrivileged &&
       (agentDepartment === "management" || normalizedAgentDepartment !== actorDepartment)) {
     throw new Error("This Agent is outside your department scope.");
