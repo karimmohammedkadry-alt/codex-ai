@@ -13,48 +13,62 @@ import '../../erp/presentation/finance_panels.dart';
 
 enum CodexHub { business, operations, people, finance, ai, control }
 
-List<Widget> _liveSummary(BuildContext context, WidgetRef ref, AccessPolicy? policy) {
+List<Widget> _liveSummary(BuildContext context, WidgetRef ref, AccessPolicy? policy, CodexHub hub) {
   final theme = Theme.of(context);
   final cards = <Widget>[];
-  void addMetric(String title, AsyncValue<Object?> value, IconData icon) {
-    cards.add(_HubMetricCard(title: title, value: value, icon: icon));
-  }
 
-  switch (policy == null ? null : null) {
-    default:
+  switch (hub) {
+    case CodexHub.business:
+      if (policy?.allows(CodexPermission.viewClients) == true) {
+        cards.add(_HubMetricCard(
+          title: 'العملاء النشطون',
+          value: ref.watch(clientsDashboardCountProvider).whenData<Object?>((value) => value),
+          icon: Icons.people_alt_outlined,
+        ));
+      }
+      if (policy?.allows(CodexPermission.viewCrm) == true) {
+        cards.add(_HubMetricCard(
+          title: 'المتابعات المعلقة',
+          value: ref.watch(crmDashboardSummaryProvider).whenData<Object?>((value) => value['pendingFollowUps'] ?? 0),
+          icon: Icons.event_note_outlined,
+        ));
+      }
+      break;
+    case CodexHub.operations:
+      if (policy?.allows(CodexPermission.viewTasks) == true || policy?.allows(CodexPermission.manageTasks) == true) {
+        final tasks = ref.watch(tasksDashboardProvider);
+        cards.add(_HubMetricCard(title: 'المهام المفتوحة', value: tasks.whenData<Object?>((value) => value.open), icon: Icons.task_alt_outlined));
+        cards.add(_HubMetricCard(title: 'المهام المتأخرة', value: tasks.whenData<Object?>((value) => value.overdue), icon: Icons.warning_amber_rounded, alert: true));
+      }
+      if (policy?.allows(CodexPermission.viewProjects) == true || policy?.allows(CodexPermission.manageProjects) == true) {
+        cards.add(_HubMetricCard(
+          title: 'المشروعات',
+          value: ref.watch(projectsListProvider).whenData<Object?>((value) => value.length),
+          icon: Icons.account_tree_outlined,
+        ));
+      }
+      break;
+    case CodexHub.finance:
+      if (policy?.allows(CodexPermission.viewFinance) == true) {
+        return [const SizedBox(height: 18), const FinanceOperationsPanel()];
+      }
+      break;
+    case CodexHub.ai:
+      if (policy?.allows(CodexPermission.viewAi) == true) {
+        return [const SizedBox(height: 18), const AiOperationsDashboardPanel()];
+      }
+      break;
+    case CodexHub.people:
+    case CodexHub.control:
       break;
   }
-  // Only request live summaries for datasets the current account can read.
-  if (policy?.allows(CodexPermission.viewClients) == true) {
-    addMetric('العملاء النشطون', ref.watch(clientsDashboardCountProvider).whenData<Object?>((value) => value), Icons.people_alt_outlined);
-  }
-  if (policy?.allows(CodexPermission.viewCrm) == true) {
-    addMetric('المتابعات المعلقة', ref.watch(crmDashboardSummaryProvider).whenData<Object?>((value) => value['pendingFollowUps'] ?? 0), Icons.event_note_outlined);
-  }
-  if (policy?.allows(CodexPermission.viewTasks) == true || policy?.allows(CodexPermission.manageTasks) == true) {
-    final tasks = ref.watch(tasksDashboardProvider);
-    cards.add(_HubMetricCard(
-      title: 'المهام المفتوحة',
-      value: tasks.whenData<Object?>((value) => value.open),
-      icon: Icons.task_alt_outlined,
-    ));
-    cards.add(_HubMetricCard(
-      title: 'المهام المتأخرة',
-      value: tasks.whenData<Object?>((value) => value.overdue),
-      icon: Icons.warning_amber_rounded,
-      alert: true,
-    ));
-  }
-  if (policy?.allows(CodexPermission.viewProjects) == true || policy?.allows(CodexPermission.manageProjects) == true) {
-    addMetric('المشروعات', ref.watch(projectsListProvider).whenData<Object?>((value) => value.length), Icons.account_tree_outlined);
-  }
 
-  final extra = <Widget>[];
-  if (cards.isNotEmpty) {
-    extra.add(const SizedBox(height: 18));
-    extra.add(Text(codexText(context, 'ملخص مباشر من بيانات مساحة العمل'), style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w900)));
-    extra.add(const SizedBox(height: 10));
-    extra.add(LayoutBuilder(builder: (context, constraints) {
+  if (cards.isEmpty) return const [];
+  return [
+    const SizedBox(height: 18),
+    Text(codexText(context, 'ملخص مباشر من بيانات مساحة العمل'), style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w900)),
+    const SizedBox(height: 10),
+    LayoutBuilder(builder: (context, constraints) {
       final columns = constraints.maxWidth >= 900 ? 4 : constraints.maxWidth >= 520 ? 2 : 1;
       return GridView.count(
         crossAxisCount: columns,
@@ -65,21 +79,9 @@ List<Widget> _liveSummary(BuildContext context, WidgetRef ref, AccessPolicy? pol
         childAspectRatio: columns == 1 ? 3.8 : 2.5,
         children: cards,
       );
-    }));
-  }
-  if (hubCanShowFinance(policy)) {
-    extra.add(const SizedBox(height: 18));
-    extra.add(const FinanceOperationsPanel());
-  }
-  if (policy?.allows(CodexPermission.viewAi) == true) {
-    extra.add(const SizedBox(height: 18));
-    extra.add(const AiOperationsDashboardPanel());
-  }
-  return extra;
+    }),
+  ];
 }
-
-bool hubCanShowFinance(AccessPolicy? policy) =>
-    policy?.allows(CodexPermission.viewFinance) == true;
 
 class _HubMetricCard extends StatelessWidget {
   const _HubMetricCard({required this.title, required this.value, required this.icon, this.alert = false});
@@ -257,7 +259,7 @@ class HubOverviewPage extends ConsumerWidget {
               ])),
             ]),
           ),
-          ..._liveSummary(context, ref, policy),
+          ..._liveSummary(context, ref, policy, hub),
           const SizedBox(height: 22),
           Row(children: [
             Expanded(child: Text(codexText(context, 'مساحات العمل المتاحة'), style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w900))),
