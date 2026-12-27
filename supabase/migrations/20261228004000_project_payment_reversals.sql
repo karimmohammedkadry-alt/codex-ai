@@ -149,6 +149,8 @@ $function$;
 revoke all on function private.guard_codex_payment_reversal_integrity()
   from public, anon, authenticated;
 
+drop function if exists public.request_codex_payment_reversal(uuid,numeric,text,text);
+
 create or replace function public.request_codex_payment_reversal(
   p_payment_id uuid,
   p_amount numeric,
