@@ -235,6 +235,7 @@ class _ClientInvoicesPageState extends ConsumerState<ClientInvoicesPage>{
   late InvoicePaymentAttempt attempt;
   try {
    var existing = await _paymentAttempts.get(uid, invoiceId);
+   if (!mounted) return;
    if (existing != null && existing.fingerprint != fingerprint) {
     final confirmedNotRecorded = await showDialog<bool>(
      context: context,
