@@ -1190,6 +1190,11 @@ class _PaymentReversalDialogState extends State<_PaymentReversalDialog> {
                     '${codexText(context, 'المتاح للعكس')}: ${widget.maximumAmount.toStringAsFixed(2)} ${widget.currency}',
                   ),
                 ),
+                const SizedBox(height: 8),
+                Text(
+                  codexText(context, 'عكس قيد مالي داخل CODEX فقط؛ لا ينفذ تحويلًا أو استردادًا خارجيًا للأموال.'),
+                  style: Theme.of(context).textTheme.bodySmall,
+                ),
                 const SizedBox(height: 10),
                 TextField(
                   controller: _amount,
