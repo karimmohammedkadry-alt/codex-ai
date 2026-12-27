@@ -12,6 +12,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/providers/core_providers.dart';
 import '../../../core/security/access_policy.dart';
 import '../../../core/utils/uuid.dart';
+import '../data/invoice_payment_attempt_store.dart';
 
 Map<String, double> _invoiceTotalsByCurrency(
   Iterable<Map<String, dynamic>> invoices,
@@ -54,9 +55,7 @@ class ClientInvoicesPage extends ConsumerStatefulWidget{
 }
 class _ClientInvoicesPageState extends ConsumerState<ClientInvoicesPage>{
  late Future<_InvoiceData> _future;
- // Keep uncertain payment keys if the retry prompt is dismissed and reopened.
- final Map<String, String> _pendingPaymentKeys = {};
- final Map<String, String> _pendingPaymentFingerprints = {};
+ final InvoicePaymentAttemptStore _paymentAttempts = InvoicePaymentAttemptStore();
  static const _statuses={'draft':'مسودة','sent':'مرسلة','partially_paid':'مدفوعة جزئيًا','paid':'مدفوعة','overdue':'متأخرة','cancelled':'ملغاة'};
  @override void initState(){super.initState();_future=_load();}
  Future<_InvoiceData> _load()async{
@@ -213,27 +212,53 @@ class _ClientInvoicesPageState extends ConsumerState<ClientInvoicesPage>{
   final values=await showDialog<Map<String,dynamic>>(context:context,builder:(_)=>_PaymentDialog(balance:((invoice['total_amount'] as num?)?.toDouble()??0)-((invoice['paid_amount'] as num?)?.toDouble()??0)));
   if(values==null||!mounted)return;
   final db=ref.read(supabaseClientProvider);if(db==null)return;
-  // Reuse a key for the same invoice/payment payload until success is confirmed.
-  // If the retry prompt is dismissed, reopening the same payment reuses this key.
+  // Persist the idempotency key securely so an ambiguous network result
+  // cannot become a duplicate payment after navigation or an app restart.
   final invoiceId = invoice['id'].toString();
   final fingerprint = [
    invoiceId, values['amount'], values['payment_method'],
    values['reference'], values['notes'],
   ].map((value) => value?.toString().trim() ?? '').join('|');
-  if (_pendingPaymentFingerprints[invoiceId] != fingerprint) {
-   _pendingPaymentFingerprints[invoiceId] = fingerprint;
-   _pendingPaymentKeys[invoiceId] = generateUuidV4();
+  late InvoicePaymentAttempt attempt;
+  try {
+   var existing = await _paymentAttempts.get(uid, invoiceId);
+   if (existing != null && existing.fingerprint != fingerprint) {
+    final confirmedNotRecorded = await showDialog<bool>(
+     context: context,
+     builder: (dialogContext) => AlertDialog(
+      title: Text(codexText(context, 'فيه محاولة دفع سابقة غير مؤكدة')),
+      content: Text(codexText(context, 'لو الدفعة السابقة اتسجلت بالفعل، إنشاء محاولة جديدة ممكن يكرر التحصيل. راجع سجل التحصيل قبل المتابعة.')),
+      actions: [
+       TextButton(onPressed:()=>Navigator.pop(dialogContext,false),child:Text(codexText(context, 'رجوع'))),
+       FilledButton(onPressed:()=>Navigator.pop(dialogContext,true),child:Text(codexText(context, 'تأكدت أنها غير مسجلة'))),
+      ],
+     ),
+    );
+    if (confirmedNotRecorded != true || !mounted) return;
+    await _paymentAttempts.remove(uid, invoiceId);
+    existing = null;
+   }
+   attempt = existing ?? InvoicePaymentAttempt(
+    fingerprint: fingerprint,
+    idempotencyKey: generateUuidV4(),
+   );
+   if (existing == null) {
+    await _paymentAttempts.save(uid, invoiceId, attempt);
+   }
+  } catch (_) {
+   if (mounted) {
+    _message(codexText(context, 'تعذر استرجاع محاولة الدفع المحفوظة بأمان. لم يتم إرسال دفعة جديدة لتجنب التكرار.'));
+   }
+   return;
   }
-  final idempotencyKey = _pendingPaymentKeys[invoiceId]!;
   while (mounted) {
    try {
     await db.rpc('record_client_invoice_payment',params:{
      'p_invoice_id':invoice['id'],'p_amount':values['amount'],'p_payment_method':values['payment_method'],
      'p_reference':values['reference'],'p_notes':values['notes'],
-     'p_idempotency_key':idempotencyKey,
+     'p_idempotency_key':attempt.idempotencyKey,
     });
-    _pendingPaymentKeys.remove(invoiceId);
-    _pendingPaymentFingerprints.remove(invoiceId);
+    await _paymentAttempts.remove(uid, invoiceId);
     _refresh();_message(codexText(context, 'تم تسجيل الدفعة وتحديث رصيد الفاتورة.'));
     return;
    }catch(_){
