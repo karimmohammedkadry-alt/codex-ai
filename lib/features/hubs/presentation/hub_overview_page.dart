@@ -162,9 +162,9 @@ class HubOverviewPage extends ConsumerWidget {
         return const [
           _HubEntry('المساعد الذكي', 'اسأل CODEX عن بيانات العمل', '/ai-center/assistant', Icons.auto_awesome_outlined, [CodexPermission.viewAi]),
           _HubEntry('AI Agents & Runs', 'إدارة الوكلاء ومراجعة عمليات التشغيل والأدوات', '/ai-center/agents', Icons.smart_toy_outlined, [CodexPermission.viewAi, CodexPermission.manageAi]),
-          _HubEntry('الأتمتة', 'تشغيل الإجراءات بناءً على الأحداث', '/ai-center/automation', Icons.bolt_outlined, [CodexPermission.viewAutomation]),
+          _HubEntry('الأتمتة', 'تشغيل الإجراءات بناءً على الأحداث', '/ai-center/automation', Icons.bolt_outlined, [CodexPermission.viewAutomation, CodexPermission.manageAutomation]),
           _HubEntry('قاعدة المعرفة', 'المصادر التي يستند إليها الذكاء', '/ai-center/knowledge', Icons.menu_book_outlined, [CodexPermission.viewKnowledge, CodexPermission.manageKnowledge]),
-          _HubEntry('التكاملات', 'ربط الخدمات ومصادر البيانات', '/ai-center/integrations', Icons.integration_instructions_outlined, [CodexPermission.viewIntegrations]),
+          _HubEntry('التكاملات', 'ربط الخدمات ومصادر البيانات', '/ai-center/integrations', Icons.integration_instructions_outlined, [CodexPermission.viewIntegrations, CodexPermission.manageIntegrations]),
         ];
       case CodexHub.control:
         return const [
