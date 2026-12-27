@@ -6,6 +6,7 @@ import 'package:go_router/go_router.dart';
 import '../../../core/logging/app_logger.dart';
 import '../../../core/providers/core_providers.dart';
 import '../../settings/presentation/settings_providers.dart';
+import '../../../core/widgets/codex_brand_mark.dart';
 
 class LoginPage extends ConsumerStatefulWidget {
   const LoginPage({super.key});
@@ -132,25 +133,7 @@ class _LoginPageState extends ConsumerState<LoginPage> {
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
                         Center(
-                          child: Container(
-                            width: compact ? 68 : 76,
-                            height: compact ? 68 : 76,
-                            decoration: BoxDecoration(
-                              color: const Color(0xFFEFF6FF),
-                              borderRadius: BorderRadius.circular(22),
-                              border: Border.all(color: const Color(0xFFDBEAFE)),
-                            ),
-                            alignment: Alignment.center,
-                            child: Text(
-                              'C',
-                              style: TextStyle(
-                                color: Color(0xFF2563EB),
-                                fontSize: compact ? 48 : 54,
-                                height: 1,
-                                fontWeight: FontWeight.w900,
-                              ),
-                            ),
-                          ),
+                          child: CodexBrandMark(size: compact ? 68 : 76),
                         ),
                         SizedBox(height: shortViewport ? 28 : 42),
                         _FieldLabel(english ? 'Username' : 'اسم المستخدم'),
