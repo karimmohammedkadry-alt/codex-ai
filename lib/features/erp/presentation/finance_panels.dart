@@ -11,6 +11,7 @@ import '../../../core/security/access_policy.dart';
 import '../../../core/utils/excel_export_codec.dart';
 import '../../../core/utils/uuid.dart';
 import '../data/project_payment_attempt_store.dart';
+import '../data/payment_reversal_attempt_store.dart';
 
 String _money(num? value, String? currency) =>
     '${(value ?? 0).toStringAsFixed(2)} ${(currency ?? 'EGP').toUpperCase()}';
@@ -85,6 +86,8 @@ class _FinanceOperationsPanelState extends ConsumerState<FinanceOperationsPanel>
   // and app restarts, so retrying identical details cannot create a duplicate.
   final ProjectPaymentAttemptStore _projectPaymentAttempts =
       ProjectPaymentAttemptStore();
+  final PaymentReversalAttemptStore _paymentReversalAttempts =
+      PaymentReversalAttemptStore();
 
   @override
   void initState() {
@@ -100,6 +103,7 @@ class _FinanceOperationsPanelState extends ConsumerState<FinanceOperationsPanel>
     final coreResults = await Future.wait([
       _fetchAllFinanceRows('client_payments', 'created_at'),
       _fetchAllFinanceRows('operational_expenses', 'expense_date'),
+      _loadPaymentReversals(client),
     ]);
     // Names are display-only enrichments; a missing clients/projects permission
     // must not make the finance ledger itself unavailable.
@@ -131,11 +135,24 @@ class _FinanceOperationsPanelState extends ConsumerState<FinanceOperationsPanel>
       expenses: coreResults[1].map((e) => Map<String, dynamic>.from(e)).toList(),
       clients: clients,
       projects: projects,
+      reversals: coreResults[2].map((e) => Map<String, dynamic>.from(e)).toList(),
       summary: summary,
     );
   }
 
-  void _refresh() => setState(() => _future = _load());
+  Future<List<Map<String, dynamic>>> _loadPaymentReversals(dynamic client) async {
+    final rows = await client
+        .from('client_payment_reversals')
+        .select('id,payment_id,invoice_id,amount,currency,reason,reference,status,requested_by_uid,reviewed_by_uid,created_at')
+        .order('created_at', ascending: false)
+        .limit(100);
+    return rows.map((row) => Map<String, dynamic>.from(row)).toList();
+  }
+
+  void _refresh() {
+    if (!mounted) return;
+    setState(() => _future = _load());
+  }
 
   Future<List<Map<String, dynamic>>> _fetchAllFinanceRows(String table, String orderColumn) async {
     final client = ref.read(supabaseClientProvider);
@@ -313,6 +330,127 @@ class _FinanceOperationsPanelState extends ConsumerState<FinanceOperationsPanel>
     }
   }
 
+  Future<void> _requestProjectPaymentReversal(
+    Map<String, dynamic> payment,
+    List<Map<String, dynamic>> reversals,
+  ) async {
+    final client = ref.read(supabaseClientProvider);
+    final uid = client?.auth.currentUser?.id;
+    final paymentId = payment['id']?.toString();
+    if (client == null || uid == null || paymentId == null || !mounted) return;
+
+    final amount = (payment['amount'] as num?)?.toDouble() ?? 0;
+    final reserved = reversals
+        .where((row) =>
+            row['payment_id'] == paymentId &&
+            (row['status'] == 'pending' || row['status'] == 'completed'))
+        .fold<double>(0, (sum, row) =>
+            sum + ((row['amount'] as num?)?.toDouble() ?? 0));
+    final remaining = amount - reserved;
+    if (remaining <= 0) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(codexText(context, 'تم طلب عكس كامل المبلغ أو اعتماده بالفعل.'))),
+      );
+      return;
+    }
+
+    final request = await showDialog<Map<String, dynamic>>(
+      context: context,
+      builder: (_) => _PaymentReversalDialog(
+        maximumAmount: remaining,
+        currency: payment['currency']?.toString() ?? 'EGP',
+      ),
+    );
+    if (request == null || !mounted) return;
+
+    final fingerprint = jsonEncode([
+      paymentId,
+      request['amount'],
+      request['reason'],
+      request['reference'],
+    ]);
+    try {
+      final requestKey = await _paymentReversalAttempts.getOrCreate(
+        uid,
+        fingerprint,
+        createKey: generateUuidV4,
+      );
+      if (!mounted) return;
+      await client.rpc('request_codex_payment_reversal', params: {
+        'p_payment_id': paymentId,
+        'p_amount': request['amount'],
+        'p_reason': request['reason'],
+        'p_request_key': requestKey,
+        'p_reference': request['reference'],
+      });
+      await _paymentReversalAttempts.remove(uid, fingerprint);
+      if (mounted) {
+        _refresh();
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(codexText(context, 'تم إرسال طلب عكس الدفعة للمراجعة.'))),
+        );
+      }
+    } catch (error) {
+      if (mounted) {
+        _refresh();
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(codexText(context, 'تعذر إرسال طلب العكس. أعد المحاولة بنفس البيانات لتجنب تكرار الطلب.'))),
+        );
+      }
+    }
+  }
+
+  Future<void> _reviewPaymentReversal(
+    Map<String, dynamic> reversal,
+    String decision,
+  ) async {
+    final client = ref.read(supabaseClientProvider);
+    if (client == null || !mounted) return;
+    final approved = decision == 'approved';
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: Text(codexText(dialogContext, approved ? 'اعتماد عكس الدفعة' : 'رفض طلب العكس')),
+        content: Text(codexText(
+          dialogContext,
+          approved
+              ? 'سيتم تسجيل العكس في السجل المالي دون حذف الدفعة الأصلية. هل تريد المتابعة؟'
+              : 'سيتم رفض طلب العكس مع الاحتفاظ بسجله. هل تريد المتابعة؟',
+        )),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, false),
+            child: Text(codexText(dialogContext, 'رجوع')),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(dialogContext, true),
+            child: Text(codexText(dialogContext, approved ? 'اعتماد' : 'رفض')),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted) return;
+    try {
+      await client.rpc('review_codex_payment_reversal', params: {
+        'p_reversal_id': reversal['id'],
+        'p_decision': decision,
+      });
+      if (mounted) {
+        _refresh();
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(codexText(context, approved ? 'تم اعتماد عكس الدفعة.' : 'تم رفض طلب العكس.'))),
+        );
+      }
+    } catch (error) {
+      if (mounted) {
+        _refresh();
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(codexText(context, 'تعذر مراجعة طلب العكس. ربما تمت مراجعته بالفعل أو لا تملك الصلاحية.'))),
+        );
+      }
+    }
+  }
+
   Future<void> _addExpense(List<Map<String, dynamic>> projects) async {
     final client = ref.read(supabaseClientProvider);
     final uid = client?.auth.currentUser?.id;
@@ -424,16 +562,31 @@ class _FinanceOperationsPanelState extends ConsumerState<FinanceOperationsPanel>
                       DataCell(Text(codexText(context, _paymentType(payment['payment_type'])))),
                       DataCell(Text(codexText(context, payment['status'] == 'paid' ? 'مدفوعة' : payment['status'] == 'void' ? 'ملغاة' : 'معلقة'))),
                       DataCell(Text('${(payment['amount'] as num?)?.toStringAsFixed(2) ?? '0.00'} ${payment['currency'] ?? 'EGP}', style: const TextStyle(fontWeight: FontWeight.w800))),
-                      DataCell(canManage && payment['status'] == 'pending' && payment['invoice_id'] == null
-                          ? PopupMenuButton<String>(
-                              tooltip: codexText(context, 'إدارة الدفعة'),
-                              onSelected: (value) => _setPaymentStatus(payment, value),
-                              itemBuilder: (_) => [
-                                PopupMenuItem(value: 'paid', child: Text(codexText(context, 'تأكيد التحصيل'))),
-                                PopupMenuItem(value: 'void', child: Text(codexText(context, 'إلغاء الدفعة'))),
-                              ],
-                            )
-                          : const SizedBox.shrink()),
+                      DataCell(Row(mainAxisSize: MainAxisSize.min, children: [
+                        if (canManage && payment['status'] == 'pending' && payment['invoice_id'] == null)
+                          PopupMenuButton<String>(
+                            tooltip: codexText(context, 'إدارة الدفعة'),
+                            onSelected: (value) => _setPaymentStatus(payment, value),
+                            itemBuilder: (_) => [
+                              PopupMenuItem(value: 'paid', child: Text(codexText(context, 'تأكيد التحصيل'))),
+                              PopupMenuItem(value: 'void', child: Text(codexText(context, 'إلغاء الدفعة'))),
+                            ],
+                          ),
+                        if (canManage && payment['status'] == 'paid' &&
+                            payment['invoice_id'] == null && payment['project_id'] != null)
+                          IconButton(
+                            tooltip: codexText(context, 'طلب عكس الدفعة'),
+                            onPressed: () => _requestProjectPaymentReversal(payment, data.reversals),
+                            icon: const Icon(Icons.undo_rounded, size: 19),
+                          ),
+                        if (canManage && payment['status'] == 'paid' &&
+                            payment['invoice_id'] == null && payment['project_id'] != null)
+                          IconButton(
+                            tooltip: codexText(context, 'طلب عكس الدفعة'),
+                            onPressed: () => _requestProjectPaymentReversal(payment, data.reversals),
+                            icon: const Icon(Icons.undo_rounded),
+                          ),
+                      ])),
                     ])).toList(),
                   ),
                 )
@@ -461,6 +614,63 @@ class _FinanceOperationsPanelState extends ConsumerState<FinanceOperationsPanel>
                       ],
                     ),
                   ),
+              Divider(height: 26),
+              Text(codexText(context, 'طلبات عكس الدفعات'), style: TextStyle(fontWeight: FontWeight.w800)),
+              if (data.reversals.isEmpty)
+                Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 10),
+                  child: Text(codexText(context, 'لا توجد طلبات عكس مسجلة.')),
+                ),
+              for (final reversal in data.reversals.take(10))
+                Builder(builder: (context) {
+                  final payment = data.payments.cast<Map<String, dynamic>?>().firstWhere(
+                    (row) => row?['id'] == reversal['payment_id'],
+                    orElse: () => null,
+                  );
+                  final projectId = payment?['project_id']?.toString();
+                  final isProject = reversal['invoice_id'] == null && projectId != null;
+                  final status = reversal['status']?.toString() ?? 'pending';
+                  final canReview = canManage && status == 'pending' &&
+                      reversal['requested_by_uid'] !=
+                          ref.read(supabaseClientProvider)?.auth.currentUser?.id;
+                  final label = isProject
+                      ? projectNames[projectId] ?? codexText(context, 'دفعة مشروع')
+                      : codexText(context, 'دفعة فاتورة');
+                  return ListTile(
+                    dense: true,
+                    contentPadding: EdgeInsets.zero,
+                    leading: Icon(
+                      status == 'completed'
+                          ? Icons.check_circle_outline
+                          : status == 'rejected'
+                              ? Icons.cancel_outlined
+                              : Icons.pending_actions_outlined,
+                    ),
+                    title: Text('$label • \${_money((reversal['amount'] as num?)?.toDouble(), reversal['currency']?.toString())}'),
+                    subtitle: Text(
+                      '\${reversal['reason'] ?? ''} • \${codexText(context, status == 'completed' ? 'معتمد' : status == 'rejected' ? 'مرفوض' : 'بانتظار المراجعة')}',
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                    trailing: canReview
+                        ? Wrap(
+                            spacing: 2,
+                            children: [
+                              IconButton(
+                                tooltip: codexText(context, 'اعتماد'),
+                                onPressed: () => _reviewPaymentReversal(reversal, 'approved'),
+                                icon: const Icon(Icons.check_rounded),
+                              ),
+                              IconButton(
+                                tooltip: codexText(context, 'رفض'),
+                                onPressed: () => _reviewPaymentReversal(reversal, 'rejected'),
+                                icon: const Icon(Icons.close_rounded),
+                              ),
+                            ],
+                          )
+                        : null,
+                  );
+                }),
               Divider(height: 26),
               Text(codexText(context, 'آخر المصروفات التشغيلية'), style: TextStyle(fontWeight: FontWeight.w800)),
               if (data.expenses.isEmpty) Padding(padding: EdgeInsets.symmetric(vertical: 10), child: Text(codexText(context, 'لا توجد مصروفات مسجلة بعد.'))),
@@ -530,12 +740,14 @@ class _FinanceSnapshot {
     required this.expenses,
     required this.clients,
     required this.projects,
+    required this.reversals,
     required this.summary,
   });
   final List<Map<String, dynamic>> payments;
   final List<Map<String, dynamic>> expenses;
   final List<Map<String, dynamic>> clients;
   final List<Map<String, dynamic>> projects;
+  final List<Map<String, dynamic>> reversals;
   final List<Map<String, dynamic>> summary;
 }
 
@@ -895,6 +1107,119 @@ class _SubscriptionsPanelState extends ConsumerState<SubscriptionsPanel> {
       },
     );
   }
+}
+
+class _PaymentReversalDialog extends StatefulWidget {
+  const _PaymentReversalDialog({
+    required this.maximumAmount,
+    required this.currency,
+  });
+
+  final double maximumAmount;
+  final String currency;
+
+  @override
+  State<_PaymentReversalDialog> createState() => _PaymentReversalDialogState();
+}
+
+class _PaymentReversalDialogState extends State<_PaymentReversalDialog> {
+  late final TextEditingController _amount;
+  final _reason = TextEditingController();
+  final _reference = TextEditingController();
+
+  @override
+  void initState() {
+    super.initState();
+    _amount = TextEditingController(
+      text: widget.maximumAmount.toStringAsFixed(2),
+    );
+  }
+
+  @override
+  void dispose() {
+    _amount.dispose();
+    _reason.dispose();
+    _reference.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => AlertDialog(
+        title: Text(codexText(context, 'طلب عكس دفعة مشروع')),
+        content: SizedBox(
+          width: MediaQuery.sizeOf(context).width < 600
+              ? MediaQuery.sizeOf(context).width * .75
+              : 440,
+          child: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Align(
+                  alignment: AlignmentDirectional.centerStart,
+                  child: Text(
+                    '\${codexText(context, 'المتاح للعكس')}: \${widget.maximumAmount.toStringAsFixed(2)} \${widget.currency}',
+                  ),
+                ),
+                const SizedBox(height: 10),
+                TextField(
+                  controller: _amount,
+                  keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                  decoration: InputDecoration(labelText: codexText(context, 'مبلغ العكس')),
+                ),
+                const SizedBox(height: 10),
+                TextField(
+                  controller: _reason,
+                  maxLines: 3,
+                  decoration: InputDecoration(labelText: codexText(context, 'سبب العكس')),
+                ),
+                const SizedBox(height: 10),
+                TextField(
+                  controller: _reference,
+                  decoration: InputDecoration(labelText: codexText(context, 'مرجع العملية (اختياري)')),
+                ),
+              ],
+            ),
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: Text(codexText(context, 'إلغاء')),
+          ),
+          FilledButton(
+            onPressed: () {
+              final raw = _amount.text.trim();
+              final amount = double.tryParse(raw);
+              final parts = raw.split('.');
+              final precisionValid = parts.length <= 2 &&
+                  (parts.length == 1 || parts[1].length <= 2);
+              final reason = _reason.text.trim();
+              if (amount == null ||
+                  amount <= 0 ||
+                  amount > widget.maximumAmount ||
+                  !precisionValid ||
+                  reason.length < 3 ||
+                  reason.length > 1000) {
+                ScaffoldMessenger.of(context).showSnackBar(
+                  SnackBar(content: Text(codexText(
+                    context,
+                    'راجع المبلغ وسبب العكس. المبلغ يجب ألا يتجاوز المتاح وبحد أقصى منزلتين عشريتين.',
+                  ))),
+                );
+                return;
+              }
+              Navigator.pop(context, {
+                'amount': amount,
+                'reason': reason,
+                'reference': _reference.text.trim().isEmpty
+                    ? null
+                    : _reference.text.trim(),
+              });
+            },
+            child: Text(codexText(context, 'إرسال للمراجعة')),
+          ),
+        ],
+      );
 }
 
 class _PaymentDialog extends StatefulWidget {
