@@ -134,3 +134,23 @@ Never place service-role or secret keys in Flutter, Web assets, GitHub source fi
 ## Current verification limits
 
 Flutter analyze, Flutter tests, and platform builds were intentionally not run in the Phase 63 completion pass, per the project owner's instruction. No successful Web, Windows, or Android artifact is claimed. The current `pubspec.lock` contains entries for `cryptography` and `flutter_secure_storage`. Dependency resolution and platform builds remain unverified in this completion cycle.
+
+
+## Production lifecycle audit (2026-12-28)
+
+The following sales-to-cash workflow was reviewed against the active Flutter repository source and current Production PostgreSQL function/trigger definitions. This is a static source/database-configuration audit, not a live commercial transaction test.
+
+- **Client / CRM:** client visibility and update scope are permission- and assignment-aware. Client activity history is separately gated by CRM permissions; sales activity history is scoped to accessible opportunities. The client timeline combines CRM activities, sales activities, opportunities, and linked tasks where the signed-in user has the corresponding permissions.
+- **Opportunity → quotation:** opportunities are scoped to their owner/creator or sales managers. Quotation creation is transactional, validates that the selected opportunity belongs to the same client and is accessible to the sales user, validates line items and discount/tax bounds, and creates quote items atomically.
+- **Quotation acceptance:** status transitions are guarded in the database. A draft must be sent before acceptance; final states cannot be changed; expired quotes cannot be accepted. Accepting a quote advances its linked opportunity to won.
+- **Quotation → contract:** only accepted quotations can create contracts. The function is idempotent per source quotation and creates a draft contract; contract activation is separately guarded by the allowed state machine.
+- **Contract → project:** only active contracts can be converted. The conversion links the project to the contract and prevents a second project link. A project-insert trigger seeds eight lifecycle phases (planning, analysis, design, development, QA, bug fixing, deployment, delivery).
+- **Quotation → invoice → collection:** only accepted quotations with line items can create invoices. Invoice header and line items are inserted together. Invoice/quotation/client/currency/project/contract relationships are guarded. Payment recording is an atomic RPC with an idempotency key, row locking, balance validation, and invoice-balance update in the same transaction. Receipt uploads create a database record after storage upload and compensate by removing the uploaded object if the record insert fails. Reversal requests require a separate reviewer; the invoice balance changes only after approval.
+- **Project/task controls:** project task creation uses an atomic RPC; task assignment, project membership, schedule baselines, task dependencies, and completion constraints have database-side guards. Project completion is blocked while required child work remains incomplete.
+- **Notifications / automation:** task assignment and overdue-invoice transitions have database notification triggers. Standard automation events are enqueued by database triggers and processed by the database automation queue function from active Cron job 9. AI event requests are enqueued separately and the AI worker is invoked by active Cron job 14. Both queues were empty at the time of the latest inventory; there were no active standard automation rules. Therefore these paths are configured, but successful end-to-end execution is not yet proven.
+
+### Remaining production verification gates
+
+- A signed-in Owner must run one plan-only AI Agent request from CODEX and provide its result. The current tool access does not provide a safe authenticated invocation path on the user's behalf.
+- Meta/TikTok OAuth and sync still require real account authorization and a real sync check. Production secret values are not readable through the available management interface; do not infer readiness from ACTIVE function status.
+- Do not create sample business transactions, enable automation rules, alter Cron/Secrets, deploy functions, or run builds/tests as part of a static audit. Full QA/build/APK verification remains reserved for the planned final QA phase.
