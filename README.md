@@ -171,3 +171,10 @@ Static review of the active-branch `social-oauth-start`, `social-oauth-callback`
 - Sync code checks account/provider consistency, refreshes expiring TikTok tokens, records sync history, upserts metrics, and sanitizes error text before storing it.
 
 This is a static security/configuration review only. No Meta/TikTok credentials were read, no OAuth consent was initiated, and no provider sync was executed. Production connection readiness and metric correctness remain unverified until the user authorizes real provider accounts and a real sync completes.
+
+### CRM direct contact actions (2026-12-28)
+
+- Client details now expose a direct email action when the stored email has a basic valid shape; archived clients and invalid addresses cannot launch it. The action opens the device's configured mail app with a CODEX follow-up subject.
+- CRM activity cards now load the associated client's email alongside name and phone, and expose the same mail action when an address is present. Existing call action remains.
+- Email launch is external to CODEX; the app does not send email or claim delivery. No SMTP provider, credentials, or paid email service were introduced.
+- Static source review only; Flutter tests/analyzer/build remain deferred to Stage 5.
