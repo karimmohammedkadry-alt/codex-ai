@@ -14,9 +14,10 @@ final crmActivitiesProvider = FutureProvider<List<CrmActivity>>((ref) async {
   final policy = ref.watch(accessPolicyProvider).valueOrNull;
   final canViewCrm = policy?.allows(CodexPermission.viewCrm) == true;
   if (!canViewCrm) return const <CrmActivity>[];
+  final canViewSales = policy?.allows(CodexPermission.viewSales) == true;
 
   try {
-    return await ref.watch(crmRepositoryProvider).getActivities();
+    return await ref.watch(crmRepositoryProvider).getActivities(includeSalesActivities: canViewSales);
   } catch (error, stackTrace) {
     AppLogger.error('CRM activity loading failed', error, stackTrace);
     rethrow;
@@ -27,7 +28,10 @@ final crmDashboardSummaryProvider = FutureProvider<Map<String, int>>((ref) async
   if (policy?.allows(CodexPermission.viewCrm) != true) {
     return const {'activities': 0, 'pendingFollowUps': 0};
   }
-  return ref.watch(crmRepositoryProvider).getDashboardSummary();
+  final canViewSales = policy?.allows(CodexPermission.viewSales) == true;
+  return ref.watch(crmRepositoryProvider).getDashboardSummary(
+    includeSalesActivities: canViewSales,
+  );
 });
 
 final crmDashboardRecentActivitiesProvider = FutureProvider<List<CrmActivity>>((ref) async {
@@ -35,7 +39,11 @@ final crmDashboardRecentActivitiesProvider = FutureProvider<List<CrmActivity>>((
   if (policy?.allows(CodexPermission.viewCrm) != true) {
     return const <CrmActivity>[];
   }
-  return ref.watch(crmRepositoryProvider).getRecentActivities(limit: 4);
+  final canViewSales = policy?.allows(CodexPermission.viewSales) == true;
+  return ref.watch(crmRepositoryProvider).getRecentActivities(
+    limit: 4,
+    includeSalesActivities: canViewSales,
+  );
 });
 
 final crmActionsProvider = Provider<CrmActions>((ref) => CrmActions(ref));
