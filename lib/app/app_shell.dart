@@ -453,7 +453,53 @@ class AppShell extends ConsumerWidget {
           }
 
           return AlertDialog(
-            title: Text(_localizedMenuText('بحث في صفحات النظام', Localizations.localeOf(dialogContext).languageCode)),
+            backgroundColor: Theme.of(dialogContext).colorScheme.surface,
+            surfaceTintColor: Colors.transparent,
+            elevation: 18,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(24),
+              side: BorderSide(color: Theme.of(dialogContext).colorScheme.outlineVariant.withOpacity(.75)),
+            ),
+            titlePadding: const EdgeInsets.fromLTRB(22, 22, 22, 8),
+            contentPadding: const EdgeInsets.fromLTRB(22, 8, 22, 8),
+            actionsPadding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+            title: Row(
+              children: [
+                Container(
+                  width: 42,
+                  height: 42,
+                  decoration: BoxDecoration(
+                    gradient: LinearGradient(
+                      begin: Alignment.topLeft,
+                      end: Alignment.bottomRight,
+                      colors: [
+                        Theme.of(dialogContext).colorScheme.primary.withOpacity(.18),
+                        Theme.of(dialogContext).colorScheme.secondary.withOpacity(.12),
+                      ],
+                    ),
+                    borderRadius: BorderRadius.circular(14),
+                  ),
+                  child: Icon(Icons.manage_search_rounded, color: Theme.of(dialogContext).colorScheme.primary),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        _localizedMenuText('بحث في صفحات النظام', Localizations.localeOf(dialogContext).languageCode),
+                        style: Theme.of(dialogContext).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w900),
+                      ),
+                      const SizedBox(height: 3),
+                      Text(
+                        _localizedMenuText('الصفحات والسجلات المتاحة لحسابك', Localizations.localeOf(dialogContext).languageCode),
+                        style: Theme.of(dialogContext).textTheme.bodySmall?.copyWith(color: Theme.of(dialogContext).colorScheme.onSurfaceVariant),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
             content: SizedBox(
               width: (MediaQuery.sizeOf(dialogContext).width - 64).clamp(0.0, 480.0),
               child: Column(
