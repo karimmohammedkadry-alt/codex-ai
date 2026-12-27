@@ -209,43 +209,109 @@ class _SocialHubPageState extends ConsumerState<SocialHubPage> {
               child: Center(child: Text(codexText(context, 'لا توجد حسابات مضافة. أضف رابط الصفحة لبدء المتابعة.'))),
             ),
             for (final account in accounts)
-              Card(
-                margin: const EdgeInsets.only(bottom: 10),
-                color: Theme.of(context).colorScheme.surface,
-                elevation: 0,
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(17), side: BorderSide(color: Theme.of(context).colorScheme.outlineVariant.withOpacity(.72))),
-                clipBehavior: Clip.antiAlias,
-                child: InkWell(
-                  onTap: () => context.push('/social/accounts/${account['id']}'),
-                  child: ListTile(
-                    contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-                    leading: CircleAvatar(backgroundColor: Theme.of(context).colorScheme.primary.withOpacity(.11), child: Icon(_platformIcon(account['platform'] as String?), color: Theme.of(context).colorScheme.primary)),
-                    title: Text(account['display_name'] as String? ?? codexText(context, 'حساب سوشيال'), maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w800)),
-                    subtitle: Text(
-                      '${account['platform']} • ${account['handle'] ?? 'اسم المستخدم غير متاح'}\n'
-                      'الحالة: ${switch (account['connection_status']) {
-                        'oauth_connected' => codexText(context, 'متصل رسميًا'),
-                        'needs_attention' => codexText(context, 'يحتاج مراجعة'),
-                        'disconnected' => codexText(context, 'غير متصل'),
-                        'authorization_required' => codexText(context, 'بانتظار التفويض'),
-                        _ => codexText(context, 'رابط فقط'),
-                      }}',
-                    ),
-                    isThreeLine: false,
-                    trailing: PopupMenuButton<String>(
-                      tooltip: codexText(context, 'إجراءات الصفحة'),
-                      onSelected: (action) {
-                        if (action == 'metrics') _showMetrics(account);
-                        if (action == 'open') _open(account['profile_url'] as String);
-                      },
-                      itemBuilder: (_) => [
-                        PopupMenuItem(value: 'metrics', child: Text(codexText(context, 'عرض القياسات'))),
-                        PopupMenuItem(value: 'open', child: Text(codexText(context, 'فتح الصفحة الأصلية'))),
-                      ],
+              Builder(builder: (cardContext) {
+                final theme = Theme.of(cardContext);
+                final status = account['connection_status']?.toString() ?? '';
+                final statusLabel = switch (status) {
+                  'oauth_connected' => codexText(cardContext, 'متصل رسميًا'),
+                  'needs_attention' => codexText(cardContext, 'يحتاج مراجعة'),
+                  'disconnected' => codexText(cardContext, 'غير متصل'),
+                  'authorization_required' => codexText(cardContext, 'بانتظار التفويض'),
+                  _ => codexText(cardContext, 'رابط فقط'),
+                };
+                final statusColor = switch (status) {
+                  'oauth_connected' => const Color(0xFF16865B),
+                  'needs_attention' || 'authorization_required' => const Color(0xFFB7791F),
+                  'disconnected' => theme.colorScheme.error,
+                  _ => theme.colorScheme.onSurfaceVariant,
+                };
+                return Card(
+                  margin: const EdgeInsets.only(bottom: 11),
+                  color: theme.colorScheme.surface,
+                  elevation: 0,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(19),
+                    side: BorderSide(color: theme.colorScheme.outlineVariant.withOpacity(.72)),
+                  ),
+                  clipBehavior: Clip.antiAlias,
+                  child: InkWell(
+                    onTap: () => context.push('/social/accounts/${account['id']}'),
+                    child: Padding(
+                      padding: const EdgeInsetsDirectional.fromSTEB(13, 13, 9, 13),
+                      child: Row(
+                        children: [
+                          Container(
+                            width: 48,
+                            height: 48,
+                            decoration: BoxDecoration(
+                              gradient: LinearGradient(
+                                begin: Alignment.topLeft,
+                                end: Alignment.bottomRight,
+                                colors: [
+                                  theme.colorScheme.primary.withOpacity(.16),
+                                  theme.colorScheme.secondary.withOpacity(.09),
+                                ],
+                              ),
+                              borderRadius: BorderRadius.circular(15),
+                              border: Border.all(color: theme.colorScheme.primary.withOpacity(.10)),
+                            ),
+                            child: Icon(
+                              _platformIcon(account['platform'] as String?),
+                              color: theme.colorScheme.primary,
+                              size: 23,
+                            ),
+                          ),
+                          const SizedBox(width: 13),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  account['display_name'] as String? ?? codexText(cardContext, 'حساب سوشيال'),
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w900),
+                                ),
+                                const SizedBox(height: 4),
+                                Text(
+                                  '${account['platform']} • ${account['handle'] ?? codexText(cardContext, 'اسم المستخدم غير متاح')}',
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant),
+                                ),
+                                const SizedBox(height: 8),
+                                Container(
+                                  padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
+                                  decoration: BoxDecoration(
+                                    color: statusColor.withOpacity(.10),
+                                    borderRadius: BorderRadius.circular(20),
+                                    border: Border.all(color: statusColor.withOpacity(.20)),
+                                  ),
+                                  child: Text(
+                                    statusLabel,
+                                    style: TextStyle(color: statusColor, fontSize: 10, fontWeight: FontWeight.w800),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                          PopupMenuButton<String>(
+                            tooltip: codexText(cardContext, 'إجراءات الصفحة'),
+                            onSelected: (action) {
+                              if (action == 'metrics') _showMetrics(account);
+                              if (action == 'open') _open(account['profile_url'] as String);
+                            },
+                            itemBuilder: (_) => [
+                              PopupMenuItem(value: 'metrics', child: Text(codexText(cardContext, 'عرض القياسات'))),
+                              PopupMenuItem(value: 'open', child: Text(codexText(cardContext, 'فتح الصفحة الأصلية'))),
+                            ],
+                          ),
+                        ],
+                      ),
                     ),
                   ),
-                ),
-              ),
+                );
+              }),
             const SizedBox(height: 20),
           ],
         );
