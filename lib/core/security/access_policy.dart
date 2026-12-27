@@ -278,13 +278,11 @@ class AccessPolicy {
     if (location == '/business-center') {
       return allows(CodexPermission.viewClients) || allows(CodexPermission.manageClients) ||
           allows(CodexPermission.viewCrm) || allows(CodexPermission.viewSales) || allows(CodexPermission.manageSales) ||
-          allows(CodexPermission.viewContracts) || allows(CodexPermission.manageContracts) ||
-          allows(CodexPermission.viewFinance);
+          allows(CodexPermission.viewContracts) || allows(CodexPermission.manageContracts);
     }
     if (location == '/operations-center') {
       return allows(CodexPermission.viewProjects) || allows(CodexPermission.manageProjects) ||
-          allows(CodexPermission.viewTasks) || allows(CodexPermission.manageTasks) ||
-          allows(CodexPermission.viewKnowledge) || allows(CodexPermission.manageKnowledge) || allows(CodexPermission.viewAutomation);
+          allows(CodexPermission.viewTasks) || allows(CodexPermission.manageTasks);
     }
     if (location == '/people-center') {
       return allows(CodexPermission.manageUsers) ||
@@ -374,11 +372,8 @@ class AccessPolicy {
   /// on an inaccessible route after login or a deep link.
   String? firstAllowedLocation({String? excluding}) {
     const candidates = <String>[
-      '/home', '/business-center', '/operations-center', '/people-center', '/finance-center', '/ai-center', '/control-center', '/clients', '/crm', '/tasks', '/projects', '/calendar',
-      '/reports', '/targets', '/notifications', '/chat', '/social', '/erp', '/approvals',
-      '/invoices', '/attendance', '/contracts', '/knowledge', '/automation',
-      '/ai', '/integrations', '/sales', '/infrastructure',
-      '/users', '/audit', '/settings', '/profile',
+      '/home', '/business-center', '/operations-center', '/people-center', '/finance-center', '/ai-center', '/control-center',
+      '/social', '/notifications', '/profile',
     ];
     for (final candidate in candidates) {
       if (candidate != excluding && allowsLocation(candidate)) return candidate;
