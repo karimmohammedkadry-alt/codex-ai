@@ -552,7 +552,7 @@ class _ClientInvoicesPageState extends ConsumerState<ClientInvoicesPage>{
      }),
      Padding(
       padding: const EdgeInsets.only(top:6),
-      child: Text(codexText(context, 'مؤشرات التحصيل تخص الفواتير المرسلة فقط؛ المسودات والملغاة مستبعدة، وكل عملة معروضة منفصلة.'), style: const TextStyle(fontSize:11,color:Colors.grey)),
+      child: Text(codexText(context, 'مؤشرات التحصيل تخص الفواتير المرسلة فقط؛ المسودات والملغاة مستبعدة، وكل عملة معروضة منفصلة.'), style: TextStyle(fontSize:11,color:Theme.of(context).colorScheme.onSurfaceVariant)),
      ),
      const SizedBox(height:12),
      TextField(
