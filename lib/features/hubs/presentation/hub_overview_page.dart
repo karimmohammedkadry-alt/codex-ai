@@ -8,6 +8,7 @@ import '../../clients/presentation/clients_providers.dart';
 import '../../crm/presentation/crm_providers.dart';
 import '../../tasks/presentation/tasks_providers.dart';
 import '../../projects/presentation/projects_page.dart';
+import '../../ai/presentation/ai_operations_dashboard_panel.dart';
 
 enum CodexHub { business, operations, people, finance, ai, control }
 
@@ -47,9 +48,14 @@ List<Widget> _liveSummary(BuildContext context, WidgetRef ref, AccessPolicy? pol
       }
       break;
     case CodexHub.finance:
+      // Finance opens the existing ERP/finance dashboard as its root page.
+      break;
     case CodexHub.ai:
-      // Avoid duplicate ledger/agent queries when a nested child route is
-      // opened. Their dedicated pages own the detailed live panels.
+      // The AI overview owns the single live agent summary; child routes do
+      // not repeat this query.
+      if (policy?.allows(CodexPermission.viewAi) == true) {
+        return [const SizedBox(height: 18), const AiOperationsDashboardPanel()];
+      }
       break;
     case CodexHub.people:
     case CodexHub.control:
