@@ -555,6 +555,25 @@ class _ProjectWorkspaceState extends ConsumerState<_ProjectWorkspace> {
           : Future.value(<Map<String, dynamic>>[]),
     ]);
 
+    // Project workspaces must reflect the same encrypted offline status
+    // outbox as the main Tasks page. Only pending operations are optimistic;
+    // conflicts continue to show the authoritative server status.
+    try {
+      final queued = await ref.read(offlineTaskStatusQueueProvider.future);
+      final pendingStatuses = <String, String>{};
+      for (final operation in queued) {
+        if (operation.state == 'pending') {
+          pendingStatuses[operation.taskId] = operation.newStatus;
+        }
+      }
+      for (final task in results[0]) {
+        final pendingStatus = pendingStatuses[task['id']?.toString()];
+        if (pendingStatus != null) task['status'] = pendingStatus;
+      }
+    } catch (_) {
+      // A damaged/unavailable local queue must not block online project access.
+    }
+
     final taskIds = results[0].map((task) => task['id']).whereType<String>().toList();
     final dependencies = <Map<String, dynamic>>[];
     const dependencyBatchSize = 200;
