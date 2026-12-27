@@ -244,10 +244,13 @@ class _ProjectLifecyclePageState extends ConsumerState<ProjectLifecyclePage> wit
     );
     if (values == null || !mounted) return;
     try {
-      await db.from('tasks').update({
+      final updated = await db.from('tasks').update({
         ...values,
         'updated_at': DateTime.now().toUtc().toIso8601String(),
-      }).eq('id', task['id']);
+      }).eq('id', task['id']).select('id').maybeSingle();
+      if (updated == null) {
+        throw StateError('Task schedule was not updated.');
+      }
       _refresh();
       if (mounted) _notice('تم تحديث مواعيد المهمة.');
     } catch (error) {
@@ -409,7 +412,13 @@ class _ProjectLifecyclePageState extends ConsumerState<ProjectLifecyclePage> wit
       patch['deployed_by_uid'] = uid;
     }
     try {
-      await db.from(table).update(patch).eq('id', row['id']);
+      final updated = await db.from(table).update(patch)
+          .eq('id', row['id'])
+          .select('id')
+          .maybeSingle();
+      if (updated == null) {
+        throw StateError('Project lifecycle record was not updated.');
+      }
       _refresh();
     } catch (error) {
       if (mounted) _notice('تعذر تحديث الحالة. تحقق من البيانات والصلاحيات وحاول مرة أخرى.');
