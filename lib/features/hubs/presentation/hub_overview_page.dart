@@ -1,0 +1,205 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import '../../../core/localization/codex_localization.dart';
+import '../../../core/providers/core_providers.dart';
+import '../../../core/security/access_policy.dart';
+
+enum CodexHub { business, operations, people, finance, ai, control }
+
+class _HubEntry {
+  const _HubEntry(this.title, this.subtitle, this.location, this.icon, this.permissions);
+  final String title;
+  final String subtitle;
+  final String location;
+  final IconData icon;
+  final List<CodexPermission> permissions;
+}
+
+class HubOverviewPage extends ConsumerWidget {
+  const HubOverviewPage({required this.hub, super.key});
+  final CodexHub hub;
+
+  List<_HubEntry> _entries() {
+    switch (hub) {
+      case CodexHub.business:
+        return const [
+          _HubEntry('العملاء', 'قاعدة العملاء وملفاتهم وتواصلهم', '/clients', Icons.people_alt_outlined, [CodexPermission.viewClients]),
+          _HubEntry('CRM والمتابعات', 'الفرص والأنشطة ومتابعة العملاء', '/crm', Icons.hub_outlined, [CodexPermission.viewCrm]),
+          _HubEntry('المبيعات', 'مسار البيع والفرص وعروض الأسعار', '/sales', Icons.trending_up_rounded, [CodexPermission.viewSales]),
+          _HubEntry('العقود', 'العقود واتفاقيات العملاء', '/contracts', Icons.description_outlined, [CodexPermission.viewContracts, CodexPermission.manageContracts]),
+          _HubEntry('الفواتير', 'الفواتير والتحصيلات', '/invoices', Icons.receipt_long_outlined, [CodexPermission.viewFinance]),
+        ];
+      case CodexHub.operations:
+        return const [
+          _HubEntry('المشروعات', 'تنظيم مراحل التنفيذ والتسليم', '/projects', Icons.account_tree_outlined, [CodexPermission.viewProjects, CodexPermission.manageProjects]),
+          _HubEntry('المهام', 'المهام والمسؤوليات والأولويات', '/tasks', Icons.task_alt_outlined, [CodexPermission.viewTasks, CodexPermission.manageTasks]),
+          _HubEntry('التقويم', 'مواعيد العمل والجدول الموحد', '/calendar', Icons.calendar_month_outlined, [CodexPermission.viewTasks, CodexPermission.viewProjects, CodexPermission.viewSocial]),
+          _HubEntry('قاعدة المعرفة', 'المستندات والمراجع الداخلية', '/knowledge', Icons.menu_book_outlined, [CodexPermission.viewKnowledge, CodexPermission.manageKnowledge]),
+          _HubEntry('الأتمتة', 'قواعد التشغيل والتنفيذ الآلي', '/automation', Icons.bolt_outlined, [CodexPermission.viewAutomation]),
+        ];
+      case CodexHub.people:
+        return const [
+          _HubEntry('إدارة الفريق', 'المستخدمون والأدوار والصلاحيات', '/users', Icons.groups_2_outlined, [CodexPermission.manageUsers]),
+          _HubEntry('المحادثات', 'التواصل الداخلي للفريق', '/chat', Icons.forum_outlined, [CodexPermission.viewChat]),
+          _HubEntry('الحضور', 'الحضور والانصراف والمراجعات', '/attendance', Icons.access_time_rounded, [CodexPermission.viewAttendance, CodexPermission.viewAllAttendance, CodexPermission.manageAttendance, CodexPermission.reviewAttendance]),
+          _HubEntry('الأهداف والأداء', 'متابعة المستهدفات والإنجاز', '/targets', Icons.track_changes_outlined, [CodexPermission.viewTargets]),
+        ];
+      case CodexHub.finance:
+        return const [
+          _HubEntry('المالية', 'المدفوعات والتكاليف والمصروفات', '/erp', Icons.account_balance_wallet_outlined, [CodexPermission.viewErp, CodexPermission.viewFinance, CodexPermission.viewSubscriptions, CodexPermission.manageSubscriptions]),
+          _HubEntry('الفواتير', 'فواتير العملاء وحالات التحصيل', '/invoices', Icons.receipt_long_outlined, [CodexPermission.viewFinance]),
+          _HubEntry('المبيعات', 'الفرص وعروض الأسعار المرتبطة بالإيراد', '/sales', Icons.point_of_sale_outlined, [CodexPermission.viewSales]),
+          _HubEntry('التقارير', 'تقارير الإيرادات والأداء', '/reports', Icons.analytics_outlined, [CodexPermission.viewReports]),
+        ];
+      case CodexHub.ai:
+        return const [
+          _HubEntry('المساعد الذكي', 'اسأل CODEX عن بيانات العمل', '/ai', Icons.auto_awesome_outlined, [CodexPermission.viewAi]),
+          _HubEntry('الأتمتة', 'تشغيل الإجراءات بناءً على الأحداث', '/automation', Icons.bolt_outlined, [CodexPermission.viewAutomation]),
+          _HubEntry('قاعدة المعرفة', 'المصادر التي يستند إليها الذكاء', '/knowledge', Icons.menu_book_outlined, [CodexPermission.viewKnowledge, CodexPermission.manageKnowledge]),
+          _HubEntry('التكاملات', 'ربط الخدمات ومصادر البيانات', '/integrations', Icons.integration_instructions_outlined, [CodexPermission.viewIntegrations]),
+        ];
+      case CodexHub.control:
+        return const [
+          _HubEntry('المراقبة', 'حالة النظام والخدمات', '/infrastructure', Icons.monitor_heart_outlined, [CodexPermission.viewInfrastructure]),
+          _HubEntry('التقارير', 'مؤشرات الأداء والتقارير', '/reports', Icons.assessment_outlined, [CodexPermission.viewReports]),
+          _HubEntry('الموافقات', 'الطلبات التي تحتاج مراجعة', '/approvals', Icons.fact_check_outlined, [CodexPermission.manageAttendance, CodexPermission.reviewAttendance, CodexPermission.manageTargets, CodexPermission.manageFinance, CodexPermission.manageAi, CodexPermission.manageKnowledge]),
+          _HubEntry('سجل التدقيق', 'الأحداث الإدارية والتغييرات', '/audit', Icons.policy_outlined, [CodexPermission.viewAuditLogs]),
+          _HubEntry('الإعدادات', 'إعدادات مساحة العمل', '/settings', Icons.settings_outlined, [CodexPermission.viewSettings]),
+        ];
+    }
+  }
+
+  String get _title => switch (hub) {
+    CodexHub.business => 'مركز الأعمال',
+    CodexHub.operations => 'مركز التشغيل',
+    CodexHub.people => 'مركز الفريق',
+    CodexHub.finance => 'المركز المالي',
+    CodexHub.ai => 'AI Center',
+    CodexHub.control => 'مركز التحكم',
+  };
+
+  String get _subtitle => switch (hub) {
+    CodexHub.business => 'كل دورة العميل والمبيعات في مساحة واحدة.',
+    CodexHub.operations => 'إدارة التنفيذ والمهام والمواعيد من مكان واحد.',
+    CodexHub.people => 'إدارة الأفراد والتواصل والأداء حسب صلاحياتك.',
+    CodexHub.finance => 'متابعة الفواتير والتحصيل والمصروفات.',
+    CodexHub.ai => 'المساعد والوكلاء والأتمتة ومصادر المعرفة.',
+    CodexHub.control => 'متابعة صحة النظام والتقارير والإعدادات.',
+  };
+
+  IconData get _icon => switch (hub) {
+    CodexHub.business => Icons.handshake_outlined,
+    CodexHub.operations => Icons.work_outline_rounded,
+    CodexHub.people => Icons.groups_2_outlined,
+    CodexHub.finance => Icons.account_balance_wallet_outlined,
+    CodexHub.ai => Icons.auto_awesome_outlined,
+    CodexHub.control => Icons.admin_panel_settings_outlined,
+  };
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final policy = ref.watch(accessPolicyProvider).valueOrNull;
+    final entries = _entries().where((entry) =>
+      entry.permissions.any((permission) => policy?.allows(permission) == true)
+    ).toList();
+    final theme = Theme.of(context);
+    final width = MediaQuery.sizeOf(context).width;
+    final columns = width >= 1250 ? 4 : width >= 800 ? 3 : width >= 520 ? 2 : 1;
+    return Scaffold(
+      appBar: AppBar(
+        title: Text(_title, style: const TextStyle(fontWeight: FontWeight.w900)),
+        automaticallyImplyLeading: false,
+      ),
+      body: ListView(
+        padding: EdgeInsets.fromLTRB(width >= 1000 ? 28 : 16, 18, width >= 1000 ? 28 : 16, 32),
+        children: [
+          Container(
+            padding: const EdgeInsets.all(22),
+            decoration: BoxDecoration(
+              gradient: LinearGradient(
+                begin: Alignment.topRight,
+                end: Alignment.bottomLeft,
+                colors: [theme.colorScheme.primary.withOpacity(.15), theme.colorScheme.surface],
+              ),
+              borderRadius: BorderRadius.circular(22),
+              border: Border.all(color: theme.colorScheme.outlineVariant.withOpacity(.7)),
+            ),
+            child: Row(children: [
+              Container(
+                width: 54, height: 54,
+                decoration: BoxDecoration(color: theme.colorScheme.primary.withOpacity(.13), borderRadius: BorderRadius.circular(17)),
+                child: Icon(_icon, color: theme.colorScheme.primary, size: 28),
+              ),
+              const SizedBox(width: 16),
+              Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text(_title, style: theme.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w900)),
+                const SizedBox(height: 5),
+                Text(codexText(context, _subtitle), style: theme.textTheme.bodyMedium?.copyWith(color: theme.colorScheme.onSurfaceVariant, height: 1.45)),
+              ])),
+            ]),
+          ),
+          const SizedBox(height: 22),
+          Row(children: [
+            Expanded(child: Text(codexText(context, 'مساحات العمل المتاحة'), style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w900))),
+            Text('${entries.length}', style: theme.textTheme.labelLarge?.copyWith(color: theme.colorScheme.primary, fontWeight: FontWeight.w900)),
+          ]),
+          const SizedBox(height: 12),
+          if (entries.isEmpty)
+            Card(child: Padding(
+              padding: const EdgeInsets.all(22),
+              child: Column(children: [
+                Icon(Icons.lock_outline_rounded, size: 30, color: theme.colorScheme.onSurfaceVariant),
+                const SizedBox(height: 8),
+                Text(codexText(context, 'لا توجد صفحات متاحة لهذا المركز حسب صلاحيات حسابك.'), textAlign: TextAlign.center),
+              ]),
+            ))
+          else
+            GridView.builder(
+              shrinkWrap: true,
+              physics: const NeverScrollableScrollPhysics(),
+              itemCount: entries.length,
+              gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                crossAxisCount: columns,
+                mainAxisSpacing: 12,
+                crossAxisSpacing: 12,
+                mainAxisExtent: 128,
+              ),
+              itemBuilder: (context, index) {
+                final entry = entries[index];
+                return Material(
+                  color: theme.colorScheme.surface,
+                  borderRadius: BorderRadius.circular(18),
+                  child: InkWell(
+                    borderRadius: BorderRadius.circular(18),
+                    onTap: () => context.go(entry.location),
+                    child: Container(
+                      padding: const EdgeInsets.all(16),
+                      decoration: BoxDecoration(
+                        borderRadius: BorderRadius.circular(18),
+                        border: Border.all(color: theme.colorScheme.outlineVariant.withOpacity(.8)),
+                      ),
+                      child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                        Container(
+                          width: 42, height: 42,
+                          decoration: BoxDecoration(color: theme.colorScheme.primary.withOpacity(.10), borderRadius: BorderRadius.circular(13)),
+                          child: Icon(entry.icon, color: theme.colorScheme.primary, size: 21),
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                          Text(codexText(context, entry.title), maxLines: 1, overflow: TextOverflow.ellipsis, style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w900)),
+                          const SizedBox(height: 5),
+                          Expanded(child: Text(codexText(context, entry.subtitle), maxLines: 2, overflow: TextOverflow.ellipsis, style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant, height: 1.35))),
+                        ])),
+                        Icon(Directionality.of(context) == TextDirection.rtl ? Icons.chevron_left_rounded : Icons.chevron_right_rounded, color: theme.colorScheme.onSurfaceVariant, size: 19),
+                      ]),
+                    ),
+                  ),
+                );
+              },
+            ),
+        ],
+      ),
+    );
+  }
+}
