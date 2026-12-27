@@ -214,6 +214,10 @@ class _SalesPipelinePageState extends ConsumerState<SalesPipelinePage> with Sing
   }
 
   Future<void> _changeStage(Map<String,dynamic> opportunity, String stage) async {
+    if (!_allowedQuoteStatusTransitions(quote['status']?.toString()).contains(status)) {
+      if (mounted) _message('لا يمكن نقل عرض السعر من حالته الحالية إلى الحالة المطلوبة.');
+      return;
+    }
     final policy = await ref.read(accessPolicyProvider.future);
     final uid = ref.read(supabaseClientProvider)?.auth.currentUser?.id;
     final canManage = policy?.allows(CodexPermission.manageSales) == true;
@@ -308,6 +312,19 @@ class _SalesPipelinePageState extends ConsumerState<SalesPipelinePage> with Sing
       if(mounted)_message('تم إنشاء مسودة الفاتورة وبنودها داخل عملية حفظ واحدة.');
     }catch(e){
       if(mounted)_message('تعذر إنشاء الفاتورة. راجع البيانات والصلاحيات وحاول مرة أخرى.');
+    }
+  }
+
+  List<String> _allowedQuoteStatusTransitions(String? currentStatus) {
+    // Keep the menu aligned with update_codex_sales_quotation_status.
+    // Accepted, rejected, and expired are terminal states in the database.
+    switch (currentStatus) {
+      case 'draft':
+        return const ['draft', 'sent', 'rejected', 'expired'];
+      case 'sent':
+        return const ['draft', 'sent', 'accepted', 'rejected', 'expired'];
+      default:
+        return const [];
     }
   }
 
@@ -632,21 +649,25 @@ class _SalesPipelinePageState extends ConsumerState<SalesPipelinePage> with Sing
                     const SizedBox(height: 3),
                     Text(_clientName(data, row['client_id'] as String?), style: Theme.of(context).textTheme.bodySmall),
                   ])),
-                  if (canManage || (canCreateOwnSales && row['created_by_uid'] == currentUid) || canCreateInvoice || canManageContracts)
+                  if (((canManage || (canCreateOwnSales && row['created_by_uid'] == currentUid)) &&
+                          _allowedQuoteStatusTransitions(row['status']?.toString()).isNotEmpty) ||
+                      (row['status'] == 'accepted' && (canManageContracts || canCreateInvoice)))
                     PopupMenuButton<String>(
                       onSelected: (v) {
                         if (v == 'create_contract') {
-                          if (row['status'] == 'accepted') _createContractFromQuote(row);
-                          else _message('يجب قبول عرض السعر قبل إنشاء العقد.');
+                          if (row['status'] == 'accepted' && canManageContracts) _createContractFromQuote(row);
                         } else if (v == 'create_invoice') {
                           if (row['status'] == 'accepted' && canCreateInvoice) _createInvoiceFromQuote(row);
-                        } else if (_quoteStatuses.containsKey(v) && (canManage || (canCreateOwnSales && row['created_by_uid'] == currentUid))) {
+                        } else if (_allowedQuoteStatusTransitions(row['status']?.toString()).contains(v) &&
+                            (canManage || (canCreateOwnSales && row['created_by_uid'] == currentUid))) {
                           _changeQuoteStatus(row, v);
                         }
                       },
                       itemBuilder: (_) => [
                         if (canManage || (canCreateOwnSales && row['created_by_uid'] == currentUid))
-                          ..._quoteStatuses.entries.map((e) => PopupMenuItem(value: e.key, child: Text(e.value))),
+                          ..._allowedQuoteStatusTransitions(row['status']?.toString()).map(
+                            (status) => PopupMenuItem(value: status, child: Text(_quoteStatuses[status]!)),
+                          ),
                         if (row['status'] == 'accepted' && canManageContracts) PopupMenuItem(value: 'create_contract', child: Text(codexText(context, 'إنشاء مسودة عقد'))),
                         if (row['status'] == 'accepted' && canCreateInvoice) PopupMenuItem(value: 'create_invoice', child: Text(codexText(context, 'إنشاء مسودة فاتورة'))),
                       ],
