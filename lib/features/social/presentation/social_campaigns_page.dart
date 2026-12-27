@@ -83,10 +83,12 @@ class _SocialCampaignsPageState extends ConsumerState<SocialCampaignsPage> {
     final values=await showDialog<Map<String,dynamic>>(context:context,builder:(_)=>const _CampaignMetricDialog());
     if(values==null)return;
     try{
-      await db.from('social_campaign_metrics').upsert({
+      final saved = await db.from('social_campaign_metrics').upsert({
         ...values,'campaign_id':campaign['id'],'recorded_by_uid':uid,
-      },onConflict:'campaign_id,metric_date');
-      _refresh();_message('تم حفظ مؤشرات اليوم.');
+      },onConflict:'campaign_id,metric_date').select('id').maybeSingle();
+      if (saved == null) throw StateError('لم يتم حفظ مؤشرات الحملة.');
+      _refresh();
+      _message('تم حفظ مؤشرات اليوم.');
     }catch(e){_message('تعذر حفظ المؤشرات. تحقق من القيم والصلاحيات وحاول مرة أخرى.');}
   }
   Future<void> _changeStatus(Map<String,dynamic> row,String status) async {
