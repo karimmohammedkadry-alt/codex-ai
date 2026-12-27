@@ -1995,6 +1995,11 @@ const Map<String, String> _codexEnglish = {
   "راجعت سجل التحصيل — متابعة": "I reviewed the payment ledger — continue",
   "تعذر استرجاع محاولة الدفع المحفوظة بأمان. لم يتم إرسال دفعة جديدة لتجنب التكرار.": "The saved payment attempt could not be recovered safely. No new payment was sent to prevent duplication.",
   "تم تسجيل الدفعة بنجاح، لكن تعذر مسح مفتاح المحاولة المحفوظ. راجع سجل التحصيل قبل تسجيل دفعة أخرى.": "The payment succeeded, but the saved attempt key could not be cleared. Check the payment ledger before recording another payment.",
+  "إزالة اعتماد المهمة؟": "Remove this task dependency?",
+  "سيتم إزالة رابط الاعتماد فقط، ولن يتم حذف أي مهمة أو بيانات مشروع.": "Only the dependency link will be removed. No task or project data will be deleted.",
+  "إزالة الاعتماد": "Remove dependency",
+  "تمت إزالة رابط الاعتماد.": "The dependency link was removed.",
+  "تعذر إزالة الاعتماد. تحقق من الصلاحيات وحالة المهمة.": "Could not remove the dependency. Check permissions and task status.",
 };
 const Map<String, String> _codexPrefixes = {
   "بداية: ": "Start: ",
