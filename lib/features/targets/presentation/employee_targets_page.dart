@@ -147,7 +147,7 @@ class _EmployeeTargetsPageState extends ConsumerState<EmployeeTargetsPage> {
     );
     if (values == null || !mounted) return;
     try {
-      await db.from('employee_targets').insert({
+      final inserted = await db.from('employee_targets').insert({
         ...values,
         'period_type': 'weekly',
         'period_start': _dateKey(_weekStart),
@@ -155,7 +155,10 @@ class _EmployeeTargetsPageState extends ConsumerState<EmployeeTargetsPage> {
         'created_by_uid': uid,
         'actual_value': 0,
         'unit': 'count',
-      });
+      }).select('id').maybeSingle();
+      if (inserted == null) {
+        throw StateError('Employee target was not created.');
+      }
       _message(codexText(context, 'تم إنشاء الهدف الأسبوعي.'));
       await _load();
     } catch (e) {
