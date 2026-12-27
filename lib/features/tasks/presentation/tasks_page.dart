@@ -20,21 +20,22 @@ class _TasksHero extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
     return Container(
       padding: const EdgeInsets.all(18),
-      decoration: BoxDecoration(color: theme.colorScheme.surface, borderRadius: BorderRadius.circular(20), border: Border.all(color: CodexColors.border)),
+      decoration: BoxDecoration(color: scheme.surface, borderRadius: BorderRadius.circular(20), border: Border.all(color: scheme.outlineVariant.withOpacity(.72)), boxShadow: [BoxShadow(color: scheme.shadow.withOpacity(.035), blurRadius: 18, offset: const Offset(0, 7))]),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Row(children: [
-          Container(width: 46, height: 46, decoration: BoxDecoration(color: CodexColors.blueTint, borderRadius: BorderRadius.circular(14)), child: const Icon(Icons.task_alt_rounded, color: CodexColors.primary)),
+          Container(width: 46, height: 46, decoration: BoxDecoration(color: scheme.primary.withOpacity(.11), borderRadius: BorderRadius.circular(14), border: Border.all(color: scheme.primary.withOpacity(.12))), child: Icon(Icons.task_alt_rounded, color: scheme.primary)),
           const SizedBox(width: 12),
           Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(codexText(context, 'مركز العمليات / المهام'), style: theme.textTheme.labelSmall?.copyWith(color: CodexColors.primary, fontWeight: FontWeight.w900, letterSpacing: .5)),
+            Text(codexText(context, 'مركز العمليات / المهام'), style: theme.textTheme.labelSmall?.copyWith(color: scheme.primary, fontWeight: FontWeight.w900, letterSpacing: .5)),
             const SizedBox(height: 4),
             Text(codexText(context, 'لوحة تنفيذ المهام'), style: theme.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w900)),
           ])),
         ]),
         const SizedBox(height: 8),
-        Text(codexText(context, 'رتّب الأولويات، راقب مواعيد التسليم، واعرف مسؤول كل مهمة وما يحتاج تدخل منك.'), style: theme.textTheme.bodyMedium?.copyWith(color: CodexColors.secondary, height: 1.5)),
+        Text(codexText(context, 'رتّب الأولويات، راقب مواعيد التسليم، واعرف مسؤول كل مهمة وما يحتاج تدخل منك.'), style: theme.textTheme.bodyMedium?.copyWith(color: scheme.onSurfaceVariant, height: 1.5)),
         const SizedBox(height: 14),
         LayoutBuilder(builder: (context, constraints) {
           final columns = constraints.maxWidth < 420 ? 2 : 3;
@@ -1306,15 +1307,21 @@ class _SummaryCard extends StatelessWidget {
   final bool danger;
   @override
   Widget build(BuildContext context) {
-    final color = danger ? CodexColors.danger : CodexColors.primary;
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final color = danger ? CodexColors.danger : scheme.primary;
     return Container(
-      padding: const EdgeInsets.all(11),
-      decoration: BoxDecoration(color: CodexColors.surfaceMuted, borderRadius: BorderRadius.circular(13), border: Border.all(color: CodexColors.border)),
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: scheme.surfaceContainerHighest.withOpacity(.42),
+        borderRadius: BorderRadius.circular(13),
+        border: Border.all(color: scheme.outlineVariant.withOpacity(.68)),
+      ),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Icon(icon, color: color, size: 18),
-        const SizedBox(height: 6),
-        Text(value, style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w900, color: danger ? color : null)),
-        Text(label, maxLines: 1, overflow: TextOverflow.ellipsis, style: Theme.of(context).textTheme.bodySmall),
+        Icon(icon, color: color, size: 19),
+        const SizedBox(height: 7),
+        Text(value, style: theme.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w900, color: danger ? color : null, fontFeatures: const [FontFeature.tabularFigures()])),
+        Text(label, maxLines: 1, overflow: TextOverflow.ellipsis, style: theme.textTheme.bodySmall?.copyWith(color: scheme.onSurfaceVariant)),
       ]),
     );
   }
