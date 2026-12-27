@@ -183,6 +183,17 @@ class _AiAgentConsoleDialogState extends ConsumerState<AiAgentConsoleDialog> {
     if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(codexText(context, value))));
   }
 
+  String _friendlyPlanningError(Object error, String fallback) {
+    final raw = error.toString();
+    if (raw.contains('No confirmed free AI provider is configured')) {
+      return 'مفيش مزود ذكاء اصطناعي مجاني متجهز حاليًا. أضف مفتاح مزود مجاني داخل Supabase Edge Function Secrets، من غير تفعيل Billing، وبعدها جرّب تاني.';
+    }
+    if (raw.contains('Agent request limit reached')) {
+      return 'وصلت للحد المؤقت لتشغيل الوكيل. استنى دقيقة وجرب تاني.';
+    }
+    return fallback;
+  }
+
   Future<void> _create() async {
     if (ref.read(accessPolicyProvider).valueOrNull?.allows(CodexPermission.manageAi) != true) return;
     final initialTemplate = _agentTemplates['management']!;
@@ -408,7 +419,7 @@ class _AiAgentConsoleDialogState extends ConsumerState<AiAgentConsoleDialog> {
       _message(codexText(context, 'تم إنشاء التشغيل: ') + codexText(context, _statusLabel(data['status']?.toString() ?? 'queued')));
       _refresh();
     } catch (error) {
-      _message('تعذر تشغيل الوكيل. راجع الخطة والصلاحيات وحاول مرة أخرى.');
+      _message(_friendlyPlanningError(error, 'تعذر تشغيل الوكيل. راجع الخطة والصلاحيات وحاول مرة أخرى.'));
     } finally {
       prompt.dispose();
     }
@@ -566,8 +577,8 @@ class _AiAgentConsoleDialogState extends ConsumerState<AiAgentConsoleDialog> {
       _message(codexText(context, 'تم إنشاء محاولة جديدة للمراجعة: ') +
           codexText(context, _statusLabel(data['status']?.toString() ?? 'queued')));
       _refresh();
-    } catch (_) {
-      _message('تعذر إنشاء محاولة جديدة. راجع حالة الوكيل والصلاحيات وحاول مرة أخرى.');
+    } catch (error) {
+      _message(_friendlyPlanningError(error, 'تعذر إنشاء محاولة جديدة. راجع حالة الوكيل والصلاحيات وحاول مرة أخرى.'));
     } finally {
       if (mounted) setState(() => _retryingRunIds.remove(runId));
     }
