@@ -213,6 +213,7 @@ class _FinanceOperationsPanelState extends ConsumerState<FinanceOperationsPanel>
       writeSheet('Project Financials', projectFinancialExcelColumns, projects);
       writeSheet('Reversals', {
         'id': 'معرف طلب العكس',
+        'request_key': 'مفتاح منع التكرار',
         'payment_id': 'معرف الدفعة الأصلية',
         'invoice_id': 'معرف الفاتورة',
         'project_id': 'معرف المشروع',
