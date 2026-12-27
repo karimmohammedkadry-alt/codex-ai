@@ -40,6 +40,14 @@ class _AiWorkspaceVisualState extends State<AiWorkspaceVisual>
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
+    final isArabic = Localizations.localeOf(context).languageCode == 'ar';
+    final nodes = isArabic
+        ? const <({String title, String subtitle, IconData icon})>[
+            (title: 'تحليل', subtitle: 'مؤشرات الأعمال', icon: Icons.insights_rounded),
+            (title: 'تخطيط', subtitle: 'الإجراءات المقترحة', icon: Icons.account_tree_rounded),
+            (title: 'تنفيذ', subtitle: 'يتطلب موافقة', icon: Icons.bolt_rounded),
+          ]
+        : _nodes;
     return Card(
       elevation: 0,
       clipBehavior: Clip.antiAlias,
@@ -79,7 +87,7 @@ class _AiWorkspaceVisualState extends State<AiWorkspaceVisual>
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        'AI WORKSPACE',
+                        isArabic ? 'مساحة عمل الذكاء الاصطناعي' : 'AI WORKSPACE',
                         style: theme.textTheme.labelSmall?.copyWith(
                           color: colors.primary,
                           fontWeight: FontWeight.w900,
@@ -88,7 +96,7 @@ class _AiWorkspaceVisualState extends State<AiWorkspaceVisual>
                       ),
                       const SizedBox(height: 2),
                       Text(
-                        'Interactive intelligence space',
+                        isArabic ? 'مساحة تفاعلية للتحليل واتخاذ القرار' : 'Interactive intelligence space',
                         style: theme.textTheme.titleSmall?.copyWith(
                           fontWeight: FontWeight.w900,
                         ),
@@ -173,15 +181,15 @@ class _AiWorkspaceVisualState extends State<AiWorkspaceVisual>
                           ),
                         ),
                       ),
-                      for (var i = 0; i < _nodes.length; i++)
+                      for (var i = 0; i < nodes.length; i++)
                         Positioned(
                           left: i == 0 ? 2 : null,
                           right: i == 2 ? 2 : null,
                           top: i == 1 ? 7 : 72,
                           child: _WorkspaceNode(
-                            title: _nodes[i].title,
-                            subtitle: _nodes[i].subtitle,
-                            icon: _nodes[i].icon,
+                            title: nodes[i].title,
+                            subtitle: nodes[i].subtitle,
+                            icon: nodes[i].icon,
                             selected: _selectedNode == i,
                             onTap: () => setState(() => _selectedNode = i),
                           ),
@@ -221,7 +229,7 @@ class _AiWorkspaceVisualState extends State<AiWorkspaceVisual>
                             border: Border.all(color: colors.outlineVariant),
                           ),
                           child: Text(
-                            'DRAG TO ROTATE',
+                            isArabic ? 'اسحب للتدوير' : 'DRAG TO ROTATE',
                             style: theme.textTheme.labelSmall?.copyWith(
                               color: colors.onSurfaceVariant,
                               fontSize: 8,
@@ -242,18 +250,18 @@ class _AiWorkspaceVisualState extends State<AiWorkspaceVisual>
               child: Row(
                 key: ValueKey(_selectedNode),
                 children: [
-                  Icon(_nodes[_selectedNode].icon, size: 17, color: colors.primary),
+                  Icon(nodes[_selectedNode].icon, size: 17, color: colors.primary),
                   const SizedBox(width: 7),
                   Expanded(
                     child: Text(
-                      '${_nodes[_selectedNode].title} • ${_nodes[_selectedNode].subtitle}',
+                      '${nodes[_selectedNode].title} • ${nodes[_selectedNode].subtitle}',
                       style: theme.textTheme.bodySmall?.copyWith(
                         fontWeight: FontWeight.w700,
                       ),
                     ),
                   ),
                   Text(
-                    'SELECTED',
+                    isArabic ? 'محدد' : 'SELECTED',
                     style: theme.textTheme.labelSmall?.copyWith(
                       color: colors.primary,
                       fontWeight: FontWeight.w900,
