@@ -138,6 +138,12 @@ class _AiAgentMemoryDialogState extends ConsumerState<AiAgentMemoryDialog> {
         // presenting an unverifiable run as a valid memory source.
       }
     }
+    if (!mounted) {
+      key.dispose();
+      value.dispose();
+      expiry.dispose();
+      return;
+    }
     String? sourceRunId = runs.any((run) =>
         run['id']?.toString() == currentRun &&
         run['requested_by_uid']?.toString() == ownerUid)
