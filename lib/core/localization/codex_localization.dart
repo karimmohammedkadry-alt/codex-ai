@@ -2362,7 +2362,7 @@ const Map<String, String> _codexPrefixes = {
   "مهمة على المسار الحرج": "tasks on the critical path",
   "الجدول الزمني واعتماد المهام": "Schedule and task dependencies",
   "تم إنشاء محاولة جديدة لهذا التشغيل بالفعل.": "A new attempt has already been created for this run.",
-  "مفيش مزود ذكاء اصطناعي مجاني متجهز حاليًا. أضف مفتاح مزود مجاني داخل Supabase Edge Function Secrets، من غير تفعيل Billing، وبعدها جرّب تاني.": "No free AI provider is configured. Add a free provider key in Supabase Edge Function Secrets without enabling billing, then try again.",
+  "مفيش مزود ذكاء اصطناعي مجاني متجهز حاليًا. أضف OPENROUTER_API_KEY داخل Supabase Edge Function Secrets، واستخدم openrouter/free فقط من غير تفعيل Billing، وبعدها جرّب تاني.": "No free AI provider is configured. Add OPENROUTER_API_KEY in Supabase Edge Function Secrets and use openrouter/free only, without enabling billing, then try again.",
   "وصلت للحد المؤقت لتشغيل الوكيل. استنى دقيقة وجرب تاني.": "The Agent rate limit was reached. Wait one minute and try again.",
   "وصلت للحد المؤقت لطلبات AI. استنى دقيقة وجرب تاني.": "The AI request rate limit was reached. Wait one minute and try again.",
 };
