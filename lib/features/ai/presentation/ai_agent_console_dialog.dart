@@ -277,10 +277,13 @@ class _AiAgentConsoleDialogState extends ConsumerState<AiAgentConsoleDialog> {
   Future<void> _toggle(Map<String, dynamic> agent, bool enabled) async {
     if (ref.read(accessPolicyProvider).valueOrNull?.allows(CodexPermission.manageAi) != true) return;
     try {
-      await ref.read(supabaseClientProvider)!.from('codex_ai_agents').update({
+      final updated = await ref.read(supabaseClientProvider)!.from('codex_ai_agents').update({
         'enabled': enabled,
         'updated_at': DateTime.now().toUtc().toIso8601String(),
-      }).eq('id', agent['id']);
+      }).eq('id', agent['id']).select('id').maybeSingle();
+      if (updated == null) {
+        throw StateError('AI Agent was not updated.');
+      }
       _refresh();
     } catch (error) {
       _message('تعذر تحديث الوكيل. تحقق من البيانات والصلاحيات وحاول مرة أخرى.');
