@@ -502,6 +502,8 @@ class _FinanceOperationsPanelState extends ConsumerState<FinanceOperationsPanel>
   Widget build(BuildContext context) {
     final policy = ref.watch(accessPolicyProvider).valueOrNull;
     final canManage = policy?.allows(CodexPermission.manageFinance) ?? false;
+    final canRequestReversal = canManage &&
+        (policy?.allows(CodexPermission.viewFinance) ?? false);
     // Export reads finance tables under finance.view RLS and the audit RPC
     // independently requires reports.view. The UI must require both permissions.
     final canExport = (policy?.allows(CodexPermission.viewFinance) ?? false) &&
@@ -599,14 +601,14 @@ class _FinanceOperationsPanelState extends ConsumerState<FinanceOperationsPanel>
                               PopupMenuItem(value: 'void', child: Text(codexText(context, 'إلغاء الدفعة'))),
                             ],
                           ),
-                        if (canManage && payment['status'] == 'paid' &&
+                        if (canRequestReversal && payment['status'] == 'paid' &&
                             payment['invoice_id'] == null && payment['project_id'] != null)
                           IconButton(
                             tooltip: codexText(context, 'طلب عكس الدفعة'),
                             onPressed: () => _requestProjectPaymentReversal(payment, data.reversals),
                             icon: const Icon(Icons.undo_rounded, size: 19),
                           ),
-                        if (canManage && payment['status'] == 'paid' &&
+                        if (canRequestReversal && payment['status'] == 'paid' &&
                             payment['invoice_id'] == null && payment['project_id'] != null)
                           IconButton(
                             tooltip: codexText(context, 'طلب عكس الدفعة'),
