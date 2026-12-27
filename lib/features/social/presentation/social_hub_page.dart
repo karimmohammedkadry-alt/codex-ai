@@ -40,6 +40,7 @@ class _SocialHubPageState extends ConsumerState<SocialHubPage> {
   }
 
   Future<void> _refresh() async {
+    if (!mounted) return;
     setState(() => _future = _load());
   }
 
