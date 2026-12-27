@@ -451,7 +451,7 @@ class _ClientInvoicesPageState extends ConsumerState<ClientInvoicesPage>{
          ),
         ),
         pw.SizedBox(height: 24),
-        pw.Text(codexText(context, 'تم إنشاء هذه الفاتورة من خلال CODEX SYSTEM.'),style:const pw.TextStyle(fontSize:9,color:PdfColors.grey700)),
+        pw.Text(codexText(context, 'تم إنشاء هذه الفاتورة من خلال CODEX.'),style:const pw.TextStyle(fontSize:9,color:PdfColors.grey700)),
        ],
       ),
      ),
