@@ -242,9 +242,11 @@ class _ProjectCard extends StatelessWidget {
   final Map<String, String> statuses;
   final Map<String, String> priorities;
   final VoidCallback onTap;
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
     final status = project['status']?.toString() ?? 'planned';
     final color = switch (status) {
       'active' => CodexColors.primary,
@@ -254,40 +256,170 @@ class _ProjectCard extends StatelessWidget {
       _ => CodexColors.secondary,
     };
     final due = project['due_date']?.toString();
-    final priority = priorities[project['priority']] ?? 'متوسط';
+    final priorityKey = project['priority']?.toString() ?? 'medium';
+    final priority = priorities[priorityKey] ?? 'متوسط';
+    final priorityColor = priorityKey == 'urgent' || priorityKey == 'high'
+        ? CodexColors.danger
+        : priorityKey == 'low' ? scheme.onSurfaceVariant : CodexColors.primary;
+
     return Card(
-      margin: const EdgeInsets.only(bottom: 11),
+      margin: const EdgeInsets.only(bottom: 12),
+      color: scheme.surface,
+      elevation: 0,
       clipBehavior: Clip.antiAlias,
-      child: InkWell(onTap: onTap, child: Padding(
-        padding: const EdgeInsets.all(15),
-        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Container(width: 40, height: 40, decoration: BoxDecoration(color: color.withOpacity(.09), borderRadius: BorderRadius.circular(12)), child: Icon(Icons.folder_open_rounded, color: color)),
-            const SizedBox(width: 11),
-            Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(project['name']?.toString() ?? codexText(context, 'مشروع بدون اسم'), maxLines: 2, overflow: TextOverflow.ellipsis, style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w900)),
-              if ((project['description']?.toString() ?? '').isNotEmpty) ...[
-                const SizedBox(height: 4),
-                Text(project['description'].toString(), maxLines: 2, overflow: TextOverflow.ellipsis, style: theme.textTheme.bodySmall?.copyWith(color: CodexColors.secondary, height: 1.45)),
-              ],
-            ])),
-            const SizedBox(width: 8),
-            Container(padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5), decoration: BoxDecoration(color: color.withOpacity(.09), borderRadius: BorderRadius.circular(20)), child: Text(codexText(context, statuses[status] ?? status), style: TextStyle(color: color, fontSize: 10, fontWeight: FontWeight.w900))),
-          ]),
-          const SizedBox(height: 13),
-          Wrap(spacing: 8, runSpacing: 8, children: [
-            _Tag(codexText(context, 'الأولوية: $priority')),
-            if (due != null) _Tag(codexText(context, 'التسليم: $due')),
-          ]),
-          const SizedBox(height: 12),
-          Divider(height: 1, color: CodexColors.border),
-          const SizedBox(height: 10),
-          Row(children: [
-            Expanded(child: Text(codexText(context, 'فتح مساحة المشروع'), style: theme.textTheme.labelMedium?.copyWith(color: CodexColors.primary, fontWeight: FontWeight.w900))),
-            const Icon(Icons.arrow_forward_rounded, size: 18, color: CodexColors.primary),
-          ]),
-        ]),
-      )),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(18),
+        side: BorderSide(color: scheme.outlineVariant.withOpacity(.72)),
+      ),
+      child: InkWell(
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.all(16),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Container(
+                    width: 46,
+                    height: 46,
+                    decoration: BoxDecoration(
+                      gradient: LinearGradient(
+                        begin: Alignment.topLeft,
+                        end: Alignment.bottomRight,
+                        colors: [color.withOpacity(.17), color.withOpacity(.07)],
+                      ),
+                      borderRadius: BorderRadius.circular(14),
+                      border: Border.all(color: color.withOpacity(.16)),
+                    ),
+                    child: Icon(Icons.folder_copy_rounded, color: color, size: 23),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          project['name']?.toString() ?? codexText(context, 'مشروع بدون اسم'),
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w900),
+                        ),
+                        if ((project['description']?.toString() ?? '').isNotEmpty) ...[
+                          const SizedBox(height: 5),
+                          Text(
+                            project['description'].toString(),
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                            style: theme.textTheme.bodySmall?.copyWith(
+                              color: scheme.onSurfaceVariant,
+                              height: 1.45,
+                            ),
+                          ),
+                        ],
+                      ],
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
+                    decoration: BoxDecoration(
+                      color: color.withOpacity(.10),
+                      borderRadius: BorderRadius.circular(30),
+                      border: Border.all(color: color.withOpacity(.16)),
+                    ),
+                    child: Text(
+                      codexText(context, statuses[status] ?? status),
+                      style: TextStyle(color: color, fontSize: 10, fontWeight: FontWeight.w900),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 15),
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  _ProjectInfoTag(
+                    icon: Icons.flag_outlined,
+                    label: codexText(context, 'الأولوية: $priority'),
+                    color: priorityColor,
+                  ),
+                  if (due != null && due.isNotEmpty)
+                    _ProjectInfoTag(
+                      icon: Icons.event_outlined,
+                      label: codexText(context, 'التسليم: $due'),
+                      color: scheme.onSurfaceVariant,
+                    ),
+                ],
+              ),
+              const SizedBox(height: 14),
+              Divider(height: 1, color: scheme.outlineVariant.withOpacity(.7)),
+              const SizedBox(height: 11),
+              Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      codexText(context, 'فتح مساحة المشروع'),
+                      style: theme.textTheme.labelMedium?.copyWith(
+                        color: scheme.primary,
+                        fontWeight: FontWeight.w900,
+                      ),
+                    ),
+                  ),
+                  Icon(
+                    Directionality.of(context) == TextDirection.rtl
+                        ? Icons.arrow_back_rounded
+                        : Icons.arrow_forward_rounded,
+                    size: 18,
+                    color: scheme.primary,
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _ProjectInfoTag extends StatelessWidget {
+  const _ProjectInfoTag({
+    required this.icon,
+    required this.label,
+    required this.color,
+  });
+
+  final IconData icon;
+  final String label;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return Container(
+      padding: const EdgeInsetsDirectional.fromSTEB(10, 7, 11, 7),
+      decoration: BoxDecoration(
+        color: scheme.surfaceContainerHighest.withOpacity(.48),
+        borderRadius: BorderRadius.circular(10),
+        border: Border.all(color: scheme.outlineVariant.withOpacity(.65)),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(icon, size: 14, color: color),
+          const SizedBox(width: 6),
+          Text(
+            label,
+            style: Theme.of(context).textTheme.labelSmall?.copyWith(
+              color: scheme.onSurfaceVariant,
+              fontWeight: FontWeight.w800,
+            ),
+          ),
+        ],
+      ),
     );
   }
 }
