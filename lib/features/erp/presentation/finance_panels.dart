@@ -606,7 +606,7 @@ class _FinanceOperationsPanelState extends ConsumerState<FinanceOperationsPanel>
                           IconButton(
                             tooltip: codexText(context, 'طلب عكس الدفعة'),
                             onPressed: () => _requestProjectPaymentReversal(payment, data.reversals),
-                            icon: const Icon(Icons.undo_rounded, size: 19),
+                            icon: const Icon(Icons.undo_rounded),
                           ),
                         if (canRequestReversal && payment['status'] == 'paid' &&
                             payment['invoice_id'] == null && payment['project_id'] != null)
