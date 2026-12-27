@@ -115,8 +115,7 @@ class UserManagementRepository {
     }
     if (users.isEmpty) return users;
 
-    try {
-      const batchSize = 200;
+    const batchSize = 200;
       final assignments = <Map<String, dynamic>>[];
       final userIds = users.map((user) => user.uid).toList();
       for (var offset = 0; offset < userIds.length; offset += batchSize) {
@@ -151,7 +150,6 @@ class UserManagementRepository {
               byId[assignment['template_id'] as String],
       };
       return users.map((user) => user.withTemplate(byUser[user.uid])).toList();
-    }
   }
 
   Future<Map<String, bool>> getOverrides(String uid) async {
