@@ -913,8 +913,13 @@ class _AiAgentConsoleDialogState extends ConsumerState<AiAgentConsoleDialog> {
                       if ((run['error_message'] as String?)?.isNotEmpty == true)
                         Padding(
                           padding: const EdgeInsets.only(top: 6),
-                          child: Text(run['error_message'] as String,
-                              style: TextStyle(color: Theme.of(context).colorScheme.error)),
+                          child: Text(
+                            _friendlyPlanningError(
+                              run['error_message'] as String,
+                              run['error_message'] as String,
+                            ),
+                            style: TextStyle(color: Theme.of(context).colorScheme.error),
+                          ),
                         ),
                       if ((data.toolCallsByRun[run['id'].toString()] ?? []).isNotEmpty)
                         Padding(
