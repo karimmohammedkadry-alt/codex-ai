@@ -141,12 +141,21 @@ class _FinanceOperationsPanelState extends ConsumerState<FinanceOperationsPanel>
   }
 
   Future<List<Map<String, dynamic>>> _loadPaymentReversals(dynamic client) async {
-    final rows = await client
-        .from('client_payment_reversals')
-        .select('id,payment_id,invoice_id,amount,currency,reason,reference,status,requested_by_uid,reviewed_by_uid,created_at')
-        .order('created_at', ascending: false)
-        .limit(100);
-    return rows.map((row) => Map<String, dynamic>.from(row)).toList();
+    const pageSize = 500;
+    final output = <Map<String, dynamic>>[];
+    var offset = 0;
+    while (true) {
+      final rows = await client
+          .from('client_payment_reversals')
+          .select('id,payment_id,invoice_id,amount,currency,reason,reference,status,requested_by_uid,reviewed_by_uid,created_at')
+          .order('created_at', ascending: false)
+          .order('id', ascending: true)
+          .range(offset, offset + pageSize - 1);
+      output.addAll(rows.map((row) => Map<String, dynamic>.from(row)));
+      if (rows.length < pageSize) break;
+      offset += rows.length as int;
+    }
+    return output;
   }
 
   void _refresh() {
@@ -646,9 +655,9 @@ class _FinanceOperationsPanelState extends ConsumerState<FinanceOperationsPanel>
                               ? Icons.cancel_outlined
                               : Icons.pending_actions_outlined,
                     ),
-                    title: Text('$label • \${_money((reversal['amount'] as num?)?.toDouble(), reversal['currency']?.toString())}'),
+                    title: Text('$label • ${_money((reversal['amount'] as num?)?.toDouble(), reversal['currency']?.toString())}'),
                     subtitle: Text(
-                      '\${reversal['reason'] ?? ''} • \${codexText(context, status == 'completed' ? 'معتمد' : status == 'rejected' ? 'مرفوض' : 'بانتظار المراجعة')}',
+                      '${reversal['reason'] ?? ''} • ${codexText(context, status == 'completed' ? 'معتمد' : status == 'rejected' ? 'مرفوض' : 'بانتظار المراجعة')}',
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
                     ),
@@ -1157,7 +1166,7 @@ class _PaymentReversalDialogState extends State<_PaymentReversalDialog> {
                 Align(
                   alignment: AlignmentDirectional.centerStart,
                   child: Text(
-                    '\${codexText(context, 'المتاح للعكس')}: \${widget.maximumAmount.toStringAsFixed(2)} \${widget.currency}',
+                    '${codexText(context, 'المتاح للعكس')}: ${widget.maximumAmount.toStringAsFixed(2)} ${widget.currency}',
                   ),
                 ),
                 const SizedBox(height: 10),
