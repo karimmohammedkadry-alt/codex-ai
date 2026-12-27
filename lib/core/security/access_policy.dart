@@ -243,6 +243,37 @@ class AccessPolicy {
 
   bool allowsLocation(String location) {
     if (location == '/' || location == '/home') return allows(CodexPermission.viewHome);
+    if (location == '/business-center') {
+      return allows(CodexPermission.viewClients) || allows(CodexPermission.viewCrm) ||
+          allows(CodexPermission.viewSales) || allows(CodexPermission.viewContracts) ||
+          allows(CodexPermission.viewFinance);
+    }
+    if (location == '/operations-center') {
+      return allows(CodexPermission.viewProjects) || allows(CodexPermission.manageProjects) ||
+          allows(CodexPermission.viewTasks) || allows(CodexPermission.manageTasks) ||
+          allows(CodexPermission.viewKnowledge) || allows(CodexPermission.viewAutomation);
+    }
+    if (location == '/people-center') {
+      return allows(CodexPermission.viewTeam) || allows(CodexPermission.manageUsers) ||
+          allows(CodexPermission.viewChat) || allows(CodexPermission.viewAttendance) ||
+          allows(CodexPermission.viewAllAttendance) || allows(CodexPermission.manageAttendance) ||
+          allows(CodexPermission.viewTargets);
+    }
+    if (location == '/finance-center') {
+      return allows(CodexPermission.viewErp) || allows(CodexPermission.viewFinance) ||
+          allows(CodexPermission.viewSubscriptions) || allows(CodexPermission.manageSubscriptions);
+    }
+    if (location == '/ai-center') {
+      return allows(CodexPermission.viewAi) || allows(CodexPermission.viewAutomation) ||
+          allows(CodexPermission.viewKnowledge) || allows(CodexPermission.viewIntegrations);
+    }
+    if (location == '/control-center') {
+      return allows(CodexPermission.viewInfrastructure) || allows(CodexPermission.viewReports) ||
+          allows(CodexPermission.viewAuditLogs) || allows(CodexPermission.viewSettings) ||
+          allows(CodexPermission.manageAttendance) || allows(CodexPermission.reviewAttendance) ||
+          allows(CodexPermission.manageTargets) || allows(CodexPermission.manageFinance) ||
+          allows(CodexPermission.manageAi) || allows(CodexPermission.manageKnowledge);
+    }
     final isClientEdit = location.startsWith('/clients/') &&
         location.endsWith('/edit') &&
         location.split('/').length == 4;
@@ -310,7 +341,7 @@ class AccessPolicy {
   /// on an inaccessible route after login or a deep link.
   String? firstAllowedLocation({String? excluding}) {
     const candidates = <String>[
-      '/home', '/clients', '/crm', '/tasks', '/projects', '/calendar',
+      '/home', '/business-center', '/operations-center', '/people-center', '/finance-center', '/ai-center', '/control-center', '/clients', '/crm', '/tasks', '/projects', '/calendar',
       '/reports', '/targets', '/notifications', '/chat', '/social', '/erp', '/approvals',
       '/invoices', '/attendance', '/contracts', '/knowledge', '/automation',
       '/ai', '/integrations', '/sales', '/infrastructure',
