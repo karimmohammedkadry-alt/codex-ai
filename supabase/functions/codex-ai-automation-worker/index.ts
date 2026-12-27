@@ -12,9 +12,14 @@ type Row = {
   preferred_provider: string | null;
 };
 
-type Candidate = { provider: "openrouter" | "groq" | "cloudflare" | "gemini"; model: string; key: string };
+type Candidate = {
+  provider: "openrouter" | "groq" | "cloudflare" | "gemini";
+  model: string;
+  key: string;
+};
 
 const MAX_BATCH = 10;
+const MAX_BODY_BYTES = 4096;
 const WORKER_ID = "codex-ai-automation-worker";
 const MODELS = {
   openrouter: "openrouter/free",
@@ -40,7 +45,7 @@ function safeEqual(a: string, b: string): boolean {
   return diff === 0;
 }
 
-function candidates(): Candidate[] {
+function candidates(preferredProvider: string | null): Candidate[] {
   const out: Candidate[] = [];
   const openrouter = Deno.env.get("OPENROUTER_API_KEY");
   const groq = Deno.env.get("GROQ_API_KEY");
@@ -48,7 +53,6 @@ function candidates(): Candidate[] {
   const cfAccount = Deno.env.get("CLOUDFLARE_ACCOUNT_ID");
   const gemini = Deno.env.get("GEMINI_API_KEY");
 
-  // OpenRouter's :free route is explicitly selected; no paid model fallback.
   if (openrouter) out.push({ provider: "openrouter", model: MODELS.openrouter, key: openrouter });
   if (groq && Deno.env.get("CODEX_GROQ_FREE_TIER_CONFIRMED") === "true") {
     out.push({ provider: "groq", model: MODELS.groq, key: groq });
@@ -59,7 +63,11 @@ function candidates(): Candidate[] {
   if (gemini && Deno.env.get("CODEX_GEMINI_FREE_TIER_CONFIRMED") === "true") {
     out.push({ provider: "gemini", model: MODELS.gemini, key: gemini });
   }
-  return out;
+
+  // Respect the Agent's preferred provider, but retain free-only fallback.
+  return out.sort((a, b) =>
+    Number(b.provider === preferredProvider) - Number(a.provider === preferredProvider)
+  );
 }
 
 async function requestProvider(candidate: Candidate, system: string, prompt: string): Promise<string> {
@@ -117,10 +125,15 @@ async function requestProvider(candidate: Candidate, system: string, prompt: str
   return text.slice(0, 4000);
 }
 
-async function analyze(row: Row): Promise<{ summary: string; provider: string }> {
-  const available = candidates();
+async function analyze(
+  row: Row,
+): Promise<{ summary: string; provider: Candidate["provider"]; model: string }> {
+  const available = candidates(row.preferred_provider);
   if (!available.length) throw new Error("No confirmed free AI provider is configured for the worker.");
+
+  // Keep immutable safety boundaries after configurable Agent instructions.
   const system = [
+    (row.instructions ?? "").slice(0, 2000),
     "You are the CODEX internal operations event analyst.",
     "Analyze events only. Never propose that you have executed an action.",
     "Do not create, update, delete, message, assign, or otherwise mutate business records.",
@@ -128,18 +141,20 @@ async function analyze(row: Row): Promise<{ summary: string; provider: string }>
     "Respect the requester's department scope; discuss only the supplied event, and do not infer access to other departments.",
     "Return a concise operational summary, risks, and suggested next steps. State uncertainty when context is insufficient.",
     "Never expose secrets or unnecessary personal data.",
-    (row.instructions ?? "").slice(0, 2000),
-  ].join("\n");
+  ].filter(Boolean).join("\n");
   const prompt = JSON.stringify({
     event: row.trigger_event,
     event_payload: row.event_payload,
-    requester_uid: row.requested_by_uid,
   }).slice(0, 8000);
 
   const errors: string[] = [];
   for (const candidate of available) {
     try {
-      return { summary: await requestProvider(candidate, system, prompt), provider: candidate.provider };
+      return {
+        summary: await requestProvider(candidate, system, prompt),
+        provider: candidate.provider,
+        model: candidate.model,
+      };
     } catch (error) {
       errors.push(String(error).slice(0, 180));
     }
@@ -164,8 +179,24 @@ Deno.serve(async (req: Request) => {
     auth: { persistSession: false, autoRefreshToken: false },
   });
 
-  const body = await req.json().catch(() => ({}));
-  const requestedBatch = Number(body?.batch_size ?? MAX_BATCH);
+  const rawBody = await req.text();
+  if (new TextEncoder().encode(rawBody).byteLength > MAX_BODY_BYTES) {
+    return json({ error: "Request body is too large." }, 413);
+  }
+  let body: Record<string, unknown> = {};
+  if (rawBody.trim()) {
+    try {
+      const parsed = JSON.parse(rawBody);
+      if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
+        return json({ error: "Invalid request body." }, 400);
+      }
+      body = parsed as Record<string, unknown>;
+    } catch {
+      return json({ error: "Invalid JSON body." }, 400);
+    }
+  }
+
+  const requestedBatch = Number(body.batch_size ?? MAX_BATCH);
   const batchSize = Number.isInteger(requestedBatch)
     ? Math.max(1, Math.min(MAX_BATCH, requestedBatch))
     : MAX_BATCH;
@@ -181,17 +212,60 @@ Deno.serve(async (req: Request) => {
 
   const results: Array<{ request_id: string; status: string }> = [];
   for (const row of (rows ?? []) as Row[]) {
+    let runId: string | null = null;
     try {
+      const { data: run, error: runError } = await admin
+        .from("codex_ai_agent_runs")
+        .insert({
+          agent_id: row.agent_id,
+          requested_by_uid: row.requested_by_uid,
+          status: "running",
+          input_summary: JSON.stringify({ event: row.trigger_event, payload: row.event_payload }).slice(0, 4000),
+          tool_trace: [],
+          approval_required: false,
+          execution_attempt: row.attempt_count,
+          started_at: new Date().toISOString(),
+        })
+        .select("id")
+        .single();
+      if (runError || !run) throw new Error("Unable to create the Agent audit run.");
+      runId = run.id;
+
+      const { error: linkError } = await admin
+        .from("codex_ai_automation_requests")
+        .update({ agent_run_id: runId, updated_at: new Date().toISOString() })
+        .eq("id", row.id)
+        .eq("status", "processing")
+        .eq("claimed_by_uid", WORKER_ID)
+        .eq("attempt_count", row.attempt_count);
+      if (linkError) throw new Error("Unable to link the Agent audit run to its request.");
+
       const result = await analyze(row);
+      const finishedAt = new Date().toISOString();
+      const { error: auditError } = await admin
+        .from("codex_ai_agent_runs")
+        .update({
+          status: "succeeded",
+          output_summary: result.summary,
+          model_provider: result.provider,
+          model_name: result.model,
+          finished_at: finishedAt,
+          heartbeat_at: finishedAt,
+          worker_lease_expires_at: null,
+        })
+        .eq("id", runId);
+      if (auditError) throw new Error("Unable to persist the Agent audit result.");
+
       const { data, error } = await admin
         .from("codex_ai_automation_requests")
         .update({
           status: "completed",
           result_summary: result.summary,
+          agent_run_id: runId,
           error_message: null,
-          completed_at: new Date().toISOString(),
+          completed_at: finishedAt,
           lease_expires_at: null,
-          updated_at: new Date().toISOString(),
+          updated_at: finishedAt,
         })
         .eq("id", row.id)
         .eq("status", "processing")
@@ -201,28 +275,62 @@ Deno.serve(async (req: Request) => {
         .maybeSingle();
       if (error || !data) throw new Error("Request lease was lost before completion could be saved.");
       results.push({ request_id: row.id, status: "completed" });
-      console.info(JSON.stringify({ worker: WORKER_ID, event: "request_completed", request_id: row.id, provider: result.provider }));
+      console.info(JSON.stringify({
+        worker: WORKER_ID,
+        event: "request_completed",
+        request_id: row.id,
+        agent_run_id: runId,
+        provider: result.provider,
+      }));
     } catch (error) {
       const message = String(error).slice(0, 900);
+      const finishedAt = new Date().toISOString();
+      if (runId) {
+        const { error: auditError } = await admin
+          .from("codex_ai_agent_runs")
+          .update({
+            status: "failed",
+            error_message: message,
+            finished_at: finishedAt,
+            worker_lease_expires_at: null,
+          })
+          .eq("id", runId);
+        if (auditError) {
+          console.error(JSON.stringify({
+            worker: WORKER_ID,
+            event: "audit_failure_persist_failed",
+            request_id: row.id,
+          }));
+        }
+      }
+
+      // Keep failed state so the SQL claim function applies exponential-ish cooldown.
       const terminal = row.attempt_count >= 3;
       const { error: updateError } = await admin
         .from("codex_ai_automation_requests")
         .update({
-          status: terminal ? "failed" : "pending",
+          status: "failed",
+          agent_run_id: runId,
           error_message: message,
-          completed_at: terminal ? new Date().toISOString() : null,
+          completed_at: terminal ? finishedAt : null,
           lease_expires_at: null,
-          updated_at: new Date().toISOString(),
+          updated_at: finishedAt,
         })
         .eq("id", row.id)
         .eq("status", "processing")
         .eq("claimed_by_uid", WORKER_ID)
         .eq("attempt_count", row.attempt_count);
-      if (updateError) {
-        console.error(JSON.stringify({ worker: WORKER_ID, event: "request_error_persist_failed", request_id: row.id }));
-      }
-      results.push({ request_id: row.id, status: terminal ? "failed" : "retry_queued" });
-      console.error(JSON.stringify({ worker: WORKER_ID, event: "request_failed", request_id: row.id, attempt: row.attempt_count, terminal }));
+
+      const status = updateError ? "persistence_failed" : terminal ? "failed" : "retry_scheduled";
+      results.push({ request_id: row.id, status });
+      console.error(JSON.stringify({
+        worker: WORKER_ID,
+        event: "request_failed",
+        request_id: row.id,
+        attempt: row.attempt_count,
+        terminal,
+        persistence_failed: Boolean(updateError),
+      }));
     }
   }
 
