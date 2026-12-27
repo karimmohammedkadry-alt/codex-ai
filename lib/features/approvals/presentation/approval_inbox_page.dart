@@ -588,7 +588,16 @@ class _ApprovalInboxPageState extends ConsumerState<ApprovalInboxPage> {
               final agentId = run?['agent_id']?.toString() ?? '';
               final agentName = data.agentNames[agentId] ?? 'AI Agent';
               final trace = run?['tool_trace'];
-              final calls = trace is Map && trace['calls'] is List ? (trace['calls'] as List).length : 0;
+              final traceCalls = trace is Map && trace['calls'] is List
+                  ? (trace['calls'] as List)
+                  : const <dynamic>[];
+              final calls = traceCalls.length;
+              final plannedTools = traceCalls
+                  .whereType<Map>()
+                  .map((call) => call['tool_key']?.toString() ?? '')
+                  .where((key) => key.isNotEmpty)
+                  .toSet()
+                  .toList();
               final planReady = run?['status'] == 'awaiting_approval' &&
                   trace is Map &&
                   trace['version'] == 1 &&
@@ -601,7 +610,12 @@ class _ApprovalInboxPageState extends ConsumerState<ApprovalInboxPage> {
                 item: item,
                 id: item['id'].toString(),
                 title: _approvalText(context, 'اعتماد تشغيل $agentName', 'Approve run — $agentName'),
-                subtitle: '${prompt.isEmpty ? item['run_id'] : prompt} • ${_approvalText(context, 'إجراءات مخططة', 'Planned actions')}: $calls',
+                subtitle: [
+                  prompt.isEmpty ? item['run_id']?.toString() ?? '' : prompt,
+                  '${_approvalText(context, 'إجراءات مخططة', 'Planned actions')}: $calls',
+                  if (plannedTools.isNotEmpty)
+                    '${_approvalText(context, 'الأدوات', 'Tools')}: ${plannedTools.join('، ')}',
+                ].where((part) => part.isNotEmpty).join(' • '),
                 actionsEnabled: planReady,
               );
             }).toList();
