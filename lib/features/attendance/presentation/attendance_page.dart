@@ -734,12 +734,17 @@ class AttendancePage extends ConsumerWidget {
     );
     if (values == null || !context.mounted) return;
     try {
-      await ref.read(supabaseClientProvider)!.from('employee_attendance')
+      final updated = await ref.read(supabaseClientProvider)!.from('employee_attendance')
           .update({
             ...values,
             'updated_at': DateTime.now().toUtc().toIso8601String(),
           })
-          .eq('id', row['id']);
+          .eq('id', row['id'])
+          .select('id')
+          .maybeSingle();
+      if (updated == null) {
+        throw StateError('Attendance correction was not saved.');
+      }
       ref.invalidate(attendanceRecordsProvider);
       if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text(codexText(context, 'تم تصحيح سجل الحضور.'))),
@@ -772,7 +777,15 @@ class AttendancePage extends ConsumerWidget {
   Future<void> _checkOut(BuildContext context, WidgetRef ref, String id) async {
     try {
       final client = ref.read(supabaseClientProvider)!;
-      await client.from('employee_attendance').update({'check_out_at': DateTime.now().toUtc().toIso8601String()}).eq('id', id);
+      final updated = await client.from('employee_attendance')
+          .update({'check_out_at': DateTime.now().toUtc().toIso8601String()})
+          .eq('id', id)
+          .isFilter('check_out_at', null)
+          .select('id')
+          .maybeSingle();
+      if (updated == null) {
+        throw StateError('Attendance check-out was not recorded or was already completed.');
+      }
       ref.invalidate(attendanceRecordsProvider);
       if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(codexText(context, 'تم تسجيل الانصراف بنجاح.'))));
     } catch (error) {
