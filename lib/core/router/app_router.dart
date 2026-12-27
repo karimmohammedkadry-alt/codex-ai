@@ -104,15 +104,19 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       ShellRoute(builder: (context, state, child) => AppShell(child: child), routes: [
         GoRoute(path: '/home', name: 'home', builder: (context, state) => const RoleBasedHomePage()),
         GoRoute(path: '/business-center', name: 'business-center', builder: (context, state) => const HubOverviewPage(hub: CodexHub.business), routes: [
-          GoRoute(path: 'clients', builder: (context, state) => const ClientsPage()),
+          GoRoute(path: 'clients', builder: (context, state) => const ClientsPage(), routes: [
+            GoRoute(path: 'new', builder: (context, state) => const ClientFormPage()),
+            GoRoute(path: ':clientId/edit', builder: (context, state) { final extra = state.extra; return extra is Client ? ClientFormPage(client: extra) : ClientEditLoader(clientId: state.pathParameters['clientId']!); }),
+            GoRoute(path: ':clientId', builder: (context, state) => ClientDetailsPage(clientId: state.pathParameters['clientId']!)),
+          ]),
           GoRoute(path: 'crm', builder: (context, state) => const CrmPage()),
           GoRoute(path: 'sales', builder: (context, state) => const SalesPipelinePage()),
           GoRoute(path: 'contracts', builder: (context, state) => const ClientContractsPage()),
           GoRoute(path: 'invoices', builder: (context, state) => const ClientInvoicesPage()),
         ]),
         GoRoute(path: '/operations-center', name: 'operations-center', builder: (context, state) => const HubOverviewPage(hub: CodexHub.operations), routes: [
-          GoRoute(path: 'projects', builder: (context, state) => const ProjectsPage()),
-          GoRoute(path: 'tasks', builder: (context, state) => const TasksPage()),
+          GoRoute(path: 'projects', builder: (context, state) => const ProjectsPage(), routes: [GoRoute(path: ':projectId/lifecycle', builder: (context, state) => ProjectLifecyclePage(projectId: state.pathParameters['projectId']!))]),
+          GoRoute(path: 'tasks', builder: (context, state) => TasksPage(initialTaskId: state.uri.queryParameters['taskId'])),
           GoRoute(path: 'calendar', builder: (context, state) => const CalendarPage()),
           GoRoute(path: 'knowledge', builder: (context, state) => const KnowledgeBasePage()),
           GoRoute(path: 'automation', builder: (context, state) => const AutomationPage()),
@@ -120,7 +124,7 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         GoRoute(path: '/people-center', name: 'people-center', builder: (context, state) => const HubOverviewPage(hub: CodexHub.people), routes: [
           GoRoute(path: 'users', builder: (context, state) => const UsersPage()),
           GoRoute(path: 'chat', builder: (context, state) => const ChatPage()),
-          GoRoute(path: 'attendance', builder: (context, state) => const AttendancePage()),
+          GoRoute(path: 'attendance', builder: (context, state) => const AttendancePage(), routes: [GoRoute(path: 'shifts', builder: (context, state) => const AttendanceShiftsPage())]),
           GoRoute(path: 'targets', builder: (context, state) => const EmployeeTargetsPage()),
         ]),
         GoRoute(path: '/finance-center', name: 'finance-center', builder: (context, state) => const HubOverviewPage(hub: CodexHub.finance), routes: [
