@@ -88,7 +88,7 @@ class _AutomationPageState extends ConsumerState<AutomationPage> with SingleTick
     ]);
     final aiRequests = policy.allows(CodexPermission.viewAi)
         ? await db.from('codex_ai_automation_requests')
-            .select('id,trigger_event,status,created_at,result_summary,error_message,agent_run_id,attempt_count,lease_expires_at')
+            .select('id,trigger_event,status,created_at,result_summary,error_message,agent_run_id,attempt_count,lease_expires_at,requested_by_uid')
             .order('created_at', ascending: false)
             .limit(200)
         : <dynamic>[];
@@ -110,6 +110,13 @@ class _AutomationPageState extends ConsumerState<AutomationPage> with SingleTick
     'expired'=>codexText(context, 'انتهت المهلة'),
     _=>codexText(context, 'حالة غير معروفة'),
   };
+  bool _canProcessAiRequest(Map<String, dynamic> request) {
+    final policy = ref.read(accessPolicyProvider).valueOrNull;
+    if (policy?.allows(CodexPermission.manageAi) == true) return true;
+    final userId = ref.read(supabaseClientProvider)?.auth.currentUser?.id;
+    return userId != null && request['requested_by_uid'] == userId;
+  }
+
   bool _canRetryAiRequest(Map<String, dynamic> request) {
     final attempts = request['attempt_count'] as int? ?? 0;
     if (attempts >= 3) return false;
@@ -360,7 +367,7 @@ class _AutomationPageState extends ConsumerState<AutomationPage> with SingleTick
                       '${request['error_message'] == null ? '' : '\n${_friendlyAiRequestError(request['error_message'].toString())}'}',
                     ),
                     isThreeLine: request['result_summary'] != null || request['error_message'] != null,
-                    trailing: _canRetryAiRequest(request)
+                    trailing: _canProcessAiRequest(request) && _canRetryAiRequest(request)
                         ? FilledButton.tonalIcon(
                             onPressed: _runningAiRequests.contains(request['id']?.toString())
                                 ? null
