@@ -229,7 +229,7 @@ class _AiOffice3dDialogState extends ConsumerState<AiOffice3dDialog> {
                     padding: const EdgeInsets.only(top: 8),
                     child: Text(
                       codexText(context, 'المشهد يعرض سجلات الموظفين والوكلاء والمهام وعمليات التشغيل المتاحة للمستخدم الحالي. الأعداد مقيدة بحدود القراءة المعروضة، وليست مؤشرات تاريخية شاملة.'),
-                      style: TextStyle(fontSize: 11, color: Colors.grey),
+                      style: TextStyle(fontSize: 11, color: Theme.of(context).colorScheme.onSurfaceVariant),
                     ),
                   ),
                 ],
