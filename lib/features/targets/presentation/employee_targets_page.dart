@@ -212,11 +212,14 @@ class _EmployeeTargetsPageState extends ConsumerState<EmployeeTargetsPage> {
     final uid = db?.auth.currentUser?.id;
     if (db == null || uid == null) return;
     try {
-      await db.from('employee_target_updates').update({
+      final reviewed = await db.from('employee_target_updates').update({
         'status': approve ? 'approved' : 'rejected',
         'reviewed_by_uid': uid,
         'reviewed_at': DateTime.now().toUtc().toIso8601String(),
-      }).eq('id', update['id']);
+      }).eq('id', update['id']).select('id').maybeSingle();
+      if (reviewed == null) {
+        throw StateError('Target progress review was not saved.');
+      }
       _message(codexText(context, approve ? 'تم اعتماد الإنجاز وتحديث النسبة.' : 'تم رفض الإدخال.'));
       await _load();
     } catch (e) {
