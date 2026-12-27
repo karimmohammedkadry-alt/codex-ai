@@ -183,19 +183,19 @@ class HomePage extends ConsumerWidget {
             ]),
             const SizedBox(height: 12),
             LayoutBuilder(builder: (context, c) {
-              final cols = c.maxWidth >= 900 ? 4 : c.maxWidth >= 560 ? 2 : 1;
+              final cols = c.maxWidth >= 900 ? 4 : c.maxWidth >= 340 ? 2 : 1;
               final width = (c.maxWidth - (cols - 1) * 12) / cols;
               return Wrap(spacing: 12, runSpacing: 12, children: [
                 if (clientCount != null)
                   SizedBox(width: width, child: _MetricCard(title: codexText(context, 'العملاء'), icon: Icons.people_alt_outlined, color: const Color(0xFF2563EB), value: clientCount.when(data: (v) => '$v', loading: () => '…', error: (_,__) => '—'), foot: codexText(context, 'إجمالي العملاء المسجلين'))),
                 if (taskDashboard != null) ...[
-                  SizedBox(width: width, child: _MetricCard(title: codexText(context, 'كل المهام'), icon: Icons.task_alt_outlined, color: const Color(0xFF0D9488), value: taskDashboard.when(data: (v) => '${v.total}', loading: () => '…', error: (_,__) => '—'), foot: codexText(context, 'كل المهام المسندة لفريقك'))),
-                  SizedBox(width: width, child: _MetricCard(title: codexText(context, 'مهام مفتوحة'), icon: Icons.pending_actions_outlined, color: const Color(0xFF7C3AED), value: taskDashboard.when(data: (v) => '${v.open}', loading: () => '…', error: (_,__) => '—'), foot: codexText(context, 'تحتاج متابعة'))),
+                  SizedBox(width: width, child: _MetricCard(title: codexText(context, 'كل المهام'), icon: Icons.task_alt_outlined, color: const Color(0xFF1D4ED8), value: taskDashboard.when(data: (v) => '${v.total}', loading: () => '…', error: (_,__) => '—'), foot: codexText(context, 'كل المهام المسندة لفريقك'))),
+                  SizedBox(width: width, child: _MetricCard(title: codexText(context, 'مهام مفتوحة'), icon: Icons.pending_actions_outlined, color: const Color(0xFF3B82F6), value: taskDashboard.when(data: (v) => '${v.open}', loading: () => '…', error: (_,__) => '—'), foot: codexText(context, 'تحتاج متابعة'))),
                   SizedBox(width: width, child: _MetricCard(title: codexText(context, 'مهام متأخرة'), icon: Icons.warning_amber_rounded, color: const Color(0xFFDC2626), value: taskDashboard.when(data: (v) => '${v.overdue}', loading: () => '…', error: (_,__) => '—'), foot: codexText(context, 'تحتاج تدخل'))),
                 ],
                 if (crmSummary != null) ...[
-                  SizedBox(width: width, child: _MetricCard(title: codexText(context, 'أنشطة CRM'), icon: Icons.hub_outlined, color: const Color(0xFFD97706), value: crmSummary.when(data: (v) => '${v['activities'] ?? 0}', loading: () => '…', error: (_,__) => '—'), foot: codexText(context, 'تفاعلات الفريق مع العملاء'))),
-                  SizedBox(width: width, child: _MetricCard(title: codexText(context, 'متابعات معلقة'), icon: Icons.event_repeat_outlined, color: const Color(0xFF0891B2), value: crmSummary.when(data: (v) => '${v['pendingFollowUps'] ?? 0}', loading: () => '…', error: (_,__) => '—'), foot: codexText(context, 'فرص لا تفقدها'))),
+                  SizedBox(width: width, child: _MetricCard(title: codexText(context, 'أنشطة CRM'), icon: Icons.hub_outlined, color: const Color(0xFF2563EB), value: crmSummary.when(data: (v) => '${v['activities'] ?? 0}', loading: () => '…', error: (_,__) => '—'), foot: codexText(context, 'تفاعلات الفريق مع العملاء'))),
+                  SizedBox(width: width, child: _MetricCard(title: codexText(context, 'متابعات معلقة'), icon: Icons.event_repeat_outlined, color: const Color(0xFF60A5FA), value: crmSummary.when(data: (v) => '${v['pendingFollowUps'] ?? 0}', loading: () => '…', error: (_,__) => '—'), foot: codexText(context, 'فرص لا تفقدها'))),
                 ],
               ]);
             }),
@@ -259,7 +259,7 @@ class HomePage extends ConsumerWidget {
             Text(codexText(context, 'الوصول السريع'), style: theme.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w900)),
             const SizedBox(height: 12),
             LayoutBuilder(builder: (context, c) {
-              final cols = c.maxWidth >= 900 ? 3 : c.maxWidth >= 560 ? 2 : 1;
+              final cols = c.maxWidth >= 900 ? 3 : c.maxWidth >= 340 ? 2 : 1;
               final width = (c.maxWidth - (cols - 1) * 12) / cols;
               final policy = access.valueOrNull;
               return Wrap(spacing: 12, runSpacing: 12, children: [
