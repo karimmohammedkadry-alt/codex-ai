@@ -772,7 +772,16 @@ class TasksPage extends ConsumerWidget {
                           onPressed: () async {
                             try {
                               final url = await client.storage.from('codex-task-files').createSignedUrl(file['storage_path'] as String, 300);
-                              await launchUrl(Uri.parse(url), mode: LaunchMode.externalApplication);
+                              if (!context.mounted) return;
+                              final opened = await launchUrl(
+                                Uri.parse(url),
+                                mode: LaunchMode.externalApplication,
+                              );
+                              if (!opened && context.mounted) {
+                                ScaffoldMessenger.of(context).showSnackBar(
+                                  SnackBar(content: Text(codexText(context, 'تعذر فتح الملف. حاول مرة أخرى أو تحقق من التطبيق الافتراضي.'))),
+                                );
+                              }
                             } catch (error) {
                               if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(codexText(context, 'تعذر فتح الملف. تحقق من صلاحية الوصول وحاول مرة أخرى.'))));
                             }
