@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'package:flutter/material.dart';
 import '../../../core/localization/codex_localization.dart';
 import '../../../core/widgets/codex_loading_skeleton.dart';
@@ -229,10 +230,15 @@ class _ClientInvoicesPageState extends ConsumerState<ClientInvoicesPage>{
   // Persist the idempotency key securely so an ambiguous network result
   // cannot become a duplicate payment after navigation or an app restart.
   final invoiceId = invoice['id'].toString();
-  final fingerprint = [
-   invoiceId, values['amount'], values['payment_method'],
-   values['reference'], values['notes'],
-  ].map((value) => value?.toString().trim() ?? '').join('|');
+  // Encode a fixed-order tuple instead of delimiter-joining values: notes or
+  // references may themselves contain separators, which could collide.
+  final fingerprint = jsonEncode([
+   invoiceId,
+   values['amount'],
+   values['payment_method']?.toString().trim() ?? '',
+   values['reference']?.toString().trim() ?? '',
+   values['notes']?.toString().trim() ?? '',
+  ]);
   late InvoicePaymentAttempt attempt;
   try {
    var existing = await _paymentAttempts.get(uid, invoiceId);
