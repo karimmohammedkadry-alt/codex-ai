@@ -192,7 +192,17 @@ class _AiAssistantPageState extends ConsumerState<AiAssistantPage>{
     _refresh();
    }
   }catch(e){
-   if(mounted)setState(()=>_lastAnswer=codexText(context, 'تعذر تشغيل المساعد. تحقق من الاتصال والإعدادات ثم حاول مرة أخرى.'));
+   if(mounted){
+    final raw=e.toString();
+    final message=raw.contains('No confirmed free AI provider is configured')
+      ?'مفيش مزود ذكاء اصطناعي مجاني متجهز. راجع مفاتيح Supabase Edge Function Secrets وإقرار المجانية للمزودين.'
+      :raw.contains('All configured free AI providers failed')
+       ?'كل مزودي الذكاء الاصطناعي المجانيين المتجهزين فشلوا في الاستجابة. راجع حالة المزود وحاول لاحقًا.'
+       :raw.contains('HTTP 429')
+        ?'وصلنا لحد الاستخدام المؤقت للمزود. استنى شوية وجرب تاني.'
+        :'تعذر تشغيل المساعد. تحقق من الاتصال والإعدادات ثم حاول مرة أخرى.';
+    setState(()=>_lastAnswer=codexText(context,message));
+   }
   }finally{
    if(mounted)setState(()=>_asking=false);
   }
