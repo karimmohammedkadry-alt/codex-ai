@@ -186,7 +186,7 @@ class _AiAgentConsoleDialogState extends ConsumerState<AiAgentConsoleDialog> {
   String _friendlyPlanningError(Object error, String fallback) {
     final raw = error.toString();
     if (raw.contains('No confirmed free AI provider is configured')) {
-      return 'مفيش مزود ذكاء اصطناعي مجاني متجهز حاليًا. أضف مفتاح مزود مجاني داخل Supabase Edge Function Secrets، من غير تفعيل Billing، وبعدها جرّب تاني.';
+      return 'مفيش مزود ذكاء اصطناعي مجاني متجهز حاليًا. أضف OPENROUTER_API_KEY داخل Supabase Edge Function Secrets، واستخدم openrouter/free فقط من غير تفعيل Billing، وبعدها جرّب تاني.';
     }
     if (raw.contains('Agent request limit reached')) {
       return 'وصلت للحد المؤقت لتشغيل الوكيل. استنى دقيقة وجرب تاني.';
