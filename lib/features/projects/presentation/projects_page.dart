@@ -896,6 +896,73 @@ class _ProjectWorkspaceState extends ConsumerState<_ProjectWorkspace> {
     }
   }
 
+  Future<void> _removeTaskDependency(
+    Map<String, dynamic> dependency,
+    _WorkspaceData data,
+  ) async {
+    final policy = ref.read(accessPolicyProvider).valueOrNull;
+    final uid = ref.read(supabaseClientProvider)?.auth.currentUser?.id;
+    final canManageTeamTasks =
+        policy?.allows(CodexPermission.manageTeamTasks) == true;
+    Map<String, dynamic>? task;
+    for (final item in data.tasks) {
+      if (item['id']?.toString() ==
+          dependency['task_id']?.toString()) {
+        task = item;
+        break;
+      }
+    }
+    final canManageThisTask = canManageTeamTasks ||
+        task?['assigned_to_uid']?.toString() == uid ||
+        task?['created_by_uid']?.toString() == uid;
+    if (policy?.allows(CodexPermission.manageTasks) != true ||
+        uid == null ||
+        task == null ||
+        !canManageThisTask) return;
+
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: Text(codexText(context, 'إزالة اعتماد المهمة؟')),
+        content: Text(codexText(context, 'سيتم إزالة رابط الاعتماد فقط، ولن يتم حذف أي مهمة أو بيانات مشروع.')),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, false),
+            child: Text(codexText(context, 'إلغاء')),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(dialogContext, true),
+            child: Text(codexText(context, 'إزالة الاعتماد')),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted) return;
+    try {
+      final removed = await ref.read(supabaseClientProvider)!
+          .from('task_dependencies')
+          .delete()
+          .eq('id', dependency['id'])
+          .select('id')
+          .maybeSingle();
+      if (removed == null) {
+        throw StateError('Task dependency was not removed.');
+      }
+      _refresh();
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(codexText(context, 'تمت إزالة رابط الاعتماد.'))),
+        );
+      }
+    } catch (_) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(codexText(context, 'تعذر إزالة الاعتماد. تحقق من الصلاحيات وحالة المهمة.'))),
+        );
+      }
+    }
+  }
+
   Future<void> _changeTaskStatus(Map<String, dynamic> task, String status) async {
     final policy = ref.read(accessPolicyProvider).valueOrNull;
     final uid = ref.read(supabaseClientProvider)?.auth.currentUser?.id;
@@ -1066,6 +1133,10 @@ class _ProjectWorkspaceState extends ConsumerState<_ProjectWorkspace> {
                       phases: data.phases,
                       tasks: items,
                       dependencies: data.dependencies,
+                      canManageDependencies:
+                          policy?.allows(CodexPermission.manageTasks) == true,
+                      onRemoveDependency: (dependency) =>
+                          _removeTaskDependency(dependency, data),
                     ),
                   ],
                   const SizedBox(height: 20),
@@ -1187,12 +1258,16 @@ class _ProjectTimeline extends StatelessWidget {
     required this.phases,
     required this.tasks,
     required this.dependencies,
+    required this.canManageDependencies,
+    required this.onRemoveDependency,
   });
 
   final Map<String, dynamic> project;
   final List<Map<String, dynamic>> phases;
   final List<Map<String, dynamic>> tasks;
   final List<Map<String, dynamic>> dependencies;
+  final bool canManageDependencies;
+  final ValueChanged<Map<String, dynamic>> onRemoveDependency;
 
   DateTime? _date(dynamic value) =>
       value == null ? null : DateTime.tryParse(value.toString());
@@ -1329,6 +1404,13 @@ class _ProjectTimeline extends StatelessWidget {
                       "${_taskTitle(context, dependency['task_id'], 'مهمة')} تعتمد على ${_taskTitle(context, dependency['depends_on_task_id'], 'مهمة أخرى')} • ${_dependencyTypeLabel(context, dependency['dependency_type'])} • ${(dependency['lag_minutes'] as num?)?.toInt() ?? 0} ${codexText(context, 'دقيقة')}",
                       style: const TextStyle(fontSize: 11),
                     )),
+                    if (canManageDependencies)
+                      IconButton(
+                        tooltip: codexText(context, 'إزالة الاعتماد'),
+                        visualDensity: VisualDensity.compact,
+                        icon: const Icon(Icons.link_off_rounded, size: 17),
+                        onPressed: () => onRemoveDependency(dependency),
+                      ),
                   ]),
                 ),
             ],
