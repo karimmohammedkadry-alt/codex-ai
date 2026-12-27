@@ -257,7 +257,7 @@ class _InvoiceOverviewPanelState extends ConsumerState<_InvoiceOverviewPanel> {
                 icon: const Icon(Icons.refresh),
               ),
               TextButton.icon(
-                onPressed: () => context.push('/invoices'),
+                onPressed: () => context.push('/finance-center/invoices'),
                 icon: const Icon(Icons.open_in_new, size: 17),
                 label: Text(codexText(context, 'فتح الفواتير')),
               ),
