@@ -60,7 +60,10 @@ class _SalesActivityPageState extends ConsumerState<SalesActivityPage> {
     );
   }
 
-  void _refresh() => setState(() => _future = _load());
+  void _refresh() {
+    if (!mounted) return;
+    setState(() => _future = _load());
+  }
 
   Future<void> _add(Map<String, dynamic> opportunity) async {
     final policy = ref.read(accessPolicyProvider).valueOrNull;
@@ -82,12 +85,15 @@ class _SalesActivityPageState extends ConsumerState<SalesActivityPage> {
     );
     if (values == null || !mounted) return;
     try {
-      await db.from('sales_activities').insert({
+      final inserted = await db.from('sales_activities').insert({
         ...values,
         'opportunity_id': opportunity['id'],
         'client_id': opportunity['client_id'],
         'performed_by_uid': uid,
-      });
+      }).select('id').maybeSingle();
+      if (inserted == null) {
+        throw StateError('لم يتم حفظ نشاط المبيعات؛ تحقق من الصلاحيات وحاول مرة أخرى.');
+      }
       _refresh();
       if (mounted) _message('تم تسجيل النشاط في سجل الفرصة.');
     } catch (e) {
@@ -277,7 +283,7 @@ class _SalesActivityHero extends StatelessWidget {
         gradient: const LinearGradient(
           begin: AlignmentDirectional.topStart,
           end: AlignmentDirectional.bottomEnd,
-          colors: [Color(0xFF2563EB), Color(0xFF172554), Color(0xFF1C2A3D],
+          colors: [Color(0xFF2563EB), Color(0xFF172554), Color(0xFF1C2A3D)],
         ),
         boxShadow: [
           BoxShadow(
