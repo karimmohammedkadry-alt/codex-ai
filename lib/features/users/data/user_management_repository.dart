@@ -151,9 +151,6 @@ class UserManagementRepository {
               byId[assignment['template_id'] as String],
       };
       return users.map((user) => user.withTemplate(byUser[user.uid])).toList();
-    } catch (_) {
-      // Keep the employee directory available if template metadata is not readable.
-      return users;
     }
   }
 
