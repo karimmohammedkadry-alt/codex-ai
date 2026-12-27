@@ -103,8 +103,8 @@ class _AiWorkspaceVisualState extends State<AiWorkspaceVisual>
             GestureDetector(
               onPanUpdate: (details) {
                 setState(() {
-                  _tiltY = (_tiltY + details.delta.dx * .0012).clamp(-.18, .18);
-                  _tiltX = (_tiltX - details.delta.dy * .0012).clamp(-.16, .16);
+                  _tiltY = (_tiltY + details.delta.dx * .0012).clamp(-.18, .18).toDouble();
+                  _tiltX = (_tiltX - details.delta.dy * .0012).clamp(-.16, .16).toDouble();
                 });
               },
               child: SizedBox(
@@ -167,7 +167,7 @@ class _AiWorkspaceVisualState extends State<AiWorkspaceVisual>
                         right: 24,
                         top: 48,
                         child: CustomPaint(
-                          size: const Size(double.infinity, 100),
+                          size: const Size(300, 100),
                           painter: _WorkspaceLinksPainter(
                             color: colors.primary.withOpacity(.55),
                           ),
