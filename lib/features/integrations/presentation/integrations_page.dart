@@ -46,6 +46,7 @@ class _IntegrationsPageState extends ConsumerState<IntegrationsPage> {
       final inserted = await db.from('api_integrations')
         .insert({...draft, 'created_by_uid': uid})
         .select('id').single();
+      if (!mounted) return;
       final integrationId = inserted['id'] as String;
       final authMode = (draft['public_config'] as Map)['auth_mode'] as String? ?? 'none';
       if (authMode != 'none' && (secret == null || secret.isEmpty)) {
@@ -86,6 +87,7 @@ class _IntegrationsPageState extends ConsumerState<IntegrationsPage> {
       final body = <String, dynamic>{'integration_id': integrationId};
       if (secret != null && secret.isNotEmpty) body['secret'] = secret;
       final response = await db.functions.invoke('test-api-integration', body: body);
+      if (!mounted) return;
       final data = response.data is Map ? Map<String, dynamic>.from(response.data as Map) : <String, dynamic>{};
       if (response.status < 200 || response.status >= 300) {
         throw StateError(data['message'] ?? data['error'] ?? 'HTTP ${response.status}');
@@ -132,6 +134,7 @@ class _IntegrationsPageState extends ConsumerState<IntegrationsPage> {
         ),
       );
     } catch (e) {
+      if (!mounted) return;
       _message(codexText(context, 'تعذر تحميل سجل الاختبارات. حاول مرة أخرى.'));
     }
   }
@@ -150,6 +153,7 @@ class _IntegrationsPageState extends ConsumerState<IntegrationsPage> {
       }
       _refresh();
     } catch (e) {
+      if (!mounted) return;
       _message(codexText(context, 'تعذر تحديث إعدادات التكامل. حاول مرة أخرى.'));
     }
   }
