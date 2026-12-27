@@ -74,7 +74,10 @@ class _ClientContractsPageState extends ConsumerState<ClientContractsPage> {
     return _ContractsData(contracts, clients);
   }
 
-  void _refresh() => setState(() => _future = _load());
+  void _refresh() {
+    if (!mounted) return;
+    setState(() => _future = _load());
+  }
 
   String _clientName(_ContractsData data, String? id) {
     for (final c in data.clients) {
