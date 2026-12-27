@@ -145,7 +145,10 @@ final appRouterProvider = Provider<GoRouter>((ref) {
           GoRoute(path: 'reports', builder: (context, state) => const ReportsPage()),
           GoRoute(path: 'approvals', builder: (context, state) => const ApprovalInboxPage()),
           GoRoute(path: 'audit', builder: (context, state) => const AuditLogsPage()),
-          GoRoute(path: 'settings', builder: (context, state) => const SettingsPage()),
+          GoRoute(path: 'settings', builder: (context, state) => const SettingsPage(), routes: [
+            GoRoute(path: 'system-logs', builder: (context, state) => const SystemLogsPage()),
+            GoRoute(path: 'excel-training', builder: (context, state) => const ExcelImportTrainingPage()),
+          ]),
         ]),
         GoRoute(path: '/clients', name: 'clients', builder: (context, state) => const ClientsPage()),
         GoRoute(path: '/clients/new', name: 'client-new', builder: (context, state) => const ClientFormPage()),
