@@ -75,13 +75,29 @@ class _SocialHubPageState extends ConsumerState<SocialHubPage> {
   Future<void> _showMetrics(Map<String, dynamic> account) async {
     final db = ref.read(supabaseClientProvider);
     if (db == null) return;
-    final rows = await db
-        .from('social_account_metrics')
-        .select()
-        .eq('social_account_id', account['id'])
-        .order('metric_date', ascending: false)
-        .limit(30);
-    if (!mounted) return;
+    try {
+      final rows = await db
+          .from('social_account_metrics')
+          .select()
+          .eq('social_account_id', account['id'])
+          .order('metric_date', ascending: false)
+          .limit(30);
+      if (!mounted) return;
+      await _showMetricsDialog(account, rows);
+    } catch (error, stackTrace) {
+      AppLogger.error('Social account metrics loading failed', error, stackTrace);
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(codexText(context, 'تعذر تحميل مؤشرات الحساب. تحقق من الاتصال والصلاحيات وحاول مرة أخرى.'))),
+        );
+      }
+    }
+  }
+
+  Future<void> _showMetricsDialog(
+    Map<String, dynamic> account,
+    List<dynamic> rows,
+  ) async {
     await showDialog<void>(
       context: context,
       builder: (dialogContext) => AlertDialog(
