@@ -93,11 +93,23 @@ class _CodexLoadingSkeletonState extends State<CodexLoadingSkeleton>
                             width: 42,
                             height: 42,
                             decoration: BoxDecoration(
-                              color: theme.colorScheme.primary.withOpacity(.14),
+                              color: theme.colorScheme.primary.withOpacity(.12),
                               borderRadius: BorderRadius.circular(13),
+                              border: Border.all(
+                                color: theme.colorScheme.primary.withOpacity(.18),
+                              ),
                             ),
-                            child: Icon(Icons.code_rounded,
-                                color: theme.colorScheme.primary, size: 25),
+                            alignment: Alignment.center,
+                            child: Text(
+                              'C',
+                              style: TextStyle(
+                                color: theme.colorScheme.primary,
+                                fontSize: 31,
+                                height: 1,
+                                fontWeight: FontWeight.w900,
+                                fontStyle: FontStyle.italic,
+                              ),
+                            ),
                           ),
                           const SizedBox(width: 12),
                           Expanded(child: Column(
