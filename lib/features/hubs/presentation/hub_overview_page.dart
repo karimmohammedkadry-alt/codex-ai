@@ -10,7 +10,7 @@ import '../../tasks/presentation/tasks_providers.dart';
 import '../../projects/presentation/projects_page.dart';
 import '../../ai/presentation/ai_operations_dashboard_panel.dart';
 
-enum CodexHub { business, operations, people, finance, ai, control }
+enum CodexHub { business, operations, people, ai, control }
 
 List<Widget> _liveSummary(BuildContext context, WidgetRef ref, AccessPolicy? policy, CodexHub hub) {
   final theme = Theme.of(context);
@@ -46,9 +46,6 @@ List<Widget> _liveSummary(BuildContext context, WidgetRef ref, AccessPolicy? pol
           icon: Icons.account_tree_outlined,
         ));
       }
-      break;
-    case CodexHub.finance:
-      // Finance opens the existing ERP/finance dashboard as its root page.
       break;
     case CodexHub.ai:
       // The AI overview owns the single live agent summary; child routes do
@@ -164,13 +161,6 @@ class HubOverviewPage extends ConsumerWidget {
           _HubEntry('الحضور', 'الحضور والانصراف والمراجعات', '/people-center/attendance', Icons.access_time_rounded, [CodexPermission.viewAttendance, CodexPermission.viewAllAttendance, CodexPermission.manageAttendance, CodexPermission.reviewAttendance]),
           _HubEntry('الأهداف والأداء', 'متابعة المستهدفات والإنجاز', '/people-center/targets', Icons.track_changes_outlined, [CodexPermission.viewTargets]),
         ];
-      case CodexHub.finance:
-        return const [
-          _HubEntry('المالية', 'المدفوعات والتكاليف والمصروفات', '/finance-center/erp', Icons.account_balance_wallet_outlined, [CodexPermission.viewErp, CodexPermission.viewFinance, CodexPermission.viewSubscriptions, CodexPermission.manageSubscriptions]),
-          _HubEntry('الفواتير', 'فواتير العملاء وحالات التحصيل', '/finance-center/invoices', Icons.receipt_long_outlined, [CodexPermission.viewFinance]),
-          _HubEntry('المبيعات', 'الفرص وعروض الأسعار المرتبطة بالإيراد', '/business-center/sales', Icons.point_of_sale_outlined, [CodexPermission.viewSales]),
-          _HubEntry('التقارير', 'تقارير الإيرادات والأداء', '/finance-center/reports', Icons.analytics_outlined, [CodexPermission.viewReports]),
-        ];
       case CodexHub.ai:
         return const [
           _HubEntry('المساعد الذكي', 'اسأل CODEX عن بيانات العمل', '/ai-center/assistant', Icons.auto_awesome_outlined, [CodexPermission.viewAi]),
@@ -194,7 +184,6 @@ class HubOverviewPage extends ConsumerWidget {
     CodexHub.business => 'مركز الأعمال',
     CodexHub.operations => 'مركز التشغيل',
     CodexHub.people => 'مركز الفريق',
-    CodexHub.finance => 'المركز المالي',
     CodexHub.ai => 'AI Center',
     CodexHub.control => 'مركز التحكم',
   };
@@ -203,7 +192,6 @@ class HubOverviewPage extends ConsumerWidget {
     CodexHub.business => 'كل دورة العميل والمبيعات في مساحة واحدة.',
     CodexHub.operations => 'إدارة التنفيذ والمهام والمواعيد من مكان واحد.',
     CodexHub.people => 'إدارة الأفراد والتواصل والأداء حسب صلاحياتك.',
-    CodexHub.finance => 'متابعة الفواتير والتحصيل والمصروفات.',
     CodexHub.ai => 'المساعد والوكلاء والأتمتة ومصادر المعرفة.',
     CodexHub.control => 'متابعة صحة النظام والتقارير والإعدادات.',
   };
@@ -212,7 +200,6 @@ class HubOverviewPage extends ConsumerWidget {
     CodexHub.business => Icons.handshake_outlined,
     CodexHub.operations => Icons.work_outline_rounded,
     CodexHub.people => Icons.groups_2_outlined,
-    CodexHub.finance => Icons.account_balance_wallet_outlined,
     CodexHub.ai => Icons.auto_awesome_outlined,
     CodexHub.control => Icons.admin_panel_settings_outlined,
   };
