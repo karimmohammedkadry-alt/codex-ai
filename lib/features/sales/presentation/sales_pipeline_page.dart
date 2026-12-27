@@ -166,7 +166,6 @@ class _SalesPipelinePageState extends ConsumerState<SalesPipelinePage> with Sing
       if (mounted) _message('لا تملك صلاحية إنشاء فرص البيع.');
       return;
     }
-    if (!mounted) return;
     final db = ref.read(supabaseClientProvider);
     final uid = db?.auth.currentUser?.id;
     if (db == null || uid == null || data.clients.isEmpty) return;
@@ -254,6 +253,7 @@ class _SalesPipelinePageState extends ConsumerState<SalesPipelinePage> with Sing
       if (mounted) _message('لا تملك صلاحية إنشاء عروض الأسعار.');
       return;
     }
+    if (!mounted) return;
     final db = ref.read(supabaseClientProvider);
     final uid = db?.auth.currentUser?.id;
     if (db == null || uid == null || data.clients.isEmpty) return;
