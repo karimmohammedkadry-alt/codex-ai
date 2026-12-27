@@ -2,6 +2,8 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
+import 'codex_brand_mark.dart';
+
 /// Lightweight, dependency-free skeleton shown while CODEX prepares page data.
 class CodexLoadingSkeleton extends StatefulWidget {
   const CodexLoadingSkeleton({
@@ -89,28 +91,7 @@ class _CodexLoadingSkeletonState extends State<CodexLoadingSkeleton>
                     children: [
                       if (widget.showBrand) ...[
                         Row(children: [
-                          Container(
-                            width: 42,
-                            height: 42,
-                            decoration: BoxDecoration(
-                              color: theme.colorScheme.primary.withOpacity(.12),
-                              borderRadius: BorderRadius.circular(13),
-                              border: Border.all(
-                                color: theme.colorScheme.primary.withOpacity(.18),
-                              ),
-                            ),
-                            alignment: Alignment.center,
-                            child: Text(
-                              'C',
-                              style: TextStyle(
-                                color: theme.colorScheme.primary,
-                                fontSize: 31,
-                                height: 1,
-                                fontWeight: FontWeight.w900,
-                                fontStyle: FontStyle.italic,
-                              ),
-                            ),
-                          ),
+                          const CodexBrandMark(size: 42),
                           const SizedBox(width: 12),
                           Expanded(child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
