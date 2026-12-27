@@ -93,7 +93,7 @@ A source change has now been committed to `lib/app/app_shell.dart` on the unifie
 - Social remains on its existing integrated tabbed workspace; it already has Accounts, Content, Campaigns and Analytics inside the Social Hub.
 - The primary destination paths were deliberately kept permission-compatible. A full Overview route for every center is still outstanding; the current strip is the first structural step, not a claim that all centers now have complete Overview dashboards.
 
-Source review after the change confirmed three insertion points (desktop, tablet, phone), the new navigation widget, and the existing route-permission checks. No Flutter analyzer/build/test was run. The latest commit has no new GitHub Actions push run because the existing workflows are scoped to other branches. The commit's visible Vercel status checks are inherited failure statuses pointing to the previously reached Vercel build-rate limit; no Vercel build/deploy was triggered by this branch.
+Source review after the change confirmed three insertion points (desktop, tablet, phone), the new navigation widget, the existing route-permission checks, and nested-detail selected-state handling. The follow-up fix avoids duplicate Overview tabs and preserves the existing permission-safe primary destinations. Relevant commits: `507c6bb2`, `48d6346b`, `09d0aa2a`, `3720d7b0`. No Flutter analyzer/build/test was run. The latest commit has no new GitHub Actions push run because the existing workflows are scoped to other branches. The commit's visible Vercel status checks are inherited failure statuses pointing to the previously reached Vercel build-rate limit; no Vercel build/deploy was triggered by this branch.
 
 ## 8. Verification status and exit gate
 
