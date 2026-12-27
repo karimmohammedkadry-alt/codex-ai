@@ -124,13 +124,14 @@ class _SocialContentPageState extends ConsumerState<SocialContentPage> {
     );
     if (values == null) return;
     try {
-      await db.from('social_posts').update({
+      final updated = await db.from('social_posts').update({
         'title': values['title'],
         'caption': values['caption'],
         'content_type': values['content_type'],
         'campaign_id': values['campaign_id'],
         'updated_at': DateTime.now().toUtc().toIso8601String(),
-      }).eq('id', row['id']);
+      }).eq('id', row['id']).select('id').maybeSingle();
+      if (updated == null) throw StateError('لم يتم تعديل المنشور؛ تحقق من الصلاحيات أو حالة السجل.');
       _refresh();
       _message('تم تحديث بيانات المحتوى.');
     } catch (e) {
@@ -250,7 +251,9 @@ class _SocialContentPageState extends ConsumerState<SocialContentPage> {
     final db = ref.read(supabaseClientProvider);
     if (db == null) return;
     try {
-      await db.from('social_posts').delete().eq('id', row['id']);
+      final deleted = await db.from('social_posts').delete()
+          .eq('id', row['id']).select('id').maybeSingle();
+      if (deleted == null) throw StateError('لم يتم حذف المنشور؛ ربما لم يعد موجودًا أو لا تملك الصلاحية.');
       _refresh();
       _message('تم حذف المحتوى.');
     } catch (e) {
