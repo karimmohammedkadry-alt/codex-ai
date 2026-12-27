@@ -243,6 +243,32 @@ class AccessPolicy {
 
   bool allowsLocation(String location) {
     if (location == '/' || location == '/home') return allows(CodexPermission.viewHome);
+    if (location.startsWith('/business-center/clients')) return allows(CodexPermission.viewClients);
+    if (location.startsWith('/business-center/crm')) return allows(CodexPermission.viewCrm);
+    if (location.startsWith('/business-center/sales')) return allows(CodexPermission.viewSales);
+    if (location.startsWith('/business-center/contracts')) return allows(CodexPermission.viewContracts) || allows(CodexPermission.manageContracts);
+    if (location.startsWith('/business-center/invoices')) return allows(CodexPermission.viewFinance);
+    if (location.startsWith('/operations-center/projects')) return allows(CodexPermission.viewProjects) || allows(CodexPermission.manageProjects);
+    if (location.startsWith('/operations-center/tasks')) return allows(CodexPermission.viewTasks) || allows(CodexPermission.manageTasks);
+    if (location.startsWith('/operations-center/calendar')) return allows(CodexPermission.viewTasks) || allows(CodexPermission.viewProjects) || allows(CodexPermission.viewSocial);
+    if (location.startsWith('/operations-center/knowledge')) return allows(CodexPermission.viewKnowledge) || allows(CodexPermission.manageKnowledge);
+    if (location.startsWith('/operations-center/automation')) return allows(CodexPermission.viewAutomation);
+    if (location.startsWith('/people-center/users')) return allows(CodexPermission.manageUsers);
+    if (location.startsWith('/people-center/chat')) return allows(CodexPermission.viewChat);
+    if (location.startsWith('/people-center/attendance')) return allows(CodexPermission.viewAttendance) || allows(CodexPermission.viewAllAttendance) || allows(CodexPermission.manageAttendance) || allows(CodexPermission.reviewAttendance);
+    if (location.startsWith('/people-center/targets')) return allows(CodexPermission.viewTargets);
+    if (location.startsWith('/finance-center/erp')) return allows(CodexPermission.viewErp) || allows(CodexPermission.viewFinance) || allows(CodexPermission.viewSubscriptions) || allows(CodexPermission.manageSubscriptions);
+    if (location.startsWith('/finance-center/invoices')) return allows(CodexPermission.viewFinance);
+    if (location.startsWith('/finance-center/reports')) return allows(CodexPermission.viewReports);
+    if (location.startsWith('/ai-center/assistant')) return allows(CodexPermission.viewAi);
+    if (location.startsWith('/ai-center/automation')) return allows(CodexPermission.viewAutomation);
+    if (location.startsWith('/ai-center/knowledge')) return allows(CodexPermission.viewKnowledge) || allows(CodexPermission.manageKnowledge);
+    if (location.startsWith('/ai-center/integrations')) return allows(CodexPermission.viewIntegrations);
+    if (location.startsWith('/control-center/infrastructure')) return allows(CodexPermission.viewInfrastructure);
+    if (location.startsWith('/control-center/reports')) return allows(CodexPermission.viewReports);
+    if (location.startsWith('/control-center/approvals')) return allows(CodexPermission.reviewAttendance) || allows(CodexPermission.manageAttendance) || allows(CodexPermission.manageTargets) || (allows(CodexPermission.manageFinance) && allows(CodexPermission.viewFinance)) || allows(CodexPermission.manageAi) || allows(CodexPermission.manageKnowledge);
+    if (location.startsWith('/control-center/audit')) return allows(CodexPermission.viewAuditLogs);
+    if (location.startsWith('/control-center/settings')) return allows(CodexPermission.viewSettings);
     if (location == '/business-center') {
       return allows(CodexPermission.viewClients) || allows(CodexPermission.viewCrm) ||
           allows(CodexPermission.viewSales) || allows(CodexPermission.viewContracts) ||
