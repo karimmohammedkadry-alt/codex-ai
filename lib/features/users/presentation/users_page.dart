@@ -1024,7 +1024,7 @@ class _UsersPageState extends ConsumerState<UsersPage> {
                           ),
                         if (_error != null) ...[
                           const SizedBox(height: 12),
-                          _ErrorPanel(message: _error!, onRetry: () => setState(() => _error = null)),
+                          _ErrorPanel(message: _error!, onRetry: _refresh),
                         ],
                       ],
                     ),
