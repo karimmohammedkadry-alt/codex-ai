@@ -156,6 +156,31 @@ class CrmPage extends ConsumerWidget {
                       padding: EdgeInsets.symmetric(vertical: 32),
                       child: Center(child: Text(codexText(context, 'لا توجد أنشطة تطابق البحث أو التصفية.'))),
                     )
+                  else if (MediaQuery.sizeOf(context).width >= 1000)
+                    _ActivityTable(
+                      items: visibleItems,
+                      canDelete: (item) => !item.isSalesActivity &&
+                          policy.valueOrNull?.allows(CodexPermission.deleteCrmActivities) == true,
+                      canComplete: (item) => !item.isSalesActivity && canManageCrm,
+                      onComplete: (item) async {
+                        try {
+                          await ref.read(crmActionsProvider).save(CrmActivity(
+                            id: item.id, clientId: item.clientId, clientName: item.clientName,
+                            title: item.title, description: item.description, type: item.type,
+                            createdAt: item.createdAt, followUpAt: item.followUpAt,
+                            priority: item.priority, status: CrmFollowUpStatus.completed,
+                            performedByUid: item.performedByUid, outcome: item.outcome,
+                          ));
+                        } catch (error) {
+                          if (context.mounted) {
+                            ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+                              content: Text(codexText(context, 'تعذر تحديث المتابعة. تحقق من الحالة الحالية والصلاحيات وحاول مرة أخرى.')),
+                            ));
+                          }
+                        }
+                      },
+                      onDelete: (item) => _confirmDelete(context, ref, item),
+                    )
                   else
                     ...visibleItems.map((item) => _ActivityCard(
                       item: item,
@@ -309,6 +334,105 @@ class _Metric extends StatelessWidget {
           Text(title, maxLines: 2, overflow: TextOverflow.ellipsis, style: Theme.of(context).textTheme.bodySmall),
         ])),
       ]),
+    );
+  }
+}
+
+class _ActivityTable extends StatelessWidget {
+  const _ActivityTable({
+    required this.items,
+    required this.canDelete,
+    required this.canComplete,
+    required this.onComplete,
+    required this.onDelete,
+  });
+
+  final List<CrmActivity> items;
+  final bool Function(CrmActivity item) canDelete;
+  final bool Function(CrmActivity item) canComplete;
+  final ValueChanged<CrmActivity> onComplete;
+  final ValueChanged<CrmActivity> onDelete;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Card(
+      margin: EdgeInsets.zero,
+      clipBehavior: Clip.antiAlias,
+      child: SingleChildScrollView(
+        scrollDirection: Axis.horizontal,
+        child: DataTable(
+          headingRowHeight: 50,
+          columnSpacing: 24,
+          horizontalMargin: 18,
+          columns: [
+            DataColumn(label: Text(codexText(context, 'النشاط'))),
+            DataColumn(label: Text(codexText(context, 'العميل'))),
+            DataColumn(label: Text(codexText(context, 'النوع'))),
+            DataColumn(label: Text(codexText(context, 'تاريخ الإضافة'))),
+            DataColumn(label: Text(codexText(context, 'المتابعة'))),
+            DataColumn(label: Text(codexText(context, 'الحالة'))),
+            DataColumn(label: Text(codexText(context, 'الإجراءات'))),
+          ],
+          rows: items.map((item) {
+            final overdue = item.isFollowUp &&
+                item.status == CrmFollowUpStatus.pending &&
+                item.followUpAt != null &&
+                item.followUpAt!.isBefore(DateTime.now());
+            final statusColor = overdue
+                ? theme.colorScheme.error
+                : item.status == CrmFollowUpStatus.completed
+                    ? theme.colorScheme.secondary
+                    : theme.colorScheme.primary;
+            return DataRow(cells: [
+              DataCell(SizedBox(
+                width: 220,
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(item.title, maxLines: 1, overflow: TextOverflow.ellipsis,
+                        style: theme.textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.w800)),
+                    if (item.description.trim().isNotEmpty)
+                      Text(item.description, maxLines: 1, overflow: TextOverflow.ellipsis,
+                          style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
+                  ],
+                ),
+              )),
+              DataCell(SizedBox(width: 145, child: Text(item.clientName,
+                  maxLines: 1, overflow: TextOverflow.ellipsis))),
+              DataCell(Text(codexText(context, item.typeLabel))),
+              DataCell(Text(CrmPage._date(item.createdAt))),
+              DataCell(Text(item.followUpAt == null ? '—' : CrmPage._date(item.followUpAt!))),
+              DataCell(item.isFollowUp
+                  ? Chip(
+                      visualDensity: VisualDensity.compact,
+                      label: Text(codexText(context, item.statusLabel)),
+                      backgroundColor: statusColor.withOpacity(.10),
+                      side: BorderSide(color: statusColor.withOpacity(.24)),
+                      labelStyle: TextStyle(color: statusColor, fontWeight: FontWeight.w700),
+                    )
+                  : const Text('—')),
+              DataCell(Row(mainAxisSize: MainAxisSize.min, children: [
+                if (canComplete(item) && item.isFollowUp && item.status == CrmFollowUpStatus.pending)
+                  IconButton(
+                    tooltip: codexText(context, 'تحديد كمكتملة'),
+                    onPressed: () => onComplete(item),
+                    icon: const Icon(Icons.check_circle_outline_rounded),
+                    color: theme.colorScheme.secondary,
+                  ),
+                if (canDelete(item))
+                  IconButton(
+                    tooltip: codexText(context, 'حذف النشاط'),
+                    onPressed: () => onDelete(item),
+                    icon: const Icon(Icons.delete_outline_rounded),
+                    color: theme.colorScheme.error,
+                  ),
+              ])),
+            ]);
+          }).toList(),
+        ),
+      ),
     );
   }
 }
