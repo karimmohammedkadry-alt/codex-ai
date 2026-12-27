@@ -181,7 +181,10 @@ class _SalesPipelinePageState extends ConsumerState<SalesPipelinePage> with Sing
       values['probability'] = 10;
     }
     try {
-      await db.from('sales_opportunities').insert({...values, 'created_by_uid': uid});
+      final inserted = await db.from('sales_opportunities').insert({...values, 'created_by_uid': uid}).select('id').maybeSingle();
+      if (inserted == null) {
+        throw StateError('لم يتم إنشاء فرصة البيع؛ تحقق من الصلاحيات وحاول مرة أخرى.');
+      }
       _refresh();
       if (mounted) _message('تمت إضافة الفرصة البيعية');
     } catch (e) {
