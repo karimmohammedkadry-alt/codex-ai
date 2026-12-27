@@ -207,7 +207,7 @@ class _TaskInsightsChart extends StatelessWidget {
               Expanded(child: Padding(padding: const EdgeInsets.symmetric(horizontal: 8), child: Column(mainAxisAlignment: MainAxisAlignment.end, children: [
                 Text('${item.value}', style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w900, fontFeatures: const [FontFeature.tabularFigures()])),
                 const SizedBox(height: 7),
-                AnimatedContainer(duration: const Duration(milliseconds: 420), curve: Curves.easeOutCubic, height: 76 * item.value / maximum + 4, decoration: BoxDecoration(color: item.color.withOpacity(.88), borderRadius: const BorderRadius.vertical(top: Radius.circular(9)))),
+                AnimatedContainer(duration: MediaQuery.of(context).disableAnimations ? Duration.zero : const Duration(milliseconds: 420), curve: Curves.easeOutCubic, height: 76 * item.value / maximum + 4, decoration: BoxDecoration(color: item.color.withOpacity(.88), borderRadius: const BorderRadius.vertical(top: Radius.circular(9)))),
                 const SizedBox(height: 8),
                 Icon(item.icon, size: 15, color: item.color),
                 const SizedBox(height: 3),
