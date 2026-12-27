@@ -265,6 +265,7 @@ class AccessPolicy {
     if (location.startsWith('/finance-center/invoices')) return allows(CodexPermission.viewFinance);
     if (location.startsWith('/finance-center/reports')) return allows(CodexPermission.viewReports);
     if (location.startsWith('/ai-center/assistant')) return allows(CodexPermission.viewAi);
+    if (location.startsWith('/ai-center/agents')) return allows(CodexPermission.viewAi) || allows(CodexPermission.manageAi);
     if (location.startsWith('/ai-center/automation')) return allows(CodexPermission.viewAutomation);
     if (location.startsWith('/ai-center/knowledge')) return allows(CodexPermission.viewKnowledge) || allows(CodexPermission.manageKnowledge);
     if (location.startsWith('/ai-center/integrations')) return allows(CodexPermission.viewIntegrations);
