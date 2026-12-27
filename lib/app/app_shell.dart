@@ -1276,7 +1276,7 @@ class _DesktopSidebarState extends ConsumerState<_DesktopSidebar> {
                             if (canOpen('/operations-center/knowledge')) _SidebarUtility(icon: Icons.menu_book_outlined, label: 'قاعدة المعرفة', onTap: () => widget.onSelect('/operations-center/knowledge')),
                             if (canOpen('/operations-center/automation')) _SidebarUtility(icon: Icons.bolt_outlined, label: 'الأتمتة', onTap: () => widget.onSelect('/operations-center/automation')),
                           ]),
-                          if (['/chat','/targets','/attendance','/users'].any(canOpen)) _SidebarGroup(title: 'مركز الفريق', icon: Icons.groups_2_outlined, children: [
+                          if (['/people-center/chat','/people-center/targets','/people-center/attendance','/people-center/users'].any(canOpen)) _SidebarGroup(title: 'مركز الفريق', icon: Icons.groups_2_outlined, children: [
                             if (canOpen('/people-center/chat')) _SidebarUtility(icon: Icons.forum_outlined, label: 'مركز المحادثات', onTap: () => widget.onSelect('/people-center/chat')),
                             if (canOpen('/people-center/targets')) _SidebarUtility(icon: Icons.track_changes_outlined, label: 'الأهداف والأداء', onTap: () => widget.onSelect('/people-center/targets')),
                             if (canOpen('/people-center/attendance')) _SidebarUtility(icon: Icons.access_time_rounded, label: 'الحضور والانصراف', onTap: () => widget.onSelect('/people-center/attendance')),
@@ -1286,7 +1286,7 @@ class _DesktopSidebarState extends ConsumerState<_DesktopSidebar> {
                           if (canOpen('/social')) _SidebarGroup(title: 'مركز السوشيال', icon: Icons.campaign_outlined, children: [
                             _SidebarUtility(icon: Icons.campaign_outlined, label: 'مركز السوشيال', onTap: () => widget.onSelect('/social')),
                           ]),
-                          if (['/erp','/reports','/notifications','/ai','/integrations','/infrastructure','/audit','/approvals','/settings/excel-training','/profile','/settings'].any(canOpen)) _SidebarGroup(title: 'مركز التحكم', icon: Icons.admin_panel_settings_outlined, children: [
+                          if (['/finance-center','/control-center/reports','/notifications','/ai-center/assistant','/ai-center/integrations','/control-center/infrastructure','/control-center/audit','/control-center/approvals','/control-center/settings/excel-training','/profile','/control-center/settings'].any(canOpen)) _SidebarGroup(title: 'مركز التحكم', icon: Icons.admin_panel_settings_outlined, children: [
                             if (canOpen('/finance-center')) _SidebarUtility(icon: Icons.account_balance_wallet_outlined, label: 'المالية والتشغيل', onTap: () => widget.onSelect('/finance-center')),
                             if (canOpen('/control-center/approvals')) _SidebarUtility(icon: Icons.fact_check_outlined, label: 'مركز الموافقات', onTap: () => widget.onSelect('/control-center/approvals')),
                             if (canOpen('/control-center/reports')) _SidebarUtility(icon: Icons.assessment_outlined, label: 'التقارير والتحليلات', onTap: () => widget.onSelect('/control-center/reports')),
