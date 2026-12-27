@@ -161,10 +161,12 @@ class _SalesPipelinePageState extends ConsumerState<SalesPipelinePage> with Sing
   Future<void> _addOpportunity(_SalesSnapshot data) async {
     final canManage = await _allows(CodexPermission.manageSales);
     final canCreateOwn = await _allows(CodexPermission.createOwnSales);
+    if (!mounted) return;
     if (!canManage && !canCreateOwn) {
       if (mounted) _message('لا تملك صلاحية إنشاء فرص البيع.');
       return;
     }
+    if (!mounted) return;
     final db = ref.read(supabaseClientProvider);
     final uid = db?.auth.currentUser?.id;
     if (db == null || uid == null || data.clients.isEmpty) return;
@@ -196,7 +198,9 @@ class _SalesPipelinePageState extends ConsumerState<SalesPipelinePage> with Sing
   }
 
   Future<void> _changeOwner(Map<String,dynamic> opportunity, String ownerUid) async {
-    if (!await _allows(CodexPermission.manageSales)) {
+    final canManage = await _allows(CodexPermission.manageSales);
+    if (!mounted) return;
+    if (!canManage) {
       if (mounted) _message('لا تملك صلاحية تغيير مسؤول الفرصة.');
       return;
     }
@@ -222,6 +226,7 @@ class _SalesPipelinePageState extends ConsumerState<SalesPipelinePage> with Sing
       return;
     }
     final policy = await ref.read(accessPolicyProvider.future);
+    if (!mounted) return;
     final uid = ref.read(supabaseClientProvider)?.auth.currentUser?.id;
     final canManage = policy?.allows(CodexPermission.manageSales) == true;
     final canUpdateOwn = policy?.allows(CodexPermission.createOwnSales) == true &&
@@ -292,6 +297,7 @@ class _SalesPipelinePageState extends ConsumerState<SalesPipelinePage> with Sing
 
   Future<void> _createInvoiceFromQuote(Map<String,dynamic> quote) async {
     final policy = await ref.read(accessPolicyProvider.future);
+    if (!mounted) return;
     if (policy?.allows(CodexPermission.manageFinance) != true ||
         policy?.allows(CodexPermission.viewFinance) != true) {
       if (mounted) _message('تحتاج إلى صلاحية عرض وإدارة المالية لإنشاء الفاتورة.');
@@ -333,6 +339,7 @@ class _SalesPipelinePageState extends ConsumerState<SalesPipelinePage> with Sing
 
   Future<void> _changeQuoteStatus(Map<String,dynamic> quote, String status) async {
     final policy = await ref.read(accessPolicyProvider.future);
+    if (!mounted) return;
     final uid = ref.read(supabaseClientProvider)?.auth.currentUser?.id;
     final canManage = policy?.allows(CodexPermission.manageSales) == true;
     final canUpdateOwn = policy?.allows(CodexPermission.createOwnSales) == true &&
