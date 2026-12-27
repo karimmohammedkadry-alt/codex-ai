@@ -412,6 +412,7 @@ class _ClientInvoicesPageState extends ConsumerState<ClientInvoicesPage>{
    try{
     await _reversalAttempts.remove(uid,fingerprint);
    }catch(_){}
+   if(!mounted)return;
    _refresh();
    _message(codexText(context, 'تم تسجيل طلب عكس القيد الداخلي للمراجعة. لن يتغير رصيد الفاتورة قبل اعتماده، ولن يتم تنفيذ أي تحويل مالي خارجي.'));
   }catch(_){_message(codexText(context, 'تعذر تسجيل طلب عكس القيد. أعد المحاولة بنفس البيانات لتجنب تكرار الطلب.'));}
