@@ -829,6 +829,7 @@ class _HubNavigationBar extends StatelessWidget {
             final label = language == 'en' ? switch (item.label) {
               'نظرة عامة' => 'Overview',
               'العملاء' => 'Clients',
+              'CRM والمتابعات' => 'CRM & Follow-ups',
               'المبيعات' => 'Sales',
               'العقود' => 'Contracts',
               'الفواتير' => 'Invoices',
