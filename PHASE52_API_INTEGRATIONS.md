@@ -27,3 +27,8 @@ The `api_integrations` registry and its Owner/Admin permissions already existed.
 - The feature is a generic HTTPS health-check/webhook-test framework; provider-specific OAuth flows and business API actions are not yet implemented.
 - Webhook tests are manual. Automatic outbound webhook delivery from CODEX business events remains future work.
 - No provider credentials, demo integrations, or sample records were added.
+
+
+## Follow-up ACL hardening
+
+Authenticated users can create integration rows using only the non-secret setup fields. They cannot write `secret_reference` or update `public_config` after creation. The Vault reference and endpoint configuration are therefore server-managed; the UI's direct updates are limited to connection status and display-safe check metadata. See migration `20261228005000_lock_api_integration_secret_and_endpoint_writes.sql` and regression guard `supabase/tests/api_integration_secret_reference_privileges_regression.sql`.
