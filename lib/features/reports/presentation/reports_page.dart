@@ -89,11 +89,12 @@ class ReportsPage extends ConsumerWidget {
           ])),
           data: (data) {
             final now = DateTime.now();
-            final cairoBusinessDate = ref.watch(attendanceCairoBusinessDateProvider).valueOrNull ??
-                DateTime(now.year, now.month, now.day);
+            final cairoBusinessDate = ref.watch(attendanceCairoBusinessDateProvider).valueOrNull;
             final completed = data.tasks.where((t) => t.status == TaskStatus.done).length;
             final overdue = data.tasks.where((t) => t.status != TaskStatus.done && t.status != TaskStatus.cancelled && t.dueAt?.isBefore(now) == true).length;
-            final dueToday = data.tasks.where((t) => t.status != TaskStatus.done && t.status != TaskStatus.cancelled && t.dueAt != null && t.dueAt!.year == cairoBusinessDate.year && t.dueAt!.month == cairoBusinessDate.month && t.dueAt!.day == cairoBusinessDate.day).length;
+            final dueToday = cairoBusinessDate == null
+                ? null
+                : data.tasks.where((t) => t.status != TaskStatus.done && t.status != TaskStatus.cancelled && t.dueAt != null && t.dueAt!.year == cairoBusinessDate.year && t.dueAt!.month == cairoBusinessDate.month && t.dueAt!.day == cairoBusinessDate.day).length;
             final countableTasks = data.tasks.where((t) => t.status != TaskStatus.cancelled).length;
             final completion = countableTasks == 0 ? 0.0 : completed / countableTasks;
             return ListView(padding: const EdgeInsets.fromLTRB(16, 18, 16, 32), children: [
@@ -111,7 +112,7 @@ class ReportsPage extends ConsumerWidget {
                     _Metric(label: 'إجمالي المهام', value: '${data.tasks.length}', icon: Icons.task_alt),
                     _Metric(label: 'مهام مكتملة', value: '$completed', icon: Icons.check_circle_outline),
                     _Metric(label: 'مهام متأخرة', value: '$overdue', icon: Icons.warning_amber_outlined),
-                    _Metric(label: 'مهام مستحقة اليوم', value: '$dueToday', icon: Icons.today_outlined),
+                    _Metric(label: 'مهام مستحقة اليوم', value: dueToday?.toString() ?? '—', icon: Icons.today_outlined),
                   ],
                   if (data.canViewCrm)
                     _Metric(label: 'أنشطة CRM', value: '${data.activities}', icon: Icons.forum_outlined),
