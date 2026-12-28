@@ -433,6 +433,9 @@ class _ExcelImportTrainingPageState extends ConsumerState<ExcelImportTrainingPag
       }
 
       if (preparedRows.isEmpty) throw Exception('لا توجد صفوف قابلة للمعالجة.');
+      if (preparedRows.length > 2000) {
+        throw Exception('الملف يحتوي على أكثر من 2000 صف إجمالي. قسّمه إلى ملفات أصغر للحفاظ على سرعة وأمان المعالجة.');
+      }
       final validRows = preparedRows.where((row) => row['row_status'] == 'valid').length;
       if (validRows > 500) {
         throw Exception('الملف يحتوي على أكثر من 500 سجل صالح. قسّمه إلى ملفات أصغر.');
