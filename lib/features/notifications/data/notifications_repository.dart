@@ -154,6 +154,10 @@ String? notificationRouteFor(CodexNotification item) {
       return id == null ? '/clients' : '/clients/${Uri.encodeComponent(id)}';
     case 'project':
       return '/projects';
+    case 'client_activity':
+      return '/crm';
+    case 'sales_activity':
+      return '/sales';
     case 'task':
       return id == null
           ? '/tasks'
