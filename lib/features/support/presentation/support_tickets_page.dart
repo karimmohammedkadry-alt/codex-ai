@@ -48,6 +48,21 @@ class _SupportTicketsPageState extends ConsumerState<SupportTicketsPage> {
     } catch (_) { _toast('تعذر فتح التذكرة. راجع البيانات والصلاحيات.'); }
   }
 
+  List<MapEntry<String, String>> _statusOptions(
+    Map<String, dynamic> ticket,
+    bool canManage,
+  ) {
+    if (canManage) return statuses.entries.toList(growable: false);
+    final current = ticket['status']?.toString() ?? 'open';
+    final allowed = <String>{current};
+    if (current != 'resolved' && current != 'closed') {
+      allowed.addAll({'in_progress', 'waiting_client', 'resolved'});
+    }
+    return statuses.entries
+        .where((entry) => allowed.contains(entry.key))
+        .toList(growable: false);
+  }
+
   Future<void> _setStatus(Map<String,dynamic> ticket, String status) async {
     final policy = ref.read(accessPolicyProvider).valueOrNull;
     final uid = ref.read(supabaseClientProvider)?.auth.currentUser?.id;
@@ -145,7 +160,7 @@ class _SupportTicketsPageState extends ConsumerState<SupportTicketsPage> {
                   Chip(label:Text(codexText(context,categories[ticket['category']]??'عام'))),
                   if(ticket['assigned_to_uid']!=null) Chip(avatar:const Icon(Icons.person_outline,size:16),label:Text(codexText(context,'تم التعيين'))),
                 ]),
-                if(canManage||ticket['assigned_to_uid']?.toString()==uid) Align(alignment:AlignmentDirectional.centerEnd,child:DropdownButton<String>(value:ticket['status'] as String,items:statuses.entries.map((e)=>DropdownMenuItem(value:e.key,child:Text(codexText(context,e.value)))).toList(),onChanged:(v){if(v!=null&&v!=ticket['status'])_setStatus(ticket,v);})),
+                if(canManage||ticket['assigned_to_uid']?.toString()==uid) Align(alignment:AlignmentDirectional.centerEnd,child:DropdownButton<String>(value:ticket['status'] as String,items:_statusOptions(ticket,canManage).map((e)=>DropdownMenuItem(value:e.key,child:Text(codexText(context,e.value)))).toList(),onChanged:(v){if(v!=null&&v!=ticket['status'])_setStatus(ticket,v);})),
                 if((ticket['resolution_note'] as String? ?? '').trim().isNotEmpty) Text('${codexText(context,'ملاحظة الحل')}: ${ticket['resolution_note']}'),
               ]))),
             ]);
