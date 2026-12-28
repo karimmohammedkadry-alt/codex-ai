@@ -64,6 +64,7 @@ begin
    where n.is_active is true
      and n.category in (
        'task_due_soon', 'task_overdue',
+       'client_follow_up_due', 'client_follow_up_overdue',
        'sales_follow_up_due', 'sales_follow_up_overdue'
      )
      and not exists (
@@ -99,7 +100,7 @@ begin
     select
       a.performed_by_uid,
       case when a.follow_up_at < pg_catalog.now()
-        then 'sales_follow_up_overdue' else 'sales_follow_up_due' end,
+        then 'client_follow_up_overdue' else 'client_follow_up_due' end,
       case when a.follow_up_at < pg_catalog.now()
         then 'متابعة عميل متأخرة' else 'موعد متابعة عميل قريب' end,
       case when a.follow_up_at < pg_catalog.now()
