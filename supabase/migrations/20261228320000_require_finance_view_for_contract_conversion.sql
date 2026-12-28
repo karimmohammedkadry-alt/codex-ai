@@ -103,7 +103,8 @@ begin
        and (project_id is null or project_id = v_project_id);
   end if;
 
-  if private.has_codex_permission('finance.manage') then
+  if private.has_codex_permission('finance.manage')
+     and private.has_codex_permission('finance.view') then
     insert into public.project_financials (
       project_id, contract_amount, estimated_cost, actual_cost,
       currency, updated_by_uid
