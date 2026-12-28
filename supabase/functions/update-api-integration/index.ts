@@ -125,16 +125,22 @@ Deno.serve((req: Request) => withCodexCors(req, async () => {
     });
     const { data: existing, error: loadError } = await admin
       .from("api_integrations")
-      .select("id")
+      .select("id,secret_reference,public_config")
       .eq("id", integrationId)
       .maybeSingle();
     if (loadError) throw loadError;
     if (!existing) return json({ error: "Integration not found." }, 404);
 
+    const previousConfig = (existing.public_config ?? {}) as Record<string, unknown>;
+    const previousUrl = typeof previousConfig.health_url === "string"
+      ? new URL(previousConfig.health_url) : null;
+    const nextUrl = new URL(healthUrl);
+    const previousAuthMode = typeof previousConfig.auth_mode === "string"
+      ? previousConfig.auth_mode : "none";
+    const credentialsMustBeRotated =
+      previousAuthMode !== authMode || previousUrl?.origin !== nextUrl.origin;
     const checkedAt = new Date().toISOString();
-    const { data: updated, error: updateError } = await admin
-      .from("api_integrations")
-      .update({
+    const updatePayload: Record<string, unknown> = {
         display_name: displayName,
         public_config: {
           health_url: healthUrl,
@@ -150,13 +156,24 @@ Deno.serve((req: Request) => withCodexCors(req, async () => {
         last_status_code: null,
         last_result_details: {},
         updated_at: checkedAt,
-      })
+      };
+    if (credentialsMustBeRotated && existing.secret_reference) {
+      // Detach the old Vault reference so credentials are never reused against a new host or auth scheme.
+      updatePayload.secret_reference = null;
+    }
+    const { data: updated, error: updateError } = await admin
+      .from("api_integrations")
+      .update(updatePayload)
       .eq("id", integrationId)
       .select("id,display_name,connection_status,public_config,updated_at")
       .single();
     if (updateError) throw updateError;
 
-    return json({ success: true, integration: updated });
+    return json({
+      success: true,
+      credentials_must_be_rotated: credentialsMustBeRotated,
+      integration: updated,
+    });
   } catch (error) {
     const message = error instanceof Error ? error.message : "Integration update failed.";
     return json({ error: message.slice(0, 400) }, 400);
