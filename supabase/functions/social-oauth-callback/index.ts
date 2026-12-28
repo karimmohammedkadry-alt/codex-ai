@@ -147,6 +147,24 @@ Deno.serve(async (req: Request) => {
       const longToken = await readJson(await fetch(exchangeUrl, { signal: AbortSignal.timeout(12000) }));
       const userAccessToken = String(longToken.access_token ?? shortToken.access_token);
 
+      // Read the permissions actually granted by the account owner. A successful
+      // token exchange alone does not prove that the read scopes CODEX needs exist.
+      const permissionsUrl = new URL(`https://graph.facebook.com/${version}/me/permissions`);
+      permissionsUrl.searchParams.set("access_token", userAccessToken);
+      const permissionData = await readJson(await fetch(permissionsUrl, { signal: AbortSignal.timeout(12000) }));
+      const permissionRows = Array.isArray(permissionData.data) ? permissionData.data : [];
+      grantedScopes = permissionRows
+        .filter((item: Record<string, unknown>) => item.status === "granted")
+        .map((item: Record<string, unknown>) => String(item.permission ?? ""))
+        .filter((value: string) => value.length > 0);
+      const requiredScopes = provider === "facebook"
+        ? ["pages_show_list", "pages_read_engagement", "read_insights"]
+        : ["pages_show_list", "pages_read_engagement", "instagram_basic", "instagram_manage_insights"];
+      const missingScopes = requiredScopes.filter((scope) => !grantedScopes.includes(scope));
+      if (missingScopes.length) {
+        return await fail(`لم تمنح المنصة كل صلاحيات القراءة المطلوبة. الصلاحيات الناقصة: ${missingScopes.join(", ")}.`);
+      }
+
       const pagesUrl = new URL(`https://graph.facebook.com/${version}/me/accounts`);
       pagesUrl.searchParams.set("fields", "id,name,username,access_token,instagram_business_account{id,username}");
       pagesUrl.searchParams.set("access_token", userAccessToken);
@@ -196,10 +214,6 @@ Deno.serve(async (req: Request) => {
         return await fail("لم تُرجع Meta بيانات الحساب أو Page Access Token المطلوبة.");
       }
 
-      const permissions = Array.isArray(shortToken.granted_scopes)
-        ? shortToken.granted_scopes.map(String)
-        : (typeof shortToken.scope === "string" ? shortToken.scope.split(",") : []);
-      grantedScopes = permissions;
       expiresAt = typeof longToken.expires_in === "number"
         ? new Date(Date.now() + longToken.expires_in * 1000).toISOString()
         : null;
@@ -254,7 +268,14 @@ Deno.serve(async (req: Request) => {
       if (!providerAccountId || (expectedHandle && normalizedHandle(handle) !== expectedHandle)) {
         return await fail("حساب TikTok الذي تمت الموافقة عليه لا يطابق الرابط المضاف في CODEX.");
       }
-      grantedScopes = typeof token.scope === "string" ? token.scope.split(",").map((s: string) => s.trim()).filter(Boolean) : [];
+      grantedScopes = typeof token.scope === "string"
+        ? token.scope.split(/[,,\\s]+/).map((s: string) => s.trim()).filter(Boolean)
+        : [];
+      const requiredScopes = ["user.info.basic", "user.info.profile", "user.info.stats", "video.list"];
+      const missingScopes = requiredScopes.filter((scope) => !grantedScopes.includes(scope));
+      if (missingScopes.length) {
+        return await fail(`لم تمنح TikTok كل صلاحيات القراءة المطلوبة. الصلاحيات الناقصة: ${missingScopes.join(", ")}.`);
+      }
       expiresAt = typeof token.expires_in === "number"
         ? new Date(Date.now() + token.expires_in * 1000).toISOString()
         : null;
