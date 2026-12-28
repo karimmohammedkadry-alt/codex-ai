@@ -33,11 +33,25 @@ begin
         related_entity_type text,
         related_entity_id uuid
       )
-     where n.category not in ('task_due_soon', 'task_overdue')
+     where n.category is null
+        or n.category not in ('task_due_soon', 'task_overdue')
         or n.related_entity_type is distinct from 'task'
         or n.related_entity_id is null
   ) then
     raise exception 'Invalid task due notice payload'
+      using errcode = '22023';
+  end if;
+
+  if exists (
+    select 1
+      from jsonb_to_recordset(p_active_notices) as n(
+        category text,
+        related_entity_id uuid
+      )
+     group by n.category, n.related_entity_id
+    having count(*) > 1
+  ) then
+    raise exception 'Duplicate task due notice payload entries'
       using errcode = '22023';
   end if;
 
@@ -53,16 +67,13 @@ begin
        select 1
          from jsonb_to_recordset(p_active_notices) as active_notice(
            category text,
-           title text,
-           body text,
-           related_entity_type text,
            related_entity_id uuid
          )
         where active_notice.category = current_notice.category
           and active_notice.related_entity_id = current_notice.related_entity_id
      );
 
-  insert into public.notifications (
+  insert into public.notifications as existing_notice (
     recipient_uid,
     title,
     body,
@@ -92,12 +103,12 @@ begin
     body = excluded.body,
     related_entity_type = excluded.related_entity_type,
     read_at = case
-      when public.notifications.is_active is false then null
-      else public.notifications.read_at
+      when existing_notice.is_active is false then null
+      else existing_notice.read_at
     end,
     created_at = case
-      when public.notifications.is_active is false then now()
-      else public.notifications.created_at
+      when existing_notice.is_active is false then now()
+      else existing_notice.created_at
     end,
     is_active = true;
 end;
