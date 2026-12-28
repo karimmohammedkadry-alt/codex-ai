@@ -166,7 +166,7 @@ class _AiAssistantPageState extends ConsumerState<AiAssistantPage>{
    add(policy.allows(CodexPermission.viewSubscriptions)||policy.allows(CodexPermission.manageSubscriptions),'subscriptions','الاشتراكات');
    return services;
   }
-  void _refresh()=>setState(()=>_future=_load());
+  void _refresh(){if(!mounted)return;setState(()=>_future=_load());}
  Future<void> _ask() async{
   final prompt=_prompt.text.trim();
   if(prompt.length<3||_asking)return;
