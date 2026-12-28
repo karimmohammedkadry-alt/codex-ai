@@ -356,7 +356,6 @@ class _IntegrationDialogState extends State<_IntegrationDialog> {
             'provider_key': key,
             'display_name': _name.text.trim(),
             'connection_status': 'pending',
-            'secret_reference': null,
             'public_config': {
               'health_url': _url.text.trim(),
               'auth_mode': _authMode,
