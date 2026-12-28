@@ -14,13 +14,8 @@ begin
     select
       coalesce(t.assigned_to_uid, t.created_by_uid) as recipient_uid,
       case when t.due_at < pg_catalog.now() then 'task_overdue' else 'task_due_soon' end as category,
-      'مهمة متأخرة'::text as overdue_title,
-      'موعد التسليم فات بالفعل: ' || t.title as overdue_body,
-      'موعد تسليم قريب'::text as due_title,
-      'موعد المهمة خلال 24 ساعة: ' || t.title as due_body,
       'task'::text as related_entity_type,
-      t.id as related_entity_id,
-      t.due_at
+      t.id as related_entity_id
     from public.tasks t
     join public.app_users u
       on u.firebase_uid = coalesce(t.assigned_to_uid, t.created_by_uid)
@@ -35,14 +30,9 @@ begin
     select
       a.performed_by_uid,
       case when a.follow_up_at < pg_catalog.now()
-        then 'crm_follow_up_overdue' else 'crm_follow_up_due' end,
-      'متابعة عميل متأخرة',
-      'موعد المتابعة فات: ' || a.title,
-      'موعد متابعة عميل قريب',
-      'موعد المتابعة خلال 24 ساعة: ' || a.title,
+        then 'client_follow_up_overdue' else 'client_follow_up_due' end,
       'client_activity',
-      a.id,
-      a.follow_up_at
+      a.id
     from public.client_activities a
     join public.app_users u
       on u.firebase_uid = a.performed_by_uid
@@ -57,14 +47,9 @@ begin
     select
       a.performed_by_uid,
       case when a.follow_up_at < pg_catalog.now()
-        then 'crm_follow_up_overdue' else 'crm_follow_up_due' end,
-      'متابعة فرصة بيع متأخرة',
-      'موعد متابعة فرصة البيع فات: ' || a.title,
-      'موعد متابعة فرصة بيع قريب',
-      'موعد متابعة فرصة البيع خلال 24 ساعة: ' || a.title,
+        then 'sales_follow_up_overdue' else 'sales_follow_up_due' end,
       'sales_activity',
-      a.id,
-      a.follow_up_at
+      a.id
     from public.sales_activities a
     join public.app_users u
       on u.firebase_uid = a.performed_by_uid
@@ -79,13 +64,14 @@ begin
    where n.is_active is true
      and n.category in (
        'task_due_soon', 'task_overdue',
-       'crm_follow_up_due', 'crm_follow_up_overdue'
+       'sales_follow_up_due', 'sales_follow_up_overdue'
      )
      and not exists (
        select 1
          from desired d
         where d.recipient_uid = n.recipient_uid
           and d.category = n.category
+          and d.related_entity_type = n.related_entity_type
           and d.related_entity_id = n.related_entity_id
      );
 
@@ -113,7 +99,7 @@ begin
     select
       a.performed_by_uid,
       case when a.follow_up_at < pg_catalog.now()
-        then 'crm_follow_up_overdue' else 'crm_follow_up_due' end,
+        then 'sales_follow_up_overdue' else 'sales_follow_up_due' end,
       case when a.follow_up_at < pg_catalog.now()
         then 'متابعة عميل متأخرة' else 'موعد متابعة عميل قريب' end,
       case when a.follow_up_at < pg_catalog.now()
@@ -135,7 +121,7 @@ begin
     select
       a.performed_by_uid,
       case when a.follow_up_at < pg_catalog.now()
-        then 'crm_follow_up_overdue' else 'crm_follow_up_due' end,
+        then 'sales_follow_up_overdue' else 'sales_follow_up_due' end,
       case when a.follow_up_at < pg_catalog.now()
         then 'متابعة فرصة بيع متأخرة' else 'موعد متابعة فرصة بيع قريب' end,
       case when a.follow_up_at < pg_catalog.now()
