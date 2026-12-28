@@ -1,5 +1,6 @@
 import '../../../core/localization/codex_localization.dart';
 import 'package:flutter/material.dart';
+import 'package:printing/printing.dart';
 import '../../../core/theme/codex_theme.dart';
 import '../../../core/widgets/codex_loading_skeleton.dart';
 import '../../../core/widgets/codex_page_header.dart';
@@ -9,6 +10,7 @@ import '../../../core/security/access_policy.dart';
 import '../../../core/utils/uuid.dart';
 import '../../attendance/presentation/attendance_cairo_business_date_provider.dart';
 import 'sales_activity_page.dart';
+import 'quotation_pdf_builder.dart';
 
 class SalesPipelinePage extends ConsumerStatefulWidget {
   const SalesPipelinePage({super.key});
@@ -86,6 +88,19 @@ class _SalesPipelinePageState extends ConsumerState<SalesPipelinePage> with Sing
       orderBy: 'created_at',
       ascending: false,
     );
+    final quotationItems = <String, List<Map<String, dynamic>>>{};
+    if (quotations.isNotEmpty) {
+      final itemRows = await db
+          .from('sales_quotation_items')
+          .select('id,quotation_id,description,quantity,unit_price,line_total')
+          .inFilter('quotation_id', quotations.map((quote) => quote['id']).toList())
+          .order('created_at', ascending: true);
+      for (final raw in itemRows) {
+        final item = Map<String, dynamic>.from(raw);
+        final quoteId = item['quotation_id']?.toString();
+        if (quoteId != null) quotationItems.putIfAbsent(quoteId, () => []).add(item);
+      }
+    }
     // Client names and selectors enrich the pipeline but are not its core data.
     // A client-directory query failure must not hide opportunities or quotations.
     List<Map<String, dynamic>> clients = [];
@@ -125,7 +140,7 @@ class _SalesPipelinePageState extends ConsumerState<SalesPipelinePage> with Sing
       }
     }
 
-    return _SalesSnapshot(opportunities, quotations, clients, employees);
+    return _SalesSnapshot(opportunities, quotations, clients, employees, quotationItems);
   }
 
   Future<bool> _allows(CodexPermission permission) async {
@@ -332,6 +347,26 @@ class _SalesPipelinePageState extends ConsumerState<SalesPipelinePage> with Sing
       if(mounted)_message('تم إنشاء مسودة الفاتورة وبنودها داخل عملية حفظ واحدة.');
     }catch(e){
       if(mounted)_message('تعذر إنشاء الفاتورة. راجع البيانات والصلاحيات وحاول مرة أخرى.');
+    }
+  }
+
+  Future<void> _shareQuotationPdf(Map<String, dynamic> quote, _SalesSnapshot data) async {
+    Map<String, dynamic>? client;
+    for (final row in data.clients) {
+      if (row['id'] == quote['client_id']) { client = row; break; }
+    }
+    final items = data.quotationItems[quote['id']?.toString()] ?? const <Map<String, dynamic>>[];
+    try {
+      final bytes = await buildCodexQuotationPdf(
+        quote: quote,
+        clientName: client?['company_name']?.toString().trim().isNotEmpty == true
+            ? client!['company_name'].toString()
+            : client?['full_name']?.toString() ?? 'عميل غير معروف',
+        items: items,
+      );
+      await Printing.sharePdf(bytes: bytes, filename: 'CODEX-${quote['quote_number']}.pdf');
+    } catch (_) {
+      if (mounted) _message('تعذر إنشاء أو مشاركة ملف عرض السعر. تأكد من توفر بيانات البنود وحاول مرة أخرى.');
     }
   }
 
@@ -676,6 +711,11 @@ class _SalesPipelinePageState extends ConsumerState<SalesPipelinePage> with Sing
                     const SizedBox(height: 3),
                     Text(_clientName(data, row['client_id'] as String?), style: Theme.of(context).textTheme.bodySmall),
                   ])),
+                  IconButton(
+                    tooltip: codexText(context, 'مشاركة عرض السعر PDF'),
+                    onPressed: () => _shareQuotationPdf(row, data),
+                    icon: const Icon(Icons.picture_as_pdf_outlined),
+                  ),
                   if (((canManage || (canCreateOwnSales && row['created_by_uid'] == currentUid)) &&
                           _allowedQuoteStatusTransitions(row['status']?.toString()).isNotEmpty) ||
                       (row['status'] == 'accepted' && (canManageContracts || canCreateInvoice)))
@@ -722,11 +762,12 @@ class _SalesPipelinePageState extends ConsumerState<SalesPipelinePage> with Sing
 }
 
 class _SalesSnapshot {
-  const _SalesSnapshot(this.opportunities, this.quotations, this.clients, this.employees);
+  const _SalesSnapshot(this.opportunities, this.quotations, this.clients, this.employees, this.quotationItems);
   final List<Map<String,dynamic>> opportunities;
   final List<Map<String,dynamic>> quotations;
   final List<Map<String,dynamic>> clients;
   final List<Map<String,dynamic>> employees;
+  final Map<String, List<Map<String, dynamic>>> quotationItems;
 }
 
 class _OpportunityDialog extends StatefulWidget {
