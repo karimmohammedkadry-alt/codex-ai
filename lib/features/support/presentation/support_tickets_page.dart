@@ -377,17 +377,31 @@ class _TicketRelationsDialogState extends State<_TicketRelationsDialog> {
   }
 
   Future<_TicketRelationOptions> _loadOptions() async {
-    final results = await Future.wait<dynamic>([
-      widget.db.rpc('list_support_ticket_assignees'),
-      widget.db.from('clients').select('id,full_name,company_name').eq('is_archived', false).order('full_name').limit(300),
-      widget.db.from('projects').select('id,name').order('name').limit(300),
-    ]);
     List<Map<String,dynamic>> rows(dynamic value) =>
         (value as List).map((e) => Map<String,dynamic>.from(e as Map)).toList();
+
+    // Assignee lookup is permission-gated by the dedicated RPC.
+    final assignees = rows(await widget.db.rpc('list_support_ticket_assignees'));
+
+    // Client/project visibility is independently governed by their existing
+    // RLS policies. A missing permission must not block staff assignment.
+    Future<List<Map<String,dynamic>>> safeRows(Future<dynamic> request) async {
+      try {
+        return rows(await request);
+      } catch (_) {
+        return <Map<String,dynamic>>[];
+      }
+    }
+
+    final results = await Future.wait<List<Map<String,dynamic>>>([
+      safeRows(widget.db.from('clients').select('id,full_name,company_name')
+          .eq('is_archived', false).order('full_name').limit(300)),
+      safeRows(widget.db.from('projects').select('id,name').order('name').limit(300)),
+    ]);
     return _TicketRelationOptions(
-      assignees: rows(results[0]),
-      clients: rows(results[1]),
-      projects: rows(results[2]),
+      assignees: assignees,
+      clients: results[0],
+      projects: results[1],
     );
   }
 
