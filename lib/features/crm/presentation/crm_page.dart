@@ -237,8 +237,9 @@ class CrmPage extends ConsumerWidget {
     try {
       clients = await ref.read(clientsProvider.future);
     } catch (error) {
+      if (!context.mounted) return;
       ref.invalidate(clientsProvider);
-      if (context.mounted) {
+      {
         ScaffoldMessenger.of(context).showSnackBar(SnackBar(
           content: Text(codexText(context, 'تعذر تحميل قائمة العملاء. تحقق من الصلاحيات والاتصال ثم حاول مرة أخرى.')),
         ));
@@ -270,7 +271,7 @@ class CrmPage extends ConsumerWidget {
         ),
         if (type == CrmActivityType.followUp || scheduleFollowUp) ...[
           SizedBox(height: 10), DropdownButtonFormField<CrmPriority>(value: priority, decoration: InputDecoration(labelText: codexText(context, 'الأولوية')), items: CrmPriority.values.map((v) => DropdownMenuItem(value: v, child: Text(switch(v) { CrmPriority.low => codexText(context, 'منخفضة'), CrmPriority.medium => codexText(context, 'متوسطة'), CrmPriority.high => codexText(context, 'عالية') }))).toList(), onChanged: (v) { if(v != null) setState(() => priority = v); }),
-          const SizedBox(height: 8), ListTile(contentPadding: EdgeInsets.zero, leading: const Icon(Icons.event), title: Text(codexText(context, 'موعد المتابعة')), subtitle: Text(_date(due)), trailing: TextButton(onPressed: () async { final picked = await showDatePicker(context: context, initialDate: due, firstDate: DateTime.now().subtract(const Duration(days: 365)), lastDate: DateTime.now().add(const Duration(days: 3650))); if (picked != null) setState(() => due = picked); }, child: Text(codexText(context, 'تغيير')))),
+          const SizedBox(height: 8), ListTile(contentPadding: EdgeInsets.zero, leading: const Icon(Icons.event), title: Text(codexText(context, 'موعد المتابعة')), subtitle: Text(_date(due)), trailing: TextButton(onPressed: () async { final picked = await showDatePicker(context: context, initialDate: due, firstDate: DateTime.now().subtract(const Duration(days: 365)), lastDate: DateTime.now().add(const Duration(days: 3650))); if (picked != null && context.mounted) setState(() => due = picked); }, child: Text(codexText(context, 'تغيير')))),
         ],
       ])))),
       actions: [TextButton(onPressed: () => Navigator.pop(dialogContext), child: Text(codexText(context, 'إلغاء'))), FilledButton(onPressed: () async {
@@ -300,15 +301,14 @@ class CrmPage extends ConsumerWidget {
 
   Future<void> _confirmDelete(BuildContext context, WidgetRef ref, CrmActivity item) async {
     final ok = await showDialog<bool>(context: context, builder: (c) => AlertDialog(title: Text(codexText(context, 'حذف النشاط؟')), content: Text('${codexText(context, 'سيتم حذف')} «${item.title}» ${codexText(context, 'من سجل العميل')}.'), actions: [TextButton(onPressed: () => Navigator.pop(c, false), child: Text(codexText(context, 'إلغاء'))), FilledButton(onPressed: () => Navigator.pop(c, true), child: Text(codexText(context, 'حذف')))]));
-    if (ok == true) {
-      try {
-        await ref.read(crmActionsProvider).delete(item.id);
-      } catch (error) {
-        if (context.mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-            content: Text(codexText(context, 'تعذر حذف النشاط. تحقق من الصلاحيات وحاول مرة أخرى.')),
-          ));
-        }
+    if (ok != true || !context.mounted) return;
+    try {
+      await ref.read(crmActionsProvider).delete(item.id);
+    } catch (error) {
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+          content: Text(codexText(context, 'تعذر حذف النشاط. تحقق من الصلاحيات وحاول مرة أخرى.')),
+        ));
       }
     }
   }
