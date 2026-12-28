@@ -21,6 +21,7 @@ class _NotificationsPageState extends ConsumerState<NotificationsPage> {
   bool _hasMore = true;
 
   void _markOlderRead(String id) {
+    if (!mounted) return;
     final index = _olderNotifications.indexWhere((item) => item.id == id);
     if (index < 0) return;
     final item = _olderNotifications[index];
@@ -67,6 +68,7 @@ class _NotificationsPageState extends ConsumerState<NotificationsPage> {
               onPressed: !enabled ? null : () async {
                 try {
                   await ref.read(notificationsRepositoryProvider).markAllRead();
+                  if (!mounted) return;
                   _olderNotifications.clear();
                   _hasMore = true;
                   ref.invalidate(notificationsProvider);
@@ -198,7 +200,8 @@ class _NotificationTile extends StatelessWidget {
                   onPressed: () async {
                     try {
                       await ref.read(notificationsRepositoryProvider).markRead(item.id);
-                      if (context.mounted) onRead();
+                      if (!context.mounted) return;
+                      onRead();
                       ref.invalidate(notificationsProvider);
                     } catch (error, stackTrace) {
                       AppLogger.error('Mark notification as read failed', error, stackTrace);
