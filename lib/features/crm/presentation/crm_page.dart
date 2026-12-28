@@ -239,11 +239,9 @@ class CrmPage extends ConsumerWidget {
     } catch (error) {
       if (!context.mounted) return;
       ref.invalidate(clientsProvider);
-      {
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-          content: Text(codexText(context, 'تعذر تحميل قائمة العملاء. تحقق من الصلاحيات والاتصال ثم حاول مرة أخرى.')),
-        ));
-      }
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+        content: Text(codexText(context, 'تعذر تحميل قائمة العملاء. تحقق من الصلاحيات والاتصال ثم حاول مرة أخرى.')),
+      ));
       return;
     }
     if (!context.mounted) return;
