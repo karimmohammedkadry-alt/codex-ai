@@ -201,6 +201,18 @@ declare
   v_actor_uid text := private.current_firebase_uid();
 begin
   if private.has_codex_permission('tickets.manage'::text) then
+    -- Managers may change any ticket state, but resolution timestamps remain
+    -- database-owned and cannot be forged or omitted by a direct API update.
+    if old.status is distinct from new.status then
+      if new.status in ('resolved', 'closed') then
+        new.resolved_at := pg_catalog.clock_timestamp();
+      else
+        new.resolved_at := null;
+      end if;
+    elsif new.resolved_at is distinct from old.resolved_at then
+      raise exception 'Resolution timestamps are managed by the database'
+        using errcode = '42501';
+    end if;
     return new;
   end if;
 
