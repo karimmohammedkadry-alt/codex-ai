@@ -968,6 +968,7 @@ class TasksPage extends ConsumerWidget {
       final existing = await db.from('task_dependencies')
           .select('depends_on_task_id,dependency_type,lag_minutes')
           .eq('task_id', task.id);
+      if (!context.mounted) return;
       final result = await showDialog<List<Map<String, dynamic>>>(
         context: context,
         builder: (_) => _TaskDependenciesDialog(
