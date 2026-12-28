@@ -415,7 +415,7 @@ class _SalesActivityDialogState extends State<_SalesActivityDialog> {
   void initState() {
     super.initState();
     final date = widget.businessDate;
-    _followUp = DateTime(date.year, date.month, date.day).add(const Duration(days: 1));
+    _followUp = DateTime(date.year, date.month, date.day + 1, 10);
   }
 
   @override
