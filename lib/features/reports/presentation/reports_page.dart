@@ -290,7 +290,10 @@ class _OwnerWeeklyReportsPanelState extends ConsumerState<OwnerWeeklyReportsPane
     }).toList();
   }
 
-  void _refresh() => setState(() => _future = _load());
+  void _refresh() {
+    if (!mounted) return;
+    setState(() => _future = _load());
+  }
 
   Future<void> _downloadPath(String path) async {
     final client = ref.read(supabaseClientProvider);
