@@ -91,8 +91,9 @@ class NotificationsRepository {
     }
 
     var query = _client.from('notifications')
-        .select('id,title,body,category,related_entity_id,related_entity_type,read_at,created_at')
-        .eq('recipient_uid', uid);
+        .select('id,title,body,category,related_entity_id,related_entity_type,read_at,created_at,is_active')
+        .eq('recipient_uid', uid)
+        .eq('is_active', true);
     if (beforeCreatedAt != null && beforeId != null) {
       final timestamp = beforeCreatedAt.toUtc().toIso8601String();
       query = query.or(
