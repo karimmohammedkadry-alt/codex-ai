@@ -289,3 +289,10 @@ Production review confirms the codex-payment-receipts bucket is private, has a 1
 - Client assignment now stops after the assignment dialog if the clients page has been disposed, avoiding a database write from a closed workflow.
 - Client detail phone-verification refresh, WhatsApp template selection, and archive/restore continuations now verify that the originating context is still mounted before using Riverpod providers or continuing navigation. Both responsive archive/restore entry points are covered.
 - Changes are committed on the active branch only. These are source-level lifecycle safeguards; no client, notification, CRM, or other business records were changed. No tests, analyzer, builds, Production writes, Edge Function deployments, or Vercel actions were run.
+
+### Client contact and CRM follow-up lifecycle hardening — branch-only (2026-12-28)
+
+- Client detail phone verification now exits immediately when its context is disposed before attempting provider invalidation or constructing UI feedback.
+- Both responsive client-detail layouts now stop WhatsApp template selection and archive/restore continuations after disposal. Restore no longer reads the archived-list provider after its page has closed.
+- The clients-list assignment dialog now checks the owning page before starting the assignment RPC. This prevents a delayed dialog result from initiating a write after navigation away.
+- No CRM or client records were modified. The code changes are committed to the active branch only; no analyzer, tests, build, Production write, Edge Function deployment, or Vercel action was run.
