@@ -1604,24 +1604,39 @@ class _SubscriptionDialogState extends State<_SubscriptionDialog> {
   String? _clientId;
   String _interval = 'monthly';
   String _currency = 'EGP';
+  bool _nextDateEdited = false;
   late final TextEditingController _notes;
+
+  String _nextBillingDate(DateTime anchor, String interval) {
+    final months = switch (interval) {
+      'quarterly' => 3,
+      'yearly' => 12,
+      _ => 1,
+    };
+    final monthIndex = anchor.year * 12 + anchor.month - 1 + months;
+    final year = monthIndex ~/ 12;
+    final month = monthIndex % 12 + 1;
+    final lastDay = DateTime(year, month + 1, 0).day;
+    final day = anchor.day.clamp(1, lastDay).toInt();
+    return DateTime(year, month, day).toIso8601String().substring(0, 10);
+  }
 
   @override
   void initState() {
     super.initState();
     final initial = widget.initial;
+    _interval = initial?['billing_interval']?.toString() ?? 'monthly';
+    final startDate = DateTime.tryParse(initial?['start_date']?.toString() ?? '') ?? DateTime.now();
     _service = TextEditingController(text: initial?['service_name']?.toString() ?? '');
     _amount = TextEditingController(text: (initial?['amount'] ?? '').toString());
     _nextDate = TextEditingController(
-      text: initial?['next_billing_date']?.toString() ??
-          DateTime.now().add(const Duration(days: 30)).toIso8601String().substring(0, 10),
+      text: initial?['next_billing_date']?.toString() ?? _nextBillingDate(startDate, _interval),
     );
     _endDate = TextEditingController(text: initial?['end_date']?.toString() ?? '');
     _notes = TextEditingController(text: initial?['notes']?.toString() ?? '');
     final availableClientIds = widget.clients.map((client) => client['id']?.toString()).toSet();
     final initialClientId = initial?['client_id']?.toString();
     _clientId = availableClientIds.contains(initialClientId) ? initialClientId : null;
-    _interval = initial?['billing_interval']?.toString() ?? 'monthly';
     const supportedCurrencies = {'EGP', 'USD', 'SAR'};
     final initialCurrency = initial?['currency']?.toString() ?? 'EGP';
     _currency = supportedCurrencies.contains(initialCurrency) ? initialCurrency : 'EGP';
@@ -1651,9 +1666,19 @@ class _SubscriptionDialogState extends State<_SubscriptionDialog> {
         DropdownMenuItem(value: 'monthly', child: Text(codexText(context, 'شهري'))),
         DropdownMenuItem(value: 'quarterly', child: Text(codexText(context, 'ربع سنوي'))),
         DropdownMenuItem(value: 'yearly', child: Text(codexText(context, 'سنوي'))),
-      ], onChanged: (v) => setState(() => _interval = v ?? 'monthly')),
+      ], onChanged: (v) => setState(() {
+        _interval = v ?? 'monthly';
+        if (!_nextDateEdited) {
+          final anchor = DateTime.tryParse(widget.initial?['start_date']?.toString() ?? '') ?? DateTime.now();
+          _nextDate.text = _nextBillingDate(anchor, _interval);
+        }
+      })),
       const SizedBox(height: 10),
-      TextField(controller: _nextDate, decoration: InputDecoration(labelText: codexText(context, 'موعد المراجعة القادمة YYYY-MM-DD'))),
+      TextField(
+        controller: _nextDate,
+        onChanged: (_) => _nextDateEdited = true,
+        decoration: InputDecoration(labelText: codexText(context, 'موعد المراجعة القادمة YYYY-MM-DD')),
+      ),
       const SizedBox(height: 10),
       TextField(controller: _endDate, decoration: InputDecoration(labelText: codexText(context, 'تاريخ انتهاء الاشتراك (اختياري) YYYY-MM-DD'))),
       const SizedBox(height: 10),
