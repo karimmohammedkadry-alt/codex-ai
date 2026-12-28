@@ -71,6 +71,45 @@ class _IntegrationsPageState extends ConsumerState<IntegrationsPage> {
     }
   }
 
+  Future<void> _editIntegration(Map<String, dynamic> row) async {
+    final policy = ref.read(accessPolicyProvider).valueOrNull;
+    if (policy?.role != CodexRole.owner ||
+        policy?.allows(CodexPermission.manageIntegrations) != true) return;
+    final config = Map<String, dynamic>.from(row['public_config'] as Map? ?? {});
+    final values = await showDialog<Map<String, dynamic>>(
+      context: context,
+      builder: (_) => _EditIntegrationDialog(row: row, config: config),
+    );
+    if (values == null || !mounted) return;
+    final db = ref.read(supabaseClientProvider);
+    if (db == null) return;
+    try {
+      final response = await db.functions.invoke(
+        'update-api-integration',
+        body: {
+          'integration_id': row['id'],
+          'display_name': values['display_name'],
+          'health_url': values['health_url'],
+          'auth_mode': values['auth_mode'],
+          'check_mode': values['check_mode'],
+          'header_name': values['header_name'],
+          'expected_status': values['expected_status'],
+        },
+      );
+      final data = response.data is Map
+          ? Map<String, dynamic>.from(response.data as Map)
+          : <String, dynamic>{};
+      if (response.status < 200 || response.status >= 300 || data['success'] != true) {
+        throw StateError(data['error'] ?? 'HTTP ${response.status}');
+      }
+      _refresh();
+      _message(codexText(context, 'تم تحديث إعدادات التكامل. أعد اختبار الاتصال للتأكد من الإعدادات الجديدة.'));
+    } catch (e) {
+      if (!mounted) return;
+      _message(codexText(context, 'تعذر تحديث التكامل: ${e.toString().replaceFirst('Exception: ', '')}'));
+    }
+  }
+
   Future<void> _testIntegration(Map<String, dynamic> row, {bool rotateSecret = false}) async {
     final policy = ref.read(accessPolicyProvider).valueOrNull;
     if (policy?.allows(CodexPermission.testIntegrations) != true) return;
@@ -253,6 +292,11 @@ class _IntegrationsPageState extends ConsumerState<IntegrationsPage> {
                       alignment: WrapAlignment.end,
                       spacing: 0,
                       children: [
+                        if (canAdd) IconButton(
+                          tooltip: codexText(context, 'تعديل الإعدادات'),
+                          onPressed: () => _editIntegration(row),
+                          icon: const Icon(Icons.edit_outlined),
+                        ),
                         if (canTest) IconButton(
                           tooltip: codexText(context, 'اختبار الاتصال'),
                           onPressed: () => _testIntegration(row),
@@ -383,6 +427,131 @@ class _IntegrationDialogState extends State<_IntegrationDialog> {
             'secret_value': _secret.text,
           });
         }, child: Text(codexText(context, 'حفظ واختبار'))),
+      ],
+    ),
+  );
+}
+
+class _EditIntegrationDialog extends StatefulWidget {
+  const _EditIntegrationDialog({required this.row, required this.config});
+  final Map<String, dynamic> row;
+  final Map<String, dynamic> config;
+
+  @override
+  State<_EditIntegrationDialog> createState() => _EditIntegrationDialogState();
+}
+
+class _EditIntegrationDialogState extends State<_EditIntegrationDialog> {
+  late final TextEditingController _name;
+  late final TextEditingController _url;
+  late final TextEditingController _header;
+  late final TextEditingController _expected;
+  late String _authMode;
+  late String _checkMode;
+
+  @override
+  void initState() {
+    super.initState();
+    _name = TextEditingController(text: widget.row['display_name'] as String? ?? '');
+    _url = TextEditingController(text: widget.config['health_url'] as String? ?? '');
+    _header = TextEditingController(text: widget.config['header_name'] as String? ?? 'x-api-key');
+    _expected = TextEditingController(text: widget.config['expected_status']?.toString() ?? '');
+    _authMode = widget.config['auth_mode'] as String? ?? 'none';
+    _checkMode = widget.config['check_mode'] as String? ?? 'health';
+  }
+
+  @override
+  void dispose() {
+    _name.dispose();
+    _url.dispose();
+    _header.dispose();
+    _expected.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => Directionality(
+    textDirection: Directionality.of(context),
+    child: AlertDialog(
+      title: Text(codexText(context, 'تعديل إعدادات التكامل')),
+      content: SizedBox(
+        width: MediaQuery.sizeOf(context).width < 540
+            ? MediaQuery.sizeOf(context).width * .88 : 460,
+        child: SingleChildScrollView(
+          child: Column(mainAxisSize: MainAxisSize.min, children: [
+            TextField(
+              controller: _name,
+              maxLength: 100,
+              decoration: InputDecoration(labelText: codexText(context, 'اسم الخدمة')),
+            ),
+            const SizedBox(height: 8),
+            TextField(
+              controller: _url,
+              keyboardType: TextInputType.url,
+              decoration: InputDecoration(labelText: codexText(context, 'رابط Health Check (HTTPS)')),
+            ),
+            const SizedBox(height: 8),
+            DropdownButtonFormField<String>(
+              value: _checkMode,
+              decoration: InputDecoration(labelText: codexText(context, 'نوع الاختبار')),
+              items: const [
+                DropdownMenuItem(value: 'health', child: Text('Health Check (HEAD/GET)')),
+                DropdownMenuItem(value: 'webhook', child: Text('Webhook Test (POST)')),
+              ],
+              onChanged: (value) => setState(() => _checkMode = value ?? _checkMode),
+            ),
+            const SizedBox(height: 8),
+            DropdownButtonFormField<String>(
+              value: _authMode,
+              decoration: InputDecoration(labelText: codexText(context, 'طريقة المصادقة')),
+              items: [
+                DropdownMenuItem(value: 'none', child: Text(codexText(context, 'بدون مفتاح'))),
+                const DropdownMenuItem(value: 'bearer', child: Text('Bearer Token')),
+                const DropdownMenuItem(value: 'api_key_header', child: Text('API Key Header')),
+                const DropdownMenuItem(value: 'basic', child: Text('Basic Auth (username:password)')),
+              ],
+              onChanged: (value) => setState(() => _authMode = value ?? _authMode),
+            ),
+            if (_authMode == 'api_key_header') ...[
+              const SizedBox(height: 8),
+              TextField(controller: _header,
+                decoration: InputDecoration(labelText: codexText(context, 'اسم Header'))),
+            ],
+            const SizedBox(height: 8),
+            TextField(
+              controller: _expected,
+              keyboardType: TextInputType.number,
+              decoration: InputDecoration(labelText: codexText(context, 'HTTP Status المتوقع (اختياري)')),
+            ),
+            const SizedBox(height: 8),
+            Text(
+              codexText(context, 'المفتاح السري الحالي يظل محفوظًا في Vault ولا يظهر هنا. لتغييره استخدم زر تحديث المفتاح بعد حفظ الإعدادات.'),
+              style: Theme.of(context).textTheme.bodySmall,
+            ),
+          ]),
+        ),
+      ),
+      actions: [
+        TextButton(onPressed: () => Navigator.pop(context),
+          child: Text(codexText(context, 'إلغاء'))),
+        FilledButton(
+          onPressed: () {
+            final uri = Uri.tryParse(_url.text.trim());
+            final expected = int.tryParse(_expected.text.trim());
+            if (_name.text.trim().length < 2 || uri == null || uri.scheme != 'https') return;
+            if (_expected.text.trim().isNotEmpty &&
+                (expected == null || expected < 100 || expected > 599)) return;
+            Navigator.pop(context, {
+              'display_name': _name.text.trim(),
+              'health_url': _url.text.trim(),
+              'auth_mode': _authMode,
+              'check_mode': _checkMode,
+              'header_name': _header.text.trim().isEmpty ? 'x-api-key' : _header.text.trim(),
+              'expected_status': expected,
+            });
+          },
+          child: Text(codexText(context, 'حفظ التعديلات')),
+        ),
       ],
     ),
   );
