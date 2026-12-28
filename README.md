@@ -309,3 +309,11 @@ Production review confirms the codex-payment-receipts bucket is private, has a 1
 - Client export now stops before opening the system share sheet if the page is disposed while the required audit RPC is in flight. The audit remains fail-closed: no share occurs unless the audit RPC succeeds.
 - Client assignment now checks page mounting again after the assignment RPC returns and before invalidating page-owned Riverpod providers.
 - No client rows or export files were created or changed in this review. Active-branch source changes only; no tests, analyzer, builds, Production writes, Edge Function deployments, or Vercel actions were run.
+
+### Stage 3 — additional reporting, project and task lifecycle safeguards (2026-12-28)
+
+- Owner weekly-report refresh now checks that the panel remains mounted before replacing its Future.
+- Project workspace update and atomic project-task creation now stop their UI continuation after the awaited database operation if the workspace has been disposed.
+- Task deletion and attachment deletion now require the owning context to remain mounted after confirmation. Attachment upload stops after file selection/read if the task sheet has been dismissed.
+- Task edit/create flows now check context mounting before opening forms after asynchronous data loading and before saving dialog results. Task date pickers check mounting before applying selected dates.
+- These are branch-only UI lifecycle guards. They do not claim end-to-end report PDF, project, or task service verification. No tests, analyzer, builds, Production writes, Edge Function deployments, GitHub PR/merge/push, or Vercel actions were run.
