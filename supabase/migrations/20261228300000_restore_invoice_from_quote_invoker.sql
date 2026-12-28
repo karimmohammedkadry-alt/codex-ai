@@ -20,6 +20,7 @@ declare
   v_opportunity_definer boolean;
   v_definition text;
   v_quote_status_definition text;
+  v_opportunity_definition text;
 begin
   select p.prosecdef
     into v_is_definer
@@ -56,6 +57,10 @@ begin
     'public.update_codex_sales_quotation_status(uuid,text)'::regprocedure
   ) into v_quote_status_definition;
 
+  select pg_catalog.pg_get_functiondef(
+    'public.update_codex_sales_opportunity(uuid,text,text)'::regprocedure
+  ) into v_opportunity_definition;
+
   if position('private.is_active_codex_account()' in v_definition) = 0
      or position('finance.view' in v_definition) = 0
      or position('finance.manage' in v_definition) = 0
@@ -67,6 +72,12 @@ begin
      or position('sales.create_own' in v_quote_status_definition) = 0
      or position('Africa/Cairo' in v_quote_status_definition) = 0 then
     raise exception 'Quotation status RPC is missing its actor, own-sales, or Cairo-date safeguards';
+  end if;
+
+  if position('private.is_active_codex_account()' in v_opportunity_definition) = 0
+     or position('sales.create_own' in v_opportunity_definition) = 0
+     or position('Only sales managers may reassign opportunity ownership' in v_opportunity_definition) = 0 then
+    raise exception 'Opportunity update RPC is missing its actor, own-sales, or manager-only ownership safeguards';
   end if;
 
   if has_function_privilege('anon',
