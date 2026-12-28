@@ -121,7 +121,8 @@ class _IntegrationsPageState extends ConsumerState<IntegrationsPage> {
     String? secret;
     final secretReference = row['secret_reference'] as String?;
     final hasVaultSecret = secretReference?.startsWith('vault:') == true;
-    if (rotateSecret || (authMode != 'none' && !hasVaultSecret)) {
+    if (rotateSecret ||
+        (authMode != 'none' && (!hasVaultSecret || config['credentials_required'] == true))) {
       secret = await showDialog<String>(
         context: context, builder: (_) => const _SecretDialog(),
       );
