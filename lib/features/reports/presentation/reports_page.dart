@@ -88,13 +88,30 @@ class ReportsPage extends ConsumerWidget {
             TextButton(onPressed: () => ref.invalidate(operationsSnapshotProvider), child: Text(codexText(context, 'إعادة المحاولة'))),
           ])),
           data: (data) {
-            final now = DateTime.now();
+            // Compare instants in UTC so device-local DateTime settings cannot
+            // affect overdue counts. Due-today is a Cairo calendar-day metric:
+            // task timestamps are parsed as UTC, then localized to the device's
+            // configured Cairo timezone before comparing calendar components.
+            final nowUtc = DateTime.now().toUtc();
             final cairoBusinessDate = ref.watch(attendanceCairoBusinessDateProvider).valueOrNull;
             final completed = data.tasks.where((t) => t.status == TaskStatus.done).length;
-            final overdue = data.tasks.where((t) => t.status != TaskStatus.done && t.status != TaskStatus.cancelled && t.dueAt?.isBefore(now) == true).length;
+            final overdue = data.tasks.where((t) =>
+                t.status != TaskStatus.done &&
+                t.status != TaskStatus.cancelled &&
+                t.dueAt?.toUtc().isBefore(nowUtc) == true).length;
             final dueToday = cairoBusinessDate == null
                 ? null
-                : data.tasks.where((t) => t.status != TaskStatus.done && t.status != TaskStatus.cancelled && t.dueAt != null && t.dueAt!.year == cairoBusinessDate.year && t.dueAt!.month == cairoBusinessDate.month && t.dueAt!.day == cairoBusinessDate.day).length;
+                : data.tasks.where((t) {
+                    if (t.status == TaskStatus.done ||
+                        t.status == TaskStatus.cancelled ||
+                        t.dueAt == null) {
+                      return false;
+                    }
+                    final cairoDueAt = t.dueAt!.toLocal();
+                    return cairoDueAt.year == cairoBusinessDate.year &&
+                        cairoDueAt.month == cairoBusinessDate.month &&
+                        cairoDueAt.day == cairoBusinessDate.day;
+                  }).length;
             final countableTasks = data.tasks.where((t) => t.status != TaskStatus.cancelled).length;
             final completion = countableTasks == 0 ? 0.0 : completed / countableTasks;
             return ListView(padding: const EdgeInsets.fromLTRB(16, 18, 16, 32), children: [
