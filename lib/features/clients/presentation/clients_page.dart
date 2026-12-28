@@ -140,7 +140,7 @@ class _ClientsPageState extends ConsumerState<ClientsPage> {
           ],
         )),
       );
-      if (choice == null) return;
+      if (choice == null || !mounted) return;
       await db.rpc('assign_client_to_user', params: {
         'p_client_id': client.id,
         'p_assignee_uid': choice == unassigned ? null : choice,
