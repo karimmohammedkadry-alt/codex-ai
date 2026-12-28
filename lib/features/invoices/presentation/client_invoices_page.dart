@@ -1001,7 +1001,6 @@ class _InvoiceDialogState extends State<_InvoiceDialog> {
             if (_number.text.trim().isEmpty || discount == null || tax == null ||
                 discount < 0 || tax < 0) return;
             final items = <Map<String,dynamic>>[];
-            var subtotal = 0.0;
             for (final line in _lines) {
               final description = line.description.text.trim();
               final quantity = double.tryParse(line.quantity.text.trim());
@@ -1009,7 +1008,6 @@ class _InvoiceDialogState extends State<_InvoiceDialog> {
               if (description.isEmpty || description.length > 500 ||
                   quantity == null || quantity <= 0 ||
                   unitPrice == null || unitPrice < 0) return;
-              subtotal += quantity * unitPrice;
               // line_total is a generated database column and must not be inserted.
               items.add({
                 'description': description,
@@ -1017,8 +1015,6 @@ class _InvoiceDialogState extends State<_InvoiceDialog> {
                 'unit_price': unitPrice,
               });
             }
-            if (discount > subtotal) return;
-            final total = subtotal - discount + tax;
             Navigator.pop(context, <String,dynamic>{
               'client_id': _client,
               'invoice_number': _number.text.trim(),
@@ -1026,10 +1022,8 @@ class _InvoiceDialogState extends State<_InvoiceDialog> {
               'currency': _currency,
               'issue_date': widget.businessDate.toIso8601String().substring(0, 10),
               'due_date': _due.toIso8601String().substring(0, 10),
-              'subtotal': subtotal,
               'discount_amount': discount,
               'tax_amount': tax,
-              'total_amount': total,
               'paid_amount': 0,
               'items': items,
             });
