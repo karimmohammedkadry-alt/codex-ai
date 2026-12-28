@@ -94,10 +94,34 @@ Deno.serve((req: Request) => withCodexCors(req, async () => {
 
     const { data: connection, error: connectionError } = await admin
       .from("social_provider_connections")
-      .select("provider,connection_status,token_expires_at")
+      .select("provider,connection_status,token_expires_at,granted_scopes")
       .eq("social_account_id", accountId).maybeSingle();
     if (connectionError || !connection || connection.connection_status !== "connected") {
       return json({ error: "Connect this account through official OAuth before syncing." }, 409);
+    }
+
+    const requiredScopes = account.platform === "facebook"
+      ? ["pages_show_list", "pages_read_engagement", "read_insights"]
+      : account.platform === "instagram"
+        ? ["pages_show_list", "pages_read_engagement", "instagram_basic", "instagram_manage_insights"]
+        : ["user.info.basic", "user.info.profile", "user.info.stats", "video.list"];
+    const grantedScopes = Array.isArray(connection.granted_scopes)
+      ? connection.granted_scopes.map((scope: unknown) => String(scope))
+      : [];
+    const missingScopes = requiredScopes.filter((scope) => !grantedScopes.includes(scope));
+    if (missingScopes.length) {
+      const message = "Required read permissions are missing: " + missingScopes.join(", ");
+      await admin.from("social_provider_connections").update({
+        connection_status: "needs_attention",
+        last_sync_error: message,
+        updated_at: new Date().toISOString(),
+      }).eq("social_account_id", accountId);
+      await admin.from("social_accounts").update({
+        connection_status: "needs_attention",
+        last_sync_error: message,
+        updated_at: new Date().toISOString(),
+      }).eq("id", accountId);
+      return json({ error: message }, 409);
     }
 
     const { data: tokenText, error: tokenError } = await admin.rpc(
