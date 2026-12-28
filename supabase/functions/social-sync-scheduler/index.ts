@@ -107,5 +107,5 @@ Deno.serve(async (req: Request) => {
     partial,
     failed,
     results,
-  });
+  }, failed > 0 ? 500 : partial > 0 ? 207 : 200);
 });
