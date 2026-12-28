@@ -78,3 +78,16 @@ A targeted manual source review of high-impact RPCs confirmed explicit role/perm
 - AI Agent task creation checks the authenticated actor, run ownership/management, running state, finalized plan, exact proposed input, enabled tool, approval from a different user when required, and retry idempotency.
 
 This is a targeted review, not a completed line-by-line audit of all 40 functions. The leaked-password-protection warning remains open. No advisor remediation, grants, auth settings, or Production data were changed.
+
+
+Additional RPC spot-checks:
+- Attendance review requires the review/manage permission and rejects the period submitter as reviewer.
+- AI legacy-action review requires both AI view/manage permissions and rejects the original requester.
+- AI Agent run review requires `ai.manage`, a finalized plan, a pending approval record, and a reviewer distinct from the requester.
+- Knowledge-article approval/rejection requires `knowledge.manage`, a pending-review state, and a reviewer distinct from the submitter.
+- Attendance schedule generation requires attendance management, validates the assignment date range, locks the assignment and active shift, and rejects conflicting snapshots from another assignment.
+- Client Excel import requires `clients.import`, caps the payload at 10,000 rows, serializes imports, and replays an existing batch idempotently.
+- Client export audit RPC validates export type and the corresponding export/view/import/report permission.
+- Employee directory reads require an active CODEX account and limit the result to self unless a team/attendance/report directory permission is present.
+
+These additional checks improve confidence in the inspected RPC subset but do not replace the remaining function-by-function review or resolve the leaked-password-protection Advisor warning.
