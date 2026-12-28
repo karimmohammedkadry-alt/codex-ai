@@ -82,6 +82,7 @@ class _ClientsPageState extends ConsumerState<ClientsPage> {
           'columns_version': 2,
         },
       });
+      if (!mounted) return;
       await SharePlus.instance.share(ShareParams(
         files: [
           XFile.fromData(
@@ -145,6 +146,7 @@ class _ClientsPageState extends ConsumerState<ClientsPage> {
         'p_client_id': client.id,
         'p_assignee_uid': choice == unassigned ? null : choice,
       });
+      if (!mounted) return;
       ref.invalidate(clientsProvider);
       ref.invalidate(clientByIdProvider(client.id));
       ref.invalidate(clientAssignmentHistoryProvider(client.id));
