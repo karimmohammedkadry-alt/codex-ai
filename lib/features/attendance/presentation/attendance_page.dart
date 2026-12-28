@@ -171,7 +171,7 @@ Future<void> _exportEmployeeExcel(BuildContext context, WidgetRef ref) async {
     final bytes = book.encode();
     if (bytes == null || bytes.isEmpty) throw StateError('تعذر إنشاء ملف Excel.');
     await client.rpc('log_client_export', params: {
-      'p_export_type': 'report',
+      'p_export_type': 'employee_report',
       'p_row_count': totalRows,
       'p_filters': {
         'module': 'employees',
