@@ -43,67 +43,37 @@ class NotificationsRepository {
     if (uid == null) throw const AuthException('يجب تسجيل الدخول أولاً.');
     final now = DateTime.now();
     final notices = <Map<String, dynamic>>[];
-    final overdueIds = <String>[];
-    final dueSoonIds = <String>[];
-    final inactiveIds = <String>[];
 
     for (final task in tasks) {
       if (task.status == TaskStatus.done || task.status == TaskStatus.cancelled) {
-        inactiveIds.add(task.id);
         continue;
       }
       final dueAt = task.dueAt;
-      if (dueAt == null) {
-        inactiveIds.add(task.id);
-        continue;
-      }
+      if (dueAt == null) continue;
+
       final overdue = dueAt.isBefore(now);
       final dueSoon = !overdue &&
           dueAt.difference(now) <= const Duration(hours: 24);
-      if (overdue) {
-        overdueIds.add(task.id);
-      } else if (dueSoon) {
-        dueSoonIds.add(task.id);
-      } else {
-        inactiveIds.add(task.id);
-      }
       if (!overdue && !dueSoon) continue;
-      final category = overdue ? 'task_overdue' : 'task_due_soon';
+
       notices.add({
-        'recipient_uid': uid,
         'title': overdue ? 'مهمة متأخرة' : 'موعد تسليم قريب',
         'body': overdue
             ? 'موعد «' + task.title + '» فات بالفعل'
             : 'مهمة «' + task.title + '» موعدها خلال 24 ساعة',
-        'category': category,
+        'category': overdue ? 'task_overdue' : 'task_due_soon',
         'related_entity_type': 'task',
         'related_entity_id': task.id,
       });
     }
 
-    final readAt = now.toUtc().toIso8601String();
-    Future<void> retire(String category, List<String> ids) async {
-      if (ids.isEmpty) return;
-      await _client.from('notifications')
-          .update({'read_at': readAt})
-          .eq('recipient_uid', uid)
-          .eq('category', category)
-          .inFilter('related_entity_id', ids);
-    }
-
-    // Keep only the currently relevant due-state notice unread for visible tasks.
-    await retire('task_due_soon', overdueIds);
-    await retire('task_overdue', dueSoonIds);
-    await retire('task_due_soon', inactiveIds);
-    await retire('task_overdue', inactiveIds);
-
-    if (notices.isNotEmpty) {
-      await _client.from('notifications').upsert(
-        notices,
-        onConflict: 'recipient_uid,category,related_entity_id',
-        ignoreDuplicates: true,
-      );
-    }
+    // A single database transaction retires obsolete due notices and
+    // reactivates only genuine inactive -> active transitions. Read state is
+    // preserved while a notice remains continuously active.
+    await _client.rpc(
+      'sync_task_due_notifications',
+      params: {'p_active_notices': notices},
+    );
 
     return fetchNotifications();
   }
