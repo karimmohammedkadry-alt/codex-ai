@@ -170,6 +170,14 @@ class _SalesPipelinePageState extends ConsumerState<SalesPipelinePage> with Sing
     final db = ref.read(supabaseClientProvider);
     final uid = db?.auth.currentUser?.id;
     if (db == null || uid == null || data.clients.isEmpty) return;
+    DateTime businessDate;
+    try {
+      businessDate = await ref.read(attendanceCairoBusinessDateProvider.future);
+    } catch (_) {
+      if (mounted) _message('تعذر تحديد تاريخ القاهرة من الخادم. لم يتم فتح نموذج الفرصة.');
+      return;
+    }
+    if (!mounted) return;
     final values = await showDialog<Map<String,dynamic>>(
       context: context,
       builder: (_) => _OpportunityDialog(
@@ -177,6 +185,7 @@ class _SalesPipelinePageState extends ConsumerState<SalesPipelinePage> with Sing
         employees: data.employees,
         defaultOwnerUid: uid,
         allowOwnerAssignment: canManage,
+        businessDate: businessDate,
       ),
     );
     if (values == null || !mounted) return;
@@ -726,11 +735,13 @@ class _OpportunityDialog extends StatefulWidget {
     required this.employees,
     required this.defaultOwnerUid,
     required this.allowOwnerAssignment,
+    required this.businessDate,
   });
   final List<Map<String,dynamic>> clients;
   final List<Map<String,dynamic>> employees;
   final String defaultOwnerUid;
   final bool allowOwnerAssignment;
+  final DateTime businessDate;
   @override
   State<_OpportunityDialog> createState() => _OpportunityDialogState();
 }
@@ -788,9 +799,9 @@ class _OpportunityDialogState extends State<_OpportunityDialog> {
           onPressed: () async {
             final picked = await showDatePicker(
               context: context,
-              initialDate: _closeDate ?? DateTime.now().add(const Duration(days: 14)),
-              firstDate: DateTime.now(),
-              lastDate: DateTime.now().add(const Duration(days: 365 * 5)),
+              initialDate: _closeDate ?? DateTime(widget.businessDate.year, widget.businessDate.month, widget.businessDate.day).add(const Duration(days: 14)),
+              firstDate: DateTime(widget.businessDate.year, widget.businessDate.month, widget.businessDate.day),
+              lastDate: DateTime(widget.businessDate.year, widget.businessDate.month, widget.businessDate.day).add(const Duration(days: 365 * 5)),
             );
             if (picked != null) setState(() => _closeDate = picked);
           },
