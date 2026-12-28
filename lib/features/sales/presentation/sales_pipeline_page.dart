@@ -90,15 +90,19 @@ class _SalesPipelinePageState extends ConsumerState<SalesPipelinePage> with Sing
     );
     final quotationItems = <String, List<Map<String, dynamic>>>{};
     if (quotations.isNotEmpty) {
-      final itemRows = await db
-          .from('sales_quotation_items')
-          .select('id,quotation_id,description,quantity,unit_price,line_total')
-          .inFilter('quotation_id', quotations.map((quote) => quote['id']).toList())
-          .order('created_at', ascending: true);
-      for (final raw in itemRows) {
-        final item = Map<String, dynamic>.from(raw);
-        final quoteId = item['quotation_id']?.toString();
-        if (quoteId != null) quotationItems.putIfAbsent(quoteId, () => []).add(item);
+      try {
+        final itemRows = await db
+            .from('sales_quotation_items')
+            .select('id,quotation_id,description,quantity,unit_price,line_total')
+            .inFilter('quotation_id', quotations.map((quote) => quote['id']).toList())
+            .order('created_at', ascending: true);
+        for (final raw in itemRows) {
+          final item = Map<String, dynamic>.from(raw);
+          final quoteId = item['quotation_id']?.toString();
+          if (quoteId != null) quotationItems.putIfAbsent(quoteId, () => []).add(item);
+        }
+      } catch (_) {
+        // Keep the sales pipeline available if PDF-only item enrichment fails.
       }
     }
     // Client names and selectors enrich the pipeline but are not its core data.
@@ -357,11 +361,13 @@ class _SalesPipelinePageState extends ConsumerState<SalesPipelinePage> with Sing
     }
     final items = data.quotationItems[quote['id']?.toString()] ?? const <Map<String, dynamic>>[];
     try {
+      final businessDate = await ref.read(attendanceCairoBusinessDateProvider.future);
       final bytes = await buildCodexQuotationPdf(
         quote: quote,
         clientName: client?['company_name']?.toString().trim().isNotEmpty == true
             ? client!['company_name'].toString()
             : client?['full_name']?.toString() ?? 'عميل غير معروف',
+        issueDate: businessDate.toIso8601String().substring(0, 10),
         items: items,
       );
       await Printing.sharePdf(bytes: bytes, filename: 'CODEX-${quote['quote_number']}.pdf');
