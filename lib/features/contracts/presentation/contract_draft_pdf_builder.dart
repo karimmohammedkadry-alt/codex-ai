@@ -1,8 +1,9 @@
+import 'dart:typed_data';
 import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
 import 'package:flutter/services.dart';
 
-Future<List<int>> buildCodexContractDraftPdf({
+Future<Uint8List> buildCodexContractDraftPdf({
   required Map<String, dynamic> contract,
   required String clientName,
   required String issueDate,
