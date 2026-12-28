@@ -26,27 +26,42 @@ Deno.serve(async (req: Request) => {
     return json({ error: "Invalid scheduled authorization" }, 401);
   }
 
-  const { data: activeAccounts, error: activeAccountsError } = await admin
-    .from("social_accounts")
-    .select("id")
-    .eq("is_active", true);
-  if (activeAccountsError) return json({ error: "Could not load active social accounts" }, 500);
-  const activeAccountIds = (activeAccounts ?? []).map((account) => account.id);
+  const activeAccountIds: string[] = [];
+  const accountPageSize = 500;
+  for (let offset = 0; ; offset += accountPageSize) {
+    const { data: page, error: activeAccountsError } = await admin
+      .from("social_accounts")
+      .select("id")
+      .eq("is_active", true)
+      .order("id")
+      .range(offset, offset + accountPageSize - 1);
+    if (activeAccountsError) return json({ error: "Could not load active social accounts" }, 500);
+    activeAccountIds.push(...(page ?? []).map((account) => String(account.id)));
+    if (!page || page.length < accountPageSize) break;
+  }
   if (!activeAccountIds.length) {
-    return json({ success: true, processed: 0, succeeded: 0, failed: 0, results: [] });
+    return json({ success: true, processed: 0, succeeded: 0, partial: 0, failed: 0, results: [] });
   }
 
-  const { data: connections, error } = await admin
-    .from("social_provider_connections")
-    .select("social_account_id,provider")
-    .eq("connection_status", "connected")
-    .in("social_account_id", activeAccountIds);
-  if (error) return json({ error: "Could not load connected social accounts" }, 500);
+  // Keep each IN filter bounded and avoid Supabase's default row cap silently
+  // skipping connected accounts when the workspace grows.
+  const connections: Array<{ social_account_id: string; provider: string }> = [];
+  for (let offset = 0; offset < activeAccountIds.length; offset += 200) {
+    const accountBatch = activeAccountIds.slice(offset, offset + 200);
+    const { data: rows, error } = await admin
+      .from("social_provider_connections")
+      .select("social_account_id,provider")
+      .eq("connection_status", "connected")
+      .in("social_account_id", accountBatch)
+      .order("social_account_id");
+    if (error) return json({ error: "Could not load connected social accounts" }, 500);
+    connections.push(...(rows ?? []));
+  }
 
   // Run a small bounded pool instead of waiting for every account serially.
   // This keeps provider requests concurrent without creating an unbounded burst.
   const results: Array<Record<string, unknown>> = [];
-  const pending = [...(connections ?? [])];
+  const pending = [...connections];
   const concurrency = Math.min(4, pending.length);
   const syncOne = async (connection: (typeof pending)[number]) => {
     try {
@@ -82,11 +97,15 @@ Deno.serve(async (req: Request) => {
     }
   }));
 
+  const succeeded = results.filter((r) => r.status === "succeeded").length;
+  const partial = results.filter((r) => r.status === "partial").length;
+  const failed = results.filter((r) => r.status === "failed").length;
   return json({
-    success: true,
+    success: failed === 0 && partial === 0,
     processed: results.length,
-    succeeded: results.filter((r) => ["succeeded", "partial"].includes(String(r.status))).length,
-    failed: results.filter((r) => r.status === "failed").length,
+    succeeded,
+    partial,
+    failed,
     results,
   });
 });
