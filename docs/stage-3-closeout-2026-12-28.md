@@ -14,13 +14,15 @@
 
 ## Production gates still open
 
-The following migrations are present on the branch but absent from the current Supabase migration history:
+The following five migrations are present on the branch but absent from the current Supabase migration history:
 
 1. `20261228002000_link_quote_invoices_to_contract_projects.sql`
 2. `20261228003000_allow_sales_create_own_quotation_insert.sql`
 3. `20261228004000_project_payment_reversals.sql`
+4. `20261228005000_lock_api_integration_secret_and_endpoint_writes.sql`
+5. `20261228006000_preserve_weekly_owner_report_pdf_versions.sql`
 
-The deployed Production reversal RPC/schema still follows the older contract, while the branch application expects the request-key contract. This must be rolled out in a coordinated, explicitly approved migration/app release. **Do not apply these migrations without separate explicit approval.**
+The deployed Production reversal RPC/schema still follows the older contract, while the branch application expects the request-key contract. The API-integration ACL hardening and weekly-PDF version-retention changes are also branch-only. These changes require coordinated, explicitly approved rollout steps; do not apply or deploy them without separate explicit approval.
 
 ## Runtime / integration gates still open
 
@@ -40,7 +42,7 @@ The deployed Production reversal RPC/schema still follows the older contract, wh
 
 ## Closure decision
 
-Stage 3 **must remain open** until the three migrations are separately approved and applied in a coordinated rollout, the AI Agent has a confirmed free provider and an authenticated successful run, and the required OAuth/API integrations receive authorized end-to-end verification. Source-level changes alone do not satisfy those acceptance criteria.
+Stage 3 **must remain open** until all five migrations are separately approved and applied in a coordinated rollout, the AI Agent has a confirmed free provider and an authenticated successful run, and the required OAuth/API integrations receive authorized end-to-end verification. Source-level changes alone do not satisfy those acceptance criteria.
 
 
 ## Additional verification — 2026-12-28
@@ -55,7 +57,7 @@ Stage 3 **must remain open** until the three migrations are separately approved 
   - `social-sync-scheduler` v9 — exact match.
   - `test-api-integration` v13 — exact match.
 - Rechecked Production schema using read-only SQL: the legacy payment-reversal RPC exists; the request-key RPC does not; `client_payment_reversals.project_id` and `request_key` columns do not exist.
-- Rechecked Supabase migration history: the three Stage 3 migrations listed above remain unapplied.
+- Rechecked Supabase migration history: the three original Stage 3 migrations (020/030/040) remain unapplied.
 - GitHub commit status for the reviewed branch commit reports three Vercel checks in failure state, each linking to a Vercel build-rate-limit / upgrade notice. This is a blocked check, not evidence of a source compilation error. No build or deployment was triggered during this review.
 - A Supabase log query attempt could not be completed because the log-query backend rejected the schema/query. No conclusions about recent runtime error rates are drawn from logs.
 - This verification is read-only and does not change the Stage 3 closure decision.
@@ -117,3 +119,13 @@ Branch-only remediation:
 - `supabase/tests/weekly_owner_report_version_retention_regression.sql` checks archive permissions and archive-before-replace ordering. It has not been executed; tests remain deferred to Stage 5.
 
 The migration and Edge Function changes are branch-only and have not been applied/deployed to Production. Existing Production PDF files were not deleted or modified during this review. Stage 3 remains **NOT CLOSED** pending coordinated, separately approved rollout and the remaining runtime acceptance gates.
+
+
+## Consolidated Stage 3 status — 2026-12-28 (follow-up)
+
+- Re-read the active-branch closeout after the API-integration and backup-retention remediations. The Production gate now contains **five** pending migrations, not three: 020, 030, 040, 050, and 060. Earlier references to only three migrations describe the original sales/finance rollout and are superseded by this consolidated list.
+- A fresh read-only Supabase migration-history query confirms the latest applied migration remains `20261227224604_codex_ai_agent_global_department_guard`; none of the five migrations above is recorded as applied.
+- A fresh Security Advisor read still reports 40 authenticated-callable SECURITY DEFINER warnings and the leaked-password-protection warning. This is an inventory signal, not proof that every function is exploitable. No blanket revocation is safe without checking each function's intended caller and internal dependencies.
+- The branch-only fixes for API-integration secret/endpoint writes and weekly PDF version retention remain unapplied/undeployed in Production. No Production write, deployment, secret update, Cron change, Vercel build, test, analyzer, Flutter build, or APK operation was performed in this follow-up.
+- Vercel build-rate-limit failures remain an external release blocker for the required coordinated app/database rollout. Do not work around them by initiating builds or deployments without explicit approval.
+- Stage 3 remains **NOT CLOSED**. The next safe implementation work is source-level review and documentation on the active branch; Production migration 05000, migration 06000, and the related Edge Function deployment each require their own explicit approval.
