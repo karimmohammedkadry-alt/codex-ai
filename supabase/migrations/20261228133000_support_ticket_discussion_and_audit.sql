@@ -116,6 +116,19 @@ begin
       'priority', jsonb_build_object('from', old.priority, 'to', new.priority)
     );
   end if;
+  if old.title is distinct from new.title then
+    v_changes := v_changes || jsonb_build_object(
+      'title', jsonb_build_object('from', old.title, 'to', new.title)
+    );
+  end if;
+  if old.category is distinct from new.category then
+    v_changes := v_changes || jsonb_build_object(
+      'category', jsonb_build_object('from', old.category, 'to', new.category)
+    );
+  end if;
+  if old.description is distinct from new.description then
+    v_changes := v_changes || jsonb_build_object('description_changed', true);
+  end if;
   if old.assigned_to_uid is distinct from new.assigned_to_uid then
     v_changes := v_changes || jsonb_build_object(
       'assigned_to_uid', jsonb_build_object('from', old.assigned_to_uid, 'to', new.assigned_to_uid)
