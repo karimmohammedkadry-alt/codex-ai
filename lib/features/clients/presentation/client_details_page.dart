@@ -183,10 +183,10 @@ class ClientDetailsPage extends ConsumerWidget {
         },
         'updated_at': DateTime.now().toUtc().toIso8601String(),
       }).eq('id', client.id).select('id').maybeSingle();
+      if (!context.mounted) return;
       if (updated == null) {
         throw StateError(codexText(context, 'لم يتم تسجيل التحقق؛ ربما لم يعد العميل متاحًا أو لا تملك الصلاحية.'));
       }
-      if (!context.mounted) return;
       ref.invalidate(clientsProvider);
       ref.invalidate(clientByIdProvider(client.id));
       if (context.mounted) {
@@ -248,7 +248,8 @@ class ClientDetailsPage extends ConsumerWidget {
     if (supabase != null) {
       try {
         final rows = await supabase.from('whatsapp_templates').select('id,name,body').eq('is_active', true).order('name');
-        if (rows.isNotEmpty && context.mounted) {
+        if (!context.mounted) return;
+        if (rows.isNotEmpty) {
           final selected = await showModalBottomSheet<Map<String,dynamic>>(
             context: context,
             showDragHandle: true,
@@ -654,7 +655,8 @@ class _ClientDetailsHero extends StatelessWidget {
     if (supabase != null) {
       try {
         final rows = await supabase.from('whatsapp_templates').select('id,name,body').eq('is_active', true).order('name');
-        if (rows.isNotEmpty && context.mounted) {
+        if (!context.mounted) return;
+        if (rows.isNotEmpty) {
           final selected = await showModalBottomSheet<Map<String,dynamic>>(
             context: context,
             showDragHandle: true,
