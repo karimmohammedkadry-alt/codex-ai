@@ -139,7 +139,7 @@ begin
 
   if position('finance.manage' in v_definition) = 0
      or position('finance.view' in v_definition) = 0
-     or position("and private.has_codex_permission('finance.view') then" in v_definition) = 0
+     or position($unsafe$if private.has_codex_permission('finance.manage') then$unsafe$ in v_definition) > 0
      or position('Africa/Cairo' in v_definition) = 0
      or position('status = ''draft''' in v_definition) = 0 then
     raise exception 'Contract conversion is missing finance permission or Cairo-date guards';
