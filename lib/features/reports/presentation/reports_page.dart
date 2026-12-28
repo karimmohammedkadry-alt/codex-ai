@@ -263,7 +263,13 @@ class _OwnerWeeklyReportsPanelState extends ConsumerState<OwnerWeeklyReportsPane
         .from('weekly_owner_report_files')
         .select('id,report_id,employee_uid,file_type,storage_path,pdf_status')
         .inFilter('report_id', reportIds);
-    final employeeIds = fileRows
+    final versionRows = await client
+        .from('weekly_owner_report_file_versions')
+        .select('id,report_id,employee_uid,file_type,storage_path,pdf_status,generated_at,archived_at')
+        .inFilter('report_id', reportIds)
+        .order('archived_at', ascending: false);
+    final allFileRows = <dynamic>[...fileRows, ...versionRows];
+    final employeeIds = allFileRows
         .where((row) => row['employee_uid'] != null)
         .map((row) => row['employee_uid'] as String)
         .toSet()
@@ -278,15 +284,23 @@ class _OwnerWeeklyReportsPanelState extends ConsumerState<OwnerWeeklyReportsPane
         user['firebase_uid'] as String: user['full_name'] as String? ?? 'موظف',
     };
     final grouped = <String, List<Map<String, dynamic>>>{};
+    final groupedVersions = <String, List<Map<String, dynamic>>>{};
     for (final row in fileRows) {
       final file = Map<String, dynamic>.from(row);
       final uid = file['employee_uid'] as String?;
       file['employee_name'] = uid == null ? 'ملخص الفريق' : names[uid] ?? 'موظف';
       grouped.putIfAbsent(file['report_id'] as String, () => []).add(file);
     }
+    for (final row in versionRows) {
+      final file = Map<String, dynamic>.from(row);
+      final uid = file['employee_uid'] as String?;
+      file['employee_name'] = uid == null ? 'ملخص الفريق' : names[uid] ?? 'موظف';
+      groupedVersions.putIfAbsent(file['report_id'] as String, () => []).add(file);
+    }
     return reports.map((report) => {
       ...report,
       'files': grouped[report['id']] ?? <Map<String, dynamic>>[],
+      'file_versions': groupedVersions[report['id']] ?? <Map<String, dynamic>>[],
     }).toList();
   }
 
@@ -455,6 +469,31 @@ class _OwnerWeeklyReportsPanelState extends ConsumerState<OwnerWeeklyReportsPane
                                 icon: const Icon(Icons.download_rounded),
                               ),
                               ),
+                          final archivedFiles = report['file_versions'] as List? ?? const [];
+                          if (archivedFiles.isNotEmpty) ...[
+                            const Divider(height: 18),
+                            Text(
+                              codexText(context, 'النسخ السابقة المحفوظة'),
+                              style: Theme.of(context).textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w900),
+                            ),
+                            for (final fileItem in archivedFiles)
+                              ListTile(
+                                dense: true,
+                                contentPadding: EdgeInsets.zero,
+                                leading: const Icon(Icons.history_rounded),
+                                title: Text(fileItem['file_type'] == 'aggregate'
+                                    ? codexText(context, 'نسخة سابقة • تقرير الفريق')
+                                    : codexText(context, 'نسخة سابقة • ${fileItem['employee_name']}')),
+                                subtitle: Text('${codexText(context, 'تاريخ الإنشاء')}: ${fileItem['generated_at']}'),
+                                trailing: IconButton(
+                                  tooltip: codexText(context, 'تنزيل النسخة المحفوظة'),
+                                  onPressed: fileItem['pdf_status'] == 'generated'
+                                      ? () => _downloadPath(fileItem['storage_path'] as String)
+                                      : null,
+                                  icon: const Icon(Icons.download_rounded),
+                                ),
+                              ),
+                          ],
                             ],
                           ),
                         ),
