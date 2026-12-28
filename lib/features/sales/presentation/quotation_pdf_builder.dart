@@ -5,6 +5,7 @@ import 'package:pdf/widgets.dart' as pw;
 Future<List<int>> buildCodexQuotationPdf({
   required Map<String, dynamic> quote,
   required String clientName,
+  required String issueDate,
   required List<Map<String, dynamic>> items,
 }) async {
   if (items.isEmpty) throw StateError('Quotation items are unavailable.');
@@ -42,7 +43,7 @@ Future<List<int>> buildCodexQuotationPdf({
           pw.Text('رقم العرض: ${quote['quote_number']}', style: pw.TextStyle(fontSize: 14, fontWeight: pw.FontWeight.bold)),
           pw.SizedBox(height: 7),
           pw.Text('العميل: $clientName'),
-          pw.Text('تاريخ الإصدار: ${DateTime.now().toLocal().toString().substring(0, 10)}'),
+          pw.Text('تاريخ الإصدار: ${issueDate}'),
           pw.Text('صالح حتى: ${quote['valid_until'] ?? 'غير محدد'}'),
           pw.SizedBox(height: 18),
           pw.Table(
