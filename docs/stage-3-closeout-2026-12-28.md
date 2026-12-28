@@ -91,3 +91,15 @@ Additional RPC spot-checks:
 - Employee directory reads require an active CODEX account and limit the result to self unless a team/attendance/report directory permission is present.
 
 These additional checks improve confidence in the inspected RPC subset but do not replace the remaining function-by-function review or resolve the leaked-password-protection Advisor warning.
+
+
+## API integration credential hardening — 2026-12-28
+
+A focused Production ACL review found that the authenticated role had table-wide INSERT and UPDATE privileges on `public.api_integrations`. Because the same role could write both `secret_reference` and `public_config`, a user with integration-management permission could potentially repoint a stored credential or redirect its configured destination before invoking the server-side checker. The Vault RPCs themselves were restricted to `service_role`, but the table ACL did not preserve that boundary.
+
+Branch-only remediation added:
+- `20261228005000_lock_api_integration_secret_and_endpoint_writes.sql`: revoke table-wide INSERT/UPDATE from `public`, `anon`, and `authenticated`; grant authenticated INSERT only on the fields required to create a new integration, excluding `secret_reference`; grant UPDATE only on `connection_status`, `last_error`, and `updated_at`, excluding both `secret_reference` and `public_config`.
+- The integrations UI no longer submits `secret_reference: null`; the server-side Vault RPC remains the only path that sets the reference.
+- `supabase/tests/api_integration_secret_reference_privileges_regression.sql` asserts that authenticated cannot insert/update the Vault reference, cannot update endpoint configuration, and retains only the expected UI write columns.
+
+Production was inspected read-only and **was not changed**. The new migration is not applied to Production. The regression SQL was added but not executed, in accordance with the Stage 5 test gate. Stage 3 remains **NOT CLOSED** until the coordinated application/database rollout and remaining runtime acceptance gates are completed.
