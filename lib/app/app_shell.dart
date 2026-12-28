@@ -113,17 +113,18 @@ class AppShell extends ConsumerWidget {
                     _openWorkspaceSearch(context, ref);
                   },
                 ),
-                if (['/business-center/clients','/business-center/crm','/business-center/sales','/business-center/contracts'].any(canOpen))
+                if (['/business-center/clients','/business-center/crm','/business-center/sales','/business-center/contracts','/business-center/support'].any(canOpen))
                   _MoreGroup(
                   title: isArabic ? 'مركز الأعمال' : 'Business',
                   icon: Icons.handshake_outlined,
-                  expanded: ['/business-center/clients','/business-center/crm','/business-center/sales','/business-center/contracts','/finance-center/invoices'].any(current.startsWith),
+                  expanded: ['/business-center/clients','/business-center/crm','/business-center/sales','/business-center/contracts','/business-center/support','/finance-center/invoices'].any(current.startsWith),
                   children: [
                     if (canOpen('/business-center')) _MoreItem(icon: Icons.dashboard_outlined, title: 'لوحة مركز الأعمال', selected: current == '/business-center', onTap: () => _navigate(sheetContext, '/business-center')),
                     if (canOpen('/business-center/clients')) _MoreItem(icon: Icons.people_alt_outlined, title: 'العملاء', selected: current.startsWith('/business-center/clients'), onTap: () => _navigate(sheetContext, '/business-center/clients')),
                     if (canOpen('/business-center/crm')) _MoreItem(icon: Icons.hub_outlined, title: 'CRM والمتابعات', selected: current.startsWith('/business-center/crm'), onTap: () => _navigate(sheetContext, '/business-center/crm')),
                     if (canOpen('/business-center/sales')) _MoreItem(icon: Icons.point_of_sale_outlined, title: 'المبيعات وعروض الأسعار', selected: current.startsWith('/business-center/sales'), onTap: () => _navigate(sheetContext, '/business-center/sales')),
                     if (canOpen('/business-center/contracts')) _MoreItem(icon: Icons.description_outlined, title: 'العقود', selected: current.startsWith('/business-center/contracts'), onTap: () => _navigate(sheetContext, '/business-center/contracts')),
+                    if (canOpen('/business-center/support')) _MoreItem(icon: Icons.support_agent_outlined, title: 'تذاكر الدعم', selected: current.startsWith('/business-center/support'), onTap: () => _navigate(sheetContext, '/business-center/support')),
                     if (canOpen('/finance-center/invoices')) _MoreItem(icon: Icons.receipt_long_outlined, title: 'فواتير العملاء', selected: current.startsWith('/finance-center/invoices'), onTap: () => _navigate(sheetContext, '/finance-center/invoices')),
                   ],
                 ),
