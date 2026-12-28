@@ -99,6 +99,7 @@ class _EmployeeTargetsPageState extends ConsumerState<EmployeeTargetsPage> {
       while (true) {
         final page = await db.from('employee_targets')
             .select('id,employee_uid,metric_key,metric_label,department_key,period_type,period_start,period_end,target_value,actual_value,unit,notes,created_at')
+            .eq('period_type', 'weekly')
             .eq('period_start', _dateKey(_weekStart))
             .order('created_at')
             .order('id')
