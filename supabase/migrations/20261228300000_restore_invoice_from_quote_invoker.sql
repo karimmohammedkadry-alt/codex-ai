@@ -166,8 +166,8 @@ begin
 
   if position('private.is_active_codex_account()' in v_opportunity_definition) = 0
      or position('sales.create_own' in v_opportunity_definition) = 0
-     or position('p_owner_uid is null' in v_opportunity_definition) = 0
-     or position('not accessible' in v_opportunity_definition) = 0 then
+     or position('Only sales managers may reassign opportunity ownership' in v_opportunity_definition) = 0
+     or position('Sales members may only update opportunities assigned to themselves' in v_opportunity_definition) = 0 then
     raise exception 'Opportunity update RPC is missing its actor, own-sales, or manager-only ownership safeguards';
   end if;
 
