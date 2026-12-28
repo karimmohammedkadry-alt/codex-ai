@@ -7,6 +7,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/providers/core_providers.dart';
 import '../../../core/security/access_policy.dart';
 import '../../../core/utils/uuid.dart';
+import '../../attendance/presentation/attendance_cairo_business_date_provider.dart';
 import 'sales_activity_page.dart';
 
 class SalesPipelinePage extends ConsumerStatefulWidget {
@@ -307,13 +308,14 @@ class _SalesPipelinePageState extends ConsumerState<SalesPipelinePage> with Sing
     final uid=db?.auth.currentUser?.id;
     if(db==null||uid==null)return;
     try{
-      final now=DateTime.now();
+      final businessDate = await ref.read(attendanceCairoBusinessDateProvider.future);
+      final dueDate = businessDate.add(const Duration(days: 14));
       await db.rpc('create_codex_invoice_from_quotation', params: {
         'p_quotation_id': quote['id'],
         'p_invoice': {
           'invoice_number': 'INV-${generateUuidV4()}',
-          'issue_date': now.toIso8601String().substring(0,10),
-          'due_date': now.add(const Duration(days:14)).toIso8601String().substring(0,10),
+          'issue_date': businessDate.toIso8601String().substring(0,10),
+          'due_date': dueDate.toIso8601String().substring(0,10),
           'notes': 'تم إنشاء الفاتورة من عرض السعر ${quote['quote_number']}.',
         },
       });
@@ -350,7 +352,13 @@ class _SalesPipelinePageState extends ConsumerState<SalesPipelinePage> with Sing
     }
     if (status == 'accepted') {
       final validUntil = DateTime.tryParse(quote['valid_until']?.toString() ?? '');
-      final today = DateTime.now();
+      DateTime today;
+      try {
+        today = await ref.read(attendanceCairoBusinessDateProvider.future);
+      } catch (_) {
+        if (mounted) _message('تعذر التحقق من تاريخ صلاحية العرض. تحقق من الاتصال ثم حاول مرة أخرى.');
+        return;
+      }
       if (validUntil != null &&
           DateTime(validUntil.year, validUntil.month, validUntil.day)
               .isBefore(DateTime(today.year, today.month, today.day))) {
