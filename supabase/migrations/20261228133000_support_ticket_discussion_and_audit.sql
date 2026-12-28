@@ -230,6 +230,15 @@ begin
       using errcode = '22023';
   end if;
 
+  if new.resolved_at is distinct from old.resolved_at then
+    if old.status is distinct from new.status and new.status = 'resolved' then
+      new.resolved_at := pg_catalog.clock_timestamp();
+    else
+      raise exception 'Only the resolving transition may set the resolution timestamp'
+        using errcode = '42501';
+    end if;
+  end if;
+
   return new;
 end;
 $function$;
