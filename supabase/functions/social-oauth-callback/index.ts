@@ -269,7 +269,7 @@ Deno.serve(async (req: Request) => {
         return await fail("حساب TikTok الذي تمت الموافقة عليه لا يطابق الرابط المضاف في CODEX.");
       }
       grantedScopes = typeof token.scope === "string"
-        ? token.scope.split(/[,,\\s]+/).map((s: string) => s.trim()).filter(Boolean)
+        ? token.scope.split(/[,\s]+/).map((s: string) => s.trim()).filter(Boolean)
         : [];
       const requiredScopes = ["user.info.basic", "user.info.profile", "user.info.stats", "video.list"];
       const missingScopes = requiredScopes.filter((scope) => !grantedScopes.includes(scope));
