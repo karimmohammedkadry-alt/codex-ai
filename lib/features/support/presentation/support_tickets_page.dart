@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../../core/localization/codex_localization.dart';
 import '../../../core/providers/core_providers.dart';
 import '../../../core/security/access_policy.dart';
@@ -65,6 +66,15 @@ class _SupportTicketsPageState extends ConsumerState<SupportTicketsPage> {
     } catch (_) { _toast('تعذر تحديث حالة التذكرة أو لا تملك الصلاحية.'); }
   }
 
+  Future<void> _openDetails(Map<String,dynamic> ticket) async {
+    final db = ref.read(supabaseClientProvider);
+    if (db == null) return;
+    await showDialog<void>(
+      context: context,
+      builder: (_) => _TicketDetailsDialog(ticket: ticket, db: db),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final policy = ref.watch(accessPolicyProvider).valueOrNull;
@@ -105,6 +115,11 @@ class _SupportTicketsPageState extends ConsumerState<SupportTicketsPage> {
                 const SizedBox(height:6),
                 Text(ticket['description']?.toString()??'',maxLines:3,overflow:TextOverflow.ellipsis),
                 const SizedBox(height:8),
+                Align(alignment:AlignmentDirectional.centerStart,child:TextButton.icon(
+                  onPressed:()=>_openDetails(ticket),
+                  icon:const Icon(Icons.forum_outlined,size:18),
+                  label:Text(codexText(context,'التفاصيل والتعليقات')),
+                )),
                 Wrap(spacing:8,children:[
                   Chip(label:Text(codexText(context,statuses[ticket['status']]??'مفتوحة'))),
                   Chip(label:Text(codexText(context,categories[ticket['category']]??'عام'))),
@@ -152,4 +167,166 @@ class _NewTicketDialogState extends State<_NewTicketDialog> {
       Navigator.pop(context,{'title':title,'description':description,'category':_category,'priority':_priority});
     },child:Text(codexText(context,'إنشاء التذكرة')))],
   );
+}
+
+class _TicketDetailsDialog extends StatefulWidget {
+  const _TicketDetailsDialog({required this.ticket, required this.db});
+  final Map<String,dynamic> ticket;
+  final SupabaseClient db;
+
+  @override
+  State<_TicketDetailsDialog> createState() => _TicketDetailsDialogState();
+}
+
+class _TicketDetailsDialogState extends State<_TicketDetailsDialog> {
+  final _comment = TextEditingController();
+  late Future<List<Map<String,dynamic>>> _comments;
+  late Future<List<Map<String,dynamic>>> _events;
+  bool _saving = false;
+
+  String get _ticketId => widget.ticket['id'].toString();
+
+  @override
+  void initState() {
+    super.initState();
+    _reload();
+  }
+
+  @override
+  void dispose() {
+    _comment.dispose();
+    super.dispose();
+  }
+
+  void _reload() {
+    _comments = _loadComments();
+    _events = _loadEvents();
+  }
+
+  Future<List<Map<String,dynamic>>> _loadComments() async {
+    final rows = await widget.db.from('support_ticket_comments')
+        .select('id,body,author_uid,created_at')
+        .eq('ticket_id', _ticketId)
+        .order('created_at', ascending: false)
+        .limit(100);
+    return rows.map((row) => Map<String,dynamic>.from(row)).toList();
+  }
+
+  Future<List<Map<String,dynamic>>> _loadEvents() async {
+    final rows = await widget.db.from('support_ticket_events')
+        .select('id,event_type,payload,actor_uid,created_at')
+        .eq('ticket_id', _ticketId)
+        .order('created_at', ascending: false)
+        .limit(100);
+    return rows.map((row) => Map<String,dynamic>.from(row)).toList();
+  }
+
+  Future<void> _sendComment() async {
+    final body = _comment.text.trim();
+    final uid = widget.db.auth.currentUser?.id;
+    if (body.isEmpty || uid == null || _saving) return;
+    setState(() => _saving = true);
+    try {
+      await widget.db.from('support_ticket_comments').insert({
+        'ticket_id': _ticketId,
+        'author_uid': uid,
+        'body': body,
+      });
+      if (!mounted) return;
+      _comment.clear();
+      setState(_reload);
+    } catch (_) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(codexText(context,'تعذر إرسال التعليق. راجع صلاحيات التذكرة وحاول مرة أخرى.'))),
+      );
+    } finally {
+      if (mounted) setState(() => _saving = false);
+    }
+  }
+
+  String _dateLabel(dynamic value) {
+    final date = DateTime.tryParse(value?.toString() ?? '')?.toLocal();
+    if (date == null) return '';
+    return '${date.day}/${date.month}/${date.year} • ${date.hour.toString().padLeft(2,'0')}:${date.minute.toString().padLeft(2,'0')}';
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final ticket = widget.ticket;
+    return AlertDialog(
+      title: Text('#${ticket['ticket_number']} • ${ticket['title']}'),
+      content: SizedBox(
+        width: 560,
+        child: SingleChildScrollView(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(ticket['description']?.toString() ?? ''),
+              const SizedBox(height: 18),
+              Text(codexText(context,'سجل التحديثات'),style:const TextStyle(fontWeight:FontWeight.w900)),
+              const SizedBox(height: 8),
+              FutureBuilder<List<Map<String,dynamic>>>(
+                future: _events,
+                builder: (context,snapshot) {
+                  if (snapshot.connectionState == ConnectionState.waiting) return const LinearProgressIndicator();
+                  if (snapshot.hasError) return Text(codexText(context,'تعذر تحميل سجل التحديثات.'));
+                  final rows = snapshot.data ?? const <Map<String,dynamic>>[];
+                  if (rows.isEmpty) return Text(codexText(context,'لا توجد تحديثات مسجلة بعد.'));
+                  return Column(children: rows.map((event) {
+                    final payload = event['payload'];
+                    final summary = payload is Map ? payload.toString() : '';
+                    return ListTile(
+                      dense: true,
+                      contentPadding: EdgeInsets.zero,
+                      leading: const Icon(Icons.history_rounded),
+                      title: Text(codexText(context,event['event_type']?.toString() ?? 'تحديث')),
+                      subtitle: Text('${_dateLabel(event['created_at'])}${summary.isEmpty ? '' : '\n$summary'}'),
+                    );
+                  }).toList());
+                },
+              ),
+              const Divider(height: 28),
+              Text(codexText(context,'التعليقات'),style:const TextStyle(fontWeight:FontWeight.w900)),
+              const SizedBox(height: 8),
+              FutureBuilder<List<Map<String,dynamic>>>(
+                future: _comments,
+                builder: (context,snapshot) {
+                  if (snapshot.connectionState == ConnectionState.waiting) return const LinearProgressIndicator();
+                  if (snapshot.hasError) return Text(codexText(context,'تعذر تحميل التعليقات.'));
+                  final rows = snapshot.data ?? const <Map<String,dynamic>>[];
+                  if (rows.isEmpty) return Text(codexText(context,'لسه مفيش تعليقات على التذكرة.'));
+                  return Column(children: rows.map((comment) => ListTile(
+                    dense: true,
+                    contentPadding: EdgeInsets.zero,
+                    leading: const CircleAvatar(child:Icon(Icons.person_outline,size:18)),
+                    title: Text(comment['body']?.toString() ?? ''),
+                    subtitle: Text(_dateLabel(comment['created_at'])),
+                  )).toList());
+                },
+              ),
+              const SizedBox(height: 12),
+              TextField(
+                controller: _comment,
+                minLines: 2,
+                maxLines: 4,
+                maxLength: 4000,
+                decoration: InputDecoration(
+                  labelText: codexText(context,'اكتب تعليق أو تحديث'),
+                  border: const OutlineInputBorder(),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+      actions: [
+        TextButton(onPressed:()=>Navigator.pop(context),child:Text(codexText(context,'إغلاق'))),
+        FilledButton.icon(
+          onPressed:_saving ? null : _sendComment,
+          icon:_saving ? const SizedBox(width:16,height:16,child:CircularProgressIndicator(strokeWidth:2)) : const Icon(Icons.send_rounded),
+          label:Text(codexText(context,'إرسال التعليق')),
+        ),
+      ],
+    );
+  }
 }
