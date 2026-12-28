@@ -137,6 +137,16 @@ Deno.serve((req: Request) => withCodexCors(req, async () => {
     }
 
     const config = (integration.public_config ?? {}) as Record<string, unknown>;
+    if (config.credentials_required === true && !(typeof body.secret === "string" && body.secret.length > 0)) {
+      return json({ connected: false, status: "not_configured", message: "أدخل مفتاحًا جديدًا قبل اختبار الاتصال." }, 400);
+    }
+    if (typeof body.secret === "string" && body.secret.length > 0 && config.credentials_required === true) {
+      config.credentials_required = false;
+      const { error: configError } = await admin.from("api_integrations")
+        .update({ public_config: config, updated_at: new Date().toISOString() })
+        .eq("id", integration.id);
+      if (configError) throw new Error("تعذر تحديث حالة بيانات المصادقة.");
+    }
     const healthUrl = typeof config.health_url === "string" ? config.health_url : "";
     const authMode = typeof config.auth_mode === "string" ? config.auth_mode : "none";
     checkMode = typeof config.check_mode === "string" ? config.check_mode : "health";
