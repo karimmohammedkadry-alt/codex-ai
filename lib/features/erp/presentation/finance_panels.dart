@@ -12,6 +12,7 @@ import '../../../core/utils/excel_export_codec.dart';
 import '../../../core/utils/uuid.dart';
 import '../data/project_payment_attempt_store.dart';
 import '../data/payment_reversal_attempt_store.dart';
+import '../../attendance/presentation/attendance_cairo_business_date_provider.dart';
 
 String _money(num? value, String? currency) =>
     '${(value ?? 0).toStringAsFixed(2)} ${(currency ?? 'EGP').toUpperCase()}';
@@ -1009,9 +1010,11 @@ class _SubscriptionsPanelState extends ConsumerState<SubscriptionsPanel> {
       return;
     }
     if (!mounted) return;
+    final businessDate = await ref.read(attendanceCairoBusinessDateProvider.future);
+    if (!mounted) return;
     final data = await showDialog<Map<String, dynamic>>(
       context: context,
-      builder: (_) => _SubscriptionDialog(clients: clients),
+      builder: (_) => _SubscriptionDialog(clients: clients, businessDate: businessDate),
     );
     if (data == null) return;
     try {
@@ -1033,19 +1036,22 @@ class _SubscriptionsPanelState extends ConsumerState<SubscriptionsPanel> {
       final clients = await _loadFinanceRowsPaged(
         client, table: 'clients', columns: 'id,full_name', orderColumn: 'full_name',
       );
+      final businessDate = await ref.read(attendanceCairoBusinessDateProvider.future);
       if (!mounted) return;
       final data = await showDialog<Map<String, dynamic>>(
         context: context,
         builder: (_) => _SubscriptionDialog(
           clients: clients,
           initial: row,
+          businessDate: businessDate,
         ),
       );
       if (data == null) return;
-      await client.from('client_subscriptions').update({
+      final updated = await client.from('client_subscriptions').update({
         ...data,
         'updated_at': DateTime.now().toUtc().toIso8601String(),
-      }).eq('id', row['id']);
+      }).eq('id', row['id']).select('id').maybeSingle();
+      if (updated == null) throw StateError('Subscription was not updated.');
       if (mounted) {
         setState(() => _future = _load());
         ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(codexText(context, 'تم تحديث الاشتراك.'))));
@@ -1093,8 +1099,7 @@ class _SubscriptionsPanelState extends ConsumerState<SubscriptionsPanel> {
   Future<void> _scheduleCancelAtPeriodEnd(Map<String, dynamic> row) async {
     if (!(ref.read(accessPolicyProvider).valueOrNull?.allows(CodexPermission.manageSubscriptions) ?? false)) return;
     final nextBillingDate = DateTime.tryParse(row['next_billing_date']?.toString() ?? '');
-    final now = DateTime.now();
-    final today = DateTime(now.year, now.month, now.day);
+    final today = await ref.read(attendanceCairoBusinessDateProvider.future);
     if (nextBillingDate == null || !nextBillingDate.isAfter(today)) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
@@ -1112,10 +1117,11 @@ class _SubscriptionsPanelState extends ConsumerState<SubscriptionsPanel> {
     final client = ref.read(supabaseClientProvider);
     if (client == null) return;
     try {
-      await client.from('client_subscriptions').update({
+      final updated = await client.from('client_subscriptions').update({
         'end_date': effectiveEnd.toIso8601String().substring(0, 10),
         'updated_at': DateTime.now().toUtc().toIso8601String(),
-      }).eq('id', row['id']);
+      }).eq('id', row['id']).select('id').maybeSingle();
+      if (updated == null) throw StateError('Subscription cancellation was not scheduled.');
       if (mounted) {
         setState(() => _future = _load());
         ScaffoldMessenger.of(context).showSnackBar(
@@ -1136,10 +1142,11 @@ class _SubscriptionsPanelState extends ConsumerState<SubscriptionsPanel> {
     final client = ref.read(supabaseClientProvider);
     if (client == null) return;
     try {
-      await client.from('client_subscriptions').update({
+      final updated = await client.from('client_subscriptions').update({
         'status': status,
         'updated_at': DateTime.now().toUtc().toIso8601String(),
-      }).eq('id', row['id']);
+      }).eq('id', row['id']).select('id').maybeSingle();
+      if (updated == null) throw StateError('Subscription status was not updated.');
       if (mounted) setState(() => _future = _load());
     } catch (error) {
       if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(codexText(context, 'تعذر تغيير حالة الاشتراك. تحقق من الصلاحيات والحالة الحالية.'))));
@@ -1590,8 +1597,9 @@ class _ProjectFinancialDialogState extends State<_ProjectFinancialDialog> {
 }
 
 class _SubscriptionDialog extends StatefulWidget {
-  const _SubscriptionDialog({required this.clients, this.initial});
+  const _SubscriptionDialog({required this.clients, required this.businessDate, this.initial});
   final List<Map<String, dynamic>> clients;
+  final DateTime businessDate;
   final Map<String, dynamic>? initial;
   @override
   State<_SubscriptionDialog> createState() => _SubscriptionDialogState();
@@ -1626,7 +1634,7 @@ class _SubscriptionDialogState extends State<_SubscriptionDialog> {
     super.initState();
     final initial = widget.initial;
     _interval = initial?['billing_interval']?.toString() ?? 'monthly';
-    final startDate = DateTime.tryParse(initial?['start_date']?.toString() ?? '') ?? DateTime.now();
+    final startDate = DateTime.tryParse(initial?['start_date']?.toString() ?? '') ?? widget.businessDate;
     _service = TextEditingController(text: initial?['service_name']?.toString() ?? '');
     _amount = TextEditingController(text: (initial?['amount'] ?? '').toString());
     _nextDate = TextEditingController(
@@ -1669,7 +1677,7 @@ class _SubscriptionDialogState extends State<_SubscriptionDialog> {
       ], onChanged: (v) => setState(() {
         _interval = v ?? 'monthly';
         if (widget.initial == null && !_nextDateEdited) {
-          _nextDate.text = _nextBillingDate(DateTime.now(), _interval);
+          _nextDate.text = _nextBillingDate(widget.businessDate, _interval);
         }
       })),
       const SizedBox(height: 10),
@@ -1688,11 +1696,20 @@ class _SubscriptionDialogState extends State<_SubscriptionDialog> {
       FilledButton(onPressed: () {
         final amount = double.tryParse(_amount.text.trim());
         final endDateText = _endDate.text.trim();
-        if (_clientId == null || _service.text.trim().isEmpty || amount == null || amount <= 0 || DateTime.tryParse(_nextDate.text.trim()) == null || (endDateText.isNotEmpty && DateTime.tryParse(endDateText) == null)) return;
+        final startDate = DateTime.tryParse(widget.initial?['start_date']?.toString() ?? '') ?? widget.businessDate;
+        final nextBillingDate = DateTime.tryParse(_nextDate.text.trim());
+        final endDate = endDateText.isEmpty ? null : DateTime.tryParse(endDateText);
+        String dateKey(DateTime value) => value.toIso8601String().substring(0, 10);
+        final validNextDate = nextBillingDate != null && dateKey(nextBillingDate) == _nextDate.text.trim() && !nextBillingDate.isBefore(startDate);
+        final validEndDate = endDateText.isEmpty || (endDate != null && dateKey(endDate) == endDateText && !endDate.isBefore(startDate));
+        if (_clientId == null || _service.text.trim().isEmpty || amount == null || !amount.isFinite || amount <= 0 || !validNextDate || !validEndDate) {
+          ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(codexText(context, 'راجع قيمة الاشتراك وتواريخ البداية والتجديد والانتهاء.'))));
+          return;
+        }
         Navigator.pop(context, {
           'client_id': _clientId, 'service_name': _service.text.trim(), 'amount': amount, 'currency': _currency,
           'billing_interval': _interval,
-          'start_date': widget.initial?['start_date'] ?? DateTime.now().toIso8601String().substring(0, 10),
+          'start_date': widget.initial?['start_date'] ?? dateKey(widget.businessDate),
           'next_billing_date': _nextDate.text.trim(),
           'end_date': endDateText.isEmpty ? null : endDateText,
           'status': widget.initial?['status'] ?? 'active',
