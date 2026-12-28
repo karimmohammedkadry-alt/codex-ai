@@ -857,7 +857,7 @@ class _InvoiceDialogState extends State<_InvoiceDialog> {
     super.initState();
     _client = widget.clients.first['id'] as String;
     _due = widget.businessDate.add(const Duration(days: 14));
-    _number.text = 'INV-${DateTime.now().millisecondsSinceEpoch}';
+    _number.text = 'INV-${generateUuidV4()}';
   }
 
   @override
