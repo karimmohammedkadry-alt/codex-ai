@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/providers/core_providers.dart';
 import '../../../core/security/access_policy.dart';
+import '../../attendance/presentation/attendance_cairo_business_date_provider.dart';
 
 class SalesActivityPage extends ConsumerStatefulWidget {
   const SalesActivityPage({required this.opportunityId, super.key});
@@ -79,9 +80,19 @@ class _SalesActivityPageState extends ConsumerState<SalesActivityPage> {
     final db = ref.read(supabaseClientProvider);
     final uid = db?.auth.currentUser?.id;
     if (db == null || uid == null) return;
+    DateTime businessDate;
+    try {
+      businessDate = await ref.read(attendanceCairoBusinessDateProvider.future);
+    } catch (_) {
+      if (mounted) {
+        _message('تعذر تحديد تاريخ القاهرة من الخادم. لم يتم فتح نموذج المتابعة.');
+      }
+      return;
+    }
+    if (!mounted) return;
     final values = await showDialog<Map<String, dynamic>>(
       context: context,
-      builder: (_) => const _SalesActivityDialog(),
+      builder: (_) => _SalesActivityDialog(businessDate: businessDate),
     );
     if (values == null || !mounted) return;
     try {
@@ -385,7 +396,8 @@ class _SalesActivityData {
 }
 
 class _SalesActivityDialog extends StatefulWidget {
-  const _SalesActivityDialog();
+  const _SalesActivityDialog({required this.businessDate});
+  final DateTime businessDate;
 
   @override
   State<_SalesActivityDialog> createState() => _SalesActivityDialogState();
@@ -397,7 +409,14 @@ class _SalesActivityDialogState extends State<_SalesActivityDialog> {
   final _outcome = TextEditingController();
   String _type = 'call';
   bool _needsFollowUp = false;
-  DateTime _followUp = DateTime.now().add(const Duration(days: 1));
+  late DateTime _followUp;
+
+  @override
+  void initState() {
+    super.initState();
+    final date = widget.businessDate;
+    _followUp = DateTime(date.year, date.month, date.day).add(const Duration(days: 1));
+  }
 
   @override
   void dispose() {
@@ -448,8 +467,8 @@ class _SalesActivityDialogState extends State<_SalesActivityDialog> {
                       final date = await showDatePicker(
                         context: context,
                         initialDate: _followUp,
-                        firstDate: DateTime.now(),
-                        lastDate: DateTime.now().add(const Duration(days: 365)),
+                        firstDate: DateTime(widget.businessDate.year, widget.businessDate.month, widget.businessDate.day),
+                        lastDate: DateTime(widget.businessDate.year, widget.businessDate.month, widget.businessDate.day).add(const Duration(days: 365)),
                       );
                       if (date != null && mounted) {
                         setState(() => _followUp = DateTime(date.year, date.month, date.day, 10));

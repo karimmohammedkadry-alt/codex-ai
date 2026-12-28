@@ -6,6 +6,7 @@ import '../../../core/widgets/codex_loading_skeleton.dart';
 import '../../../core/widgets/codex_page_header.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../clients/domain/client.dart';
+import '../../attendance/presentation/attendance_cairo_business_date_provider.dart';
 import '../../clients/presentation/clients_providers.dart';
 import '../../../core/providers/core_providers.dart';
 import '../../../core/utils/uuid.dart';
@@ -246,9 +247,21 @@ class CrmPage extends ConsumerWidget {
     }
     if (!context.mounted) return;
     if (clients.isEmpty) { ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(codexText(context, 'أضف عميلًا أولًا حتى تتمكن من ربط النشاط به.')))); return; }
+    DateTime businessDate;
+    try {
+      businessDate = await ref.read(attendanceCairoBusinessDateProvider.future);
+    } catch (_) {
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+          content: Text(codexText(context, 'تعذر تحديد تاريخ القاهرة من الخادم. لم يتم فتح نموذج المتابعة.')),
+        ));
+      }
+      return;
+    }
+    if (!context.mounted) return;
     final formKey = GlobalKey<FormState>();
     final title = TextEditingController(); final description = TextEditingController(); final outcome = TextEditingController();
-    var client = clients.first; var type = CrmActivityType.call; var priority = CrmPriority.medium; var due = DateTime.now().add(const Duration(days: 1)); var scheduleFollowUp = false;
+    var client = clients.first; var type = CrmActivityType.call; var priority = CrmPriority.medium; var due = DateTime(businessDate.year, businessDate.month, businessDate.day).add(const Duration(days: 1)); var scheduleFollowUp = false;
     await showDialog<void>(context: context, builder: (dialogContext) => StatefulBuilder(builder: (context, setState) => AlertDialog(
       title: Text(codexText(context, 'إضافة نشاط للعميل')),
       content: SizedBox(width: MediaQuery.sizeOf(context).width < 540 ? MediaQuery.sizeOf(context).width * .78 : 460, child: SingleChildScrollView(child: Form(key: formKey, child: Column(mainAxisSize: MainAxisSize.min, children: [
@@ -269,7 +282,7 @@ class CrmPage extends ConsumerWidget {
         ),
         if (type == CrmActivityType.followUp || scheduleFollowUp) ...[
           SizedBox(height: 10), DropdownButtonFormField<CrmPriority>(value: priority, decoration: InputDecoration(labelText: codexText(context, 'الأولوية')), items: CrmPriority.values.map((v) => DropdownMenuItem(value: v, child: Text(switch(v) { CrmPriority.low => codexText(context, 'منخفضة'), CrmPriority.medium => codexText(context, 'متوسطة'), CrmPriority.high => codexText(context, 'عالية') }))).toList(), onChanged: (v) { if(v != null) setState(() => priority = v); }),
-          const SizedBox(height: 8), ListTile(contentPadding: EdgeInsets.zero, leading: const Icon(Icons.event), title: Text(codexText(context, 'موعد المتابعة')), subtitle: Text(_date(due)), trailing: TextButton(onPressed: () async { final picked = await showDatePicker(context: context, initialDate: due, firstDate: DateTime.now().subtract(const Duration(days: 365)), lastDate: DateTime.now().add(const Duration(days: 3650))); if (picked != null && context.mounted) setState(() => due = picked); }, child: Text(codexText(context, 'تغيير')))),
+          const SizedBox(height: 8), ListTile(contentPadding: EdgeInsets.zero, leading: const Icon(Icons.event), title: Text(codexText(context, 'موعد المتابعة')), subtitle: Text(_date(due)), trailing: TextButton(onPressed: () async { final picked = await showDatePicker(context: context, initialDate: due, firstDate: DateTime(businessDate.year, businessDate.month, businessDate.day), lastDate: DateTime(businessDate.year, businessDate.month, businessDate.day).add(const Duration(days: 3650))); if (picked != null && context.mounted) setState(() => due = picked); }, child: Text(codexText(context, 'تغيير')))),
         ],
       ])))),
       actions: [TextButton(onPressed: () => Navigator.pop(dialogContext), child: Text(codexText(context, 'إلغاء'))), FilledButton(onPressed: () async {
