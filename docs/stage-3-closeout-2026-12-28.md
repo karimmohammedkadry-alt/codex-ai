@@ -1,0 +1,43 @@
+# CODEX Stage 3 — Functionality & Integrations Closeout
+
+**Assessment date:** 2026-12-28  
+**Branch:** `codex/unified-mainline-phase1-2026-12-27`  
+**Assessment:** **NOT CLOSED — implementation review progressed; production and runtime acceptance gates remain open.**
+
+## Completed on the active branch
+
+- Finance invoice reversal client uses the request-key RPC contract and preserves retry idempotency.
+- Sales, quotations, contracts, invoices, CRM, notifications, clients, projects, tasks, reports, AI panel, and social UI received source-level review and targeted lifecycle safeguards.
+- Social Edge Function source was previously compared against the active branch for five deployed functions; the comparison was exact at that review point.
+- Project/quotation invoice linkage, sales-own quotation insertion, and project payment reversal schema/RPC changes are present as branch migrations.
+- README records the branch-only changes and their scope.
+
+## Production gates still open
+
+The following migrations are present on the branch but absent from the current Supabase migration history:
+
+1. `20261228002000_link_quote_invoices_to_contract_projects.sql`
+2. `20261228003000_allow_sales_create_own_quotation_insert.sql`
+3. `20261228004000_project_payment_reversals.sql`
+
+The deployed Production reversal RPC/schema still follows the older contract, while the branch application expects the request-key contract. This must be rolled out in a coordinated, explicitly approved migration/app release. **Do not apply these migrations without separate explicit approval.**
+
+## Runtime / integration gates still open
+
+- **AI provider:** Production Edge Functions are active, but provider secrets cannot be read. The last recorded Agent run failed because no confirmed free provider was configured. A successful authenticated, user-authorized run with a confirmed free provider has not been demonstrated.
+- **AI Agent tools:** No tool execution or commercial mutation was run in this review. Runtime invocation needs a real authenticated user session; do not bypass it with service-role SQL or synthetic runs.
+- **OAuth/social:** The last verified Production snapshot had three social account rows but zero provider OAuth connections. OAuth must be configured and tested against an authorized real account.
+- **External API integrations:** The last verified Production snapshot had no configured API integration records. No external endpoint was called during this review.
+- **Weekly PDF:** The `generate-owner-weekly-pdf` Edge Function is ACTIVE (version 14 in the current function listing), but no end-to-end PDF generation/download was triggered or claimed successful.
+- **Security:** The earlier Supabase Advisor review identified 40 SECURITY DEFINER execution warnings; not all 40 were manually audited. This remains a review item, not a blanket assertion of exploitable vulnerabilities.
+
+## Verification boundaries
+
+- Branch source and selected lifecycle guards were re-fetched after commits and checked textually.
+- No Dart analyzer, tests, Flutter build, APK, device install, or runtime acceptance tests were run; these remain assigned to Stage 5 per project instructions.
+- No Production database writes, migration applications, Edge Function deployments, Secrets changes, Cron changes, Vercel builds/deployments, GitHub PRs, merges, or pushes were performed in this closeout.
+- No backup or business data was deleted.
+
+## Closure decision
+
+Stage 3 **must remain open** until the three migrations are separately approved and applied in a coordinated rollout, the AI Agent has a confirmed free provider and an authenticated successful run, and the required OAuth/API integrations receive authorized end-to-end verification. Source-level changes alone do not satisfy those acceptance criteria.
