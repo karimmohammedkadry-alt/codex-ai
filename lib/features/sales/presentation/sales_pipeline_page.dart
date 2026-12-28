@@ -1049,7 +1049,6 @@ class _QuotationDialogState extends State<_QuotationDialog> {
             final discount = double.tryParse(_discount.text.trim()) ?? 0;
             final tax = double.tryParse(_tax.text.trim()) ?? 0;
             final items = <Map<String, dynamic>>[];
-            var subtotal = 0.0;
             for (final draft in _items) {
               final description = draft.description.text.trim();
               final quantity = double.tryParse(draft.quantity.text.trim());
@@ -1059,7 +1058,6 @@ class _QuotationDialogState extends State<_QuotationDialog> {
                   unitPrice == null || unitPrice < 0) {
                 return;
               }
-              subtotal += quantity * unitPrice;
               items.add({
                 'description': description,
                 'quantity': quantity,
@@ -1067,7 +1065,7 @@ class _QuotationDialogState extends State<_QuotationDialog> {
               });
             }
             if (_number.text.trim().isEmpty ||
-                discount < 0 || discount > subtotal || tax < 0 ||
+                discount < 0 || tax < 0 ||
                 items.isEmpty) {
               return;
             }
@@ -1077,10 +1075,8 @@ class _QuotationDialogState extends State<_QuotationDialog> {
               'quote_number': _number.text.trim(),
               'status': 'draft',
               'currency': _currency,
-              'subtotal': subtotal,
               'discount_amount': discount,
               'tax_amount': tax,
-              'total_amount': subtotal - discount + tax,
               'items': items,
             });
           },
