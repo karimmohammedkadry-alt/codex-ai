@@ -33,6 +33,9 @@ class _IntegrationsPageState extends ConsumerState<IntegrationsPage> {
   }
 
   Future<void> _add() async {
+    final policy = ref.read(accessPolicyProvider).valueOrNull;
+    if (policy?.role != CodexRole.owner ||
+        policy?.allows(CodexPermission.manageIntegrations) != true) return;
     final db = ref.read(supabaseClientProvider);
     final uid = db?.auth.currentUser?.id;
     if (db == null || uid == null) return;
@@ -172,7 +175,9 @@ class _IntegrationsPageState extends ConsumerState<IntegrationsPage> {
 
   @override
   Widget build(BuildContext context) {
-    final canManage = ref.watch(accessPolicyProvider).valueOrNull?.allows(CodexPermission.manageIntegrations) ?? false;
+    final policy = ref.watch(accessPolicyProvider).valueOrNull;
+    final canManage = policy?.allows(CodexPermission.manageIntegrations) ?? false;
+    final canAdd = policy?.role == CodexRole.owner && canManage;
     return Directionality(
       textDirection: Directionality.of(context),
       child: Scaffold(
@@ -180,7 +185,7 @@ class _IntegrationsPageState extends ConsumerState<IntegrationsPage> {
           title: Text(codexText(context, 'تكاملات API والخدمات')),
           actions: [IconButton(onPressed: _refresh, icon: const Icon(Icons.refresh), tooltip: codexText(context, 'تحديث'))],
         ),
-        floatingActionButton: canManage
+        floatingActionButton: canAdd
           ? FloatingActionButton.extended(onPressed: _add, icon: const Icon(Icons.add), label: Text(codexText(context, 'إضافة تكامل')))
           : null,
         body: FutureBuilder<List<Map<String, dynamic>>>(
