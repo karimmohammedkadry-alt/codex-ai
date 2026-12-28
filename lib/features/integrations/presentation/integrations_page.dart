@@ -103,7 +103,10 @@ class _IntegrationsPageState extends ConsumerState<IntegrationsPage> {
         throw StateError(data['error'] ?? 'HTTP ${response.status}');
       }
       _refresh();
-      _message(codexText(context, 'تم تحديث إعدادات التكامل. أعد اختبار الاتصال للتأكد من الإعدادات الجديدة.'));
+      final rotateRequired = data['credentials_must_be_rotated'] == true;
+      _message(codexText(context, rotateRequired
+          ? 'تم تحديث الإعدادات. أدخل مفتاحًا جديدًا من زر تحديث المفتاح قبل اختبار الاتصال.'
+          : 'تم تحديث إعدادات التكامل. أعد اختبار الاتصال للتأكد من الإعدادات الجديدة.'));
     } catch (e) {
       if (!mounted) return;
       _message(codexText(context, 'تعذر تحديث التكامل: ${e.toString().replaceFirst('Exception: ', '')}'));
@@ -214,6 +217,26 @@ class _IntegrationsPageState extends ConsumerState<IntegrationsPage> {
     if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(value)));
   }
 
+  String _lastCheckSummary(Map<String, dynamic> row) {
+    final parts = <String>[
+      codexText(context, 'الحالة: ${_status(row['connection_status'])}'),
+    ];
+    if (row['last_checked_at'] != null) {
+      parts.add(codexText(context, 'آخر فحص: ${row['last_checked_at']}'));
+    }
+    if (row['last_status_code'] != null) {
+      parts.add('HTTP ${row['last_status_code']}');
+    }
+    if (row['last_response_ms'] != null) {
+      parts.add('${row['last_response_ms']} ms');
+    }
+    final error = row['last_error'] as String?;
+    if (error != null && error.trim().isNotEmpty) {
+      parts.add(codexText(context, 'سبب آخر فشل: ${error.trim()}'));
+    }
+    return parts.join(' • ');
+  }
+
   String _status(dynamic status) => switch (status) {
     'connected' => codexText(context, 'متصل بعد اختبار ناجح'),
     'pending' => codexText(context, 'قيد الإعداد'),
@@ -283,10 +306,7 @@ class _IntegrationsPageState extends ConsumerState<IntegrationsPage> {
                   Card(child: ListTile(
                     leading: const CircleAvatar(child: Icon(Icons.api_outlined)),
                     title: Text(row['display_name'] as String? ?? row['provider_key'], style: const TextStyle(fontWeight: FontWeight.w800)),
-                    subtitle: Text(
-                      codexText(context, 'الحالة: ${_status(row['connection_status'])}') +
-                      codexText(context, '${row['last_checked_at'] == null ? '' : '\nآخر فحص: ${row['last_checked_at']}'}'),
-                    ),
+                    subtitle: Text(_lastCheckSummary(row)),
                     isThreeLine: true,
                     trailing: (canManage || canTest || canView) ? Wrap(
                       alignment: WrapAlignment.end,
