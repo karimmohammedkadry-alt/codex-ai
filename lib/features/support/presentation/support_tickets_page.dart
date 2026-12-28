@@ -25,10 +25,18 @@ class _SupportTicketsPageState extends ConsumerState<SupportTicketsPage> {
   Future<List<Map<String,dynamic>>> _load() async {
     final db = ref.read(supabaseClientProvider);
     if (db == null) throw StateError('Supabase unavailable');
-    final rows = await db.from('support_tickets')
-      .select('id,ticket_number,title,description,category,priority,status,assigned_to_uid,created_by_uid,client_id,project_id,resolution_note,created_at,updated_at')
-      .order('updated_at', ascending: false).limit(200);
-    return rows.map((e) => Map<String,dynamic>.from(e)).toList();
+    const pageSize = 500;
+    final output = <Map<String, dynamic>>[];
+    for (var offset = 0;; offset += pageSize) {
+      final rows = await db.from('support_tickets')
+        .select('id,ticket_number,title,description,category,priority,status,assigned_to_uid,created_by_uid,client_id,project_id,resolution_note,created_at,updated_at')
+        .order('updated_at', ascending: false)
+        .order('id', ascending: true)
+        .range(offset, offset + pageSize - 1);
+      output.addAll(rows.map((row) => Map<String, dynamic>.from(row)));
+      if (rows.length < pageSize) break;
+    }
+    return output;
   }
 
   void _refresh() { if (mounted) setState(() => _future = _load()); }
@@ -238,23 +246,34 @@ class _TicketDetailsDialogState extends State<_TicketDetailsDialog> {
     _events = _loadEvents();
   }
 
-  Future<List<Map<String,dynamic>>> _loadComments() async {
-    final rows = await widget.db.from('support_ticket_comments')
-        .select('id,body,author_uid,created_at')
-        .eq('ticket_id', _ticketId)
-        .order('created_at', ascending: false)
-        .limit(100);
-    return rows.map((row) => Map<String,dynamic>.from(row)).toList();
+  Future<List<Map<String, dynamic>>> _loadTicketHistory({
+    required String table,
+    required String columns,
+  }) async {
+    const pageSize = 500;
+    final output = <Map<String, dynamic>>[];
+    for (var offset = 0;; offset += pageSize) {
+      final rows = await widget.db.from(table)
+          .select(columns)
+          .eq('ticket_id', _ticketId)
+          .order('created_at', ascending: false)
+          .order('id', ascending: false)
+          .range(offset, offset + pageSize - 1);
+      output.addAll(rows.map((row) => Map<String, dynamic>.from(row)));
+      if (rows.length < pageSize) break;
+    }
+    return output;
   }
 
-  Future<List<Map<String,dynamic>>> _loadEvents() async {
-    final rows = await widget.db.from('support_ticket_events')
-        .select('id,event_type,payload,actor_uid,created_at')
-        .eq('ticket_id', _ticketId)
-        .order('created_at', ascending: false)
-        .limit(100);
-    return rows.map((row) => Map<String,dynamic>.from(row)).toList();
-  }
+  Future<List<Map<String,dynamic>>> _loadComments() => _loadTicketHistory(
+    table: 'support_ticket_comments',
+    columns: 'id,body,author_uid,created_at',
+  );
+
+  Future<List<Map<String,dynamic>>> _loadEvents() => _loadTicketHistory(
+    table: 'support_ticket_events',
+    columns: 'id,event_type,payload,actor_uid,created_at',
+  );
 
   Future<void> _sendComment() async {
     final body = _comment.text.trim();
