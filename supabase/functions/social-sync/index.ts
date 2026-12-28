@@ -99,6 +99,26 @@ Deno.serve((req: Request) => withCodexCors(req, async () => {
     if (connectionError || !connection || connection.connection_status !== "connected") {
       return json({ error: "Connect this account through official OAuth before syncing." }, 409);
     }
+    if (connection.provider !== account.platform) {
+      return json({ error: "The stored provider connection does not match this social account." }, 409);
+    }
+    const tokenExpiry = connection.token_expires_at
+      ? Date.parse(String(connection.token_expires_at))
+      : Number.NaN;
+    if (Number.isFinite(tokenExpiry) && tokenExpiry <= Date.now()) {
+      const message = "The provider access token has expired. Reconnect the account through official OAuth.";
+      await admin.from("social_provider_connections").update({
+        connection_status: "needs_attention",
+        last_sync_error: message,
+        updated_at: new Date().toISOString(),
+      }).eq("social_account_id", accountId);
+      await admin.from("social_accounts").update({
+        connection_status: "needs_attention",
+        last_sync_error: message,
+        updated_at: new Date().toISOString(),
+      }).eq("id", accountId);
+      return json({ error: message }, 409);
+    }
 
     const requiredScopes = account.platform === "facebook"
       ? ["pages_show_list", "pages_read_engagement", "read_insights"]
