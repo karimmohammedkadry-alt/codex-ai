@@ -230,13 +230,14 @@ begin
       using errcode = '22023';
   end if;
 
-  if new.resolved_at is distinct from old.resolved_at then
-    if old.status is distinct from new.status and new.status = 'resolved' then
-      new.resolved_at := pg_catalog.clock_timestamp();
-    else
-      raise exception 'Only the resolving transition may set the resolution timestamp'
-        using errcode = '42501';
-    end if;
+  -- The resolving transition owns its timestamp. Do not require the client
+  -- to send a synthetic resolved_at value: ordinary status-only updates must
+  -- still receive a server-generated resolution time.
+  if old.status is distinct from new.status and new.status = 'resolved' then
+    new.resolved_at := pg_catalog.clock_timestamp();
+  elsif new.resolved_at is distinct from old.resolved_at then
+    raise exception 'Only the resolving transition may set the resolution timestamp'
+      using errcode = '42501';
   end if;
 
   return new;
