@@ -103,3 +103,17 @@ Branch-only remediation added:
 - `supabase/tests/api_integration_secret_reference_privileges_regression.sql` asserts that authenticated cannot insert/update the Vault reference, cannot update endpoint configuration, and retains only the expected UI write columns.
 
 Production was inspected read-only and **was not changed**. The new migration is not applied to Production. The regression SQL was added but not executed, in accordance with the Stage 5 test gate. Stage 3 remains **NOT CLOSED** until the coordinated application/database rollout and remaining runtime acceptance gates are completed.
+
+
+## Backup-retention hardening — 2026-12-28
+
+A source review found that the weekly PDF regeneration path removed previous Storage objects and replaced the only active file metadata rows. This conflicted with the project requirement to retain backups and previous versions. The currently deployed `generate-owner-weekly-pdf` Production function (ACTIVE v14) was re-fetched and still contains the old-object removal path; Production has not been changed.
+
+Branch-only remediation:
+- `20261228006000_preserve_weekly_owner_report_pdf_versions.sql` adds an Owner-readable, non-client-mutable history table for prior report-file metadata. The archive references parent reports with `ON DELETE RESTRICT`, so archived report versions prevent parent-report deletion.
+- The replacement RPC archives existing file metadata before replacing the current file rows.
+- `generate-owner-weekly-pdf` no longer removes previous PDF objects during successful regeneration. Its failure cleanup still removes only partial objects uploaded by the failed in-progress run, not prior generated report versions.
+- The Owner reports UI now displays prior archived versions and allows downloading them.
+- `supabase/tests/weekly_owner_report_version_retention_regression.sql` checks archive permissions and archive-before-replace ordering. It has not been executed; tests remain deferred to Stage 5.
+
+The migration and Edge Function changes are branch-only and have not been applied/deployed to Production. Existing Production PDF files were not deleted or modified during this review. Stage 3 remains **NOT CLOSED** pending coordinated, separately approved rollout and the remaining runtime acceptance gates.
