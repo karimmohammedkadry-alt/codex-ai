@@ -960,7 +960,7 @@ class _SubscriptionsPanelState extends ConsumerState<SubscriptionsPanel> {
     final subscriptions = await _loadFinanceRowsPaged(
       client,
       table: 'client_subscriptions',
-      columns: 'id,client_id,service_name,amount,currency,billing_interval,next_billing_date,end_date,status,notes',
+      columns: 'id,client_id,service_name,amount,currency,billing_interval,start_date,next_billing_date,end_date,status,notes',
       orderColumn: 'next_billing_date',
     );
     final clientIds = subscriptions
@@ -1056,22 +1056,79 @@ class _SubscriptionsPanelState extends ConsumerState<SubscriptionsPanel> {
   }
 
   Future<void> _confirmCancel(Map<String, dynamic> row) async {
-    final confirmed = await showDialog<bool>(
+    final hasScheduledEnd = row['end_date'] != null;
+    final choice = await showDialog<String>(
       context: context,
       builder: (dialogContext) => AlertDialog(
         title: Text(codexText(context, 'إلغاء الاشتراك؟')),
-        content: Text(codexText(context, 'سيتم إيقاف الاشتراك "${row['service_name']}". يمكنك مراجعة السجل لاحقًا.')),
+        content: Text(codexText(
+          context,
+          'اختار طريقة الإلغاء لاشتراك "${row['service_name']}". الإلغاء الفوري يوقف التجديد الآن، أما الإلغاء بنهاية الفترة فيُبقي الخدمة حتى نهاية الفترة الحالية.',
+        )),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(dialogContext, false), child: Text(codexText(context, 'رجوع'))),
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext),
+            child: Text(codexText(context, 'رجوع')),
+          ),
+          if (!hasScheduledEnd)
+            OutlinedButton(
+              onPressed: () => Navigator.pop(dialogContext, 'period_end'),
+              child: Text(codexText(context, 'بنهاية الفترة')),
+            ),
           FilledButton(
             style: FilledButton.styleFrom(backgroundColor: Colors.red),
-            onPressed: () => Navigator.pop(dialogContext, true),
-            child: Text(codexText(context, 'تأكيد الإلغاء')),
+            onPressed: () => Navigator.pop(dialogContext, 'immediate'),
+            child: Text(codexText(context, 'إلغاء فوري')),
           ),
         ],
       ),
     );
-    if (confirmed == true) await _setStatus(row, 'cancelled');
+    if (choice == 'immediate') {
+      await _setStatus(row, 'cancelled');
+    } else if (choice == 'period_end') {
+      await _scheduleCancelAtPeriodEnd(row);
+    }
+  }
+
+  Future<void> _scheduleCancelAtPeriodEnd(Map<String, dynamic> row) async {
+    if (!(ref.read(accessPolicyProvider).valueOrNull?.allows(CodexPermission.manageSubscriptions) ?? false)) return;
+    final nextBillingDate = DateTime.tryParse(row['next_billing_date']?.toString() ?? '');
+    final now = DateTime.now();
+    final today = DateTime(now.year, now.month, now.day);
+    if (nextBillingDate == null || !nextBillingDate.isAfter(today)) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(codexText(context, 'موعد التجديد وصل أو فات. حدّث الاشتراك وراجع فاتورة التجديد قبل جدولة الإلغاء.'))),
+        );
+      }
+      return;
+    }
+
+    final periodEnd = nextBillingDate.subtract(const Duration(days: 1));
+    final existingEnd = DateTime.tryParse(row['end_date']?.toString() ?? '');
+    final effectiveEnd = existingEnd != null && existingEnd.isBefore(periodEnd)
+        ? existingEnd
+        : periodEnd;
+    final client = ref.read(supabaseClientProvider);
+    if (client == null) return;
+    try {
+      await client.from('client_subscriptions').update({
+        'end_date': effectiveEnd.toIso8601String().substring(0, 10),
+        'updated_at': DateTime.now().toUtc().toIso8601String(),
+      }).eq('id', row['id']);
+      if (mounted) {
+        setState(() => _future = _load());
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(codexText(context, 'تم جدولة الإلغاء بنهاية الفترة الحالية.'))),
+        );
+      }
+    } catch (error) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(codexText(context, 'تعذر جدولة الإلغاء. راجع الصلاحيات وحالة الاشتراك.'))),
+        );
+      }
+    }
   }
 
   Future<void> _setStatus(Map<String, dynamic> row, String status) async {
@@ -1106,7 +1163,7 @@ class _SubscriptionsPanelState extends ConsumerState<SubscriptionsPanel> {
               if (canManage) IconButton(onPressed: _add, icon: const Icon(Icons.add_circle_outline), tooltip: codexText(context, 'إضافة اشتراك')),
               IconButton(onPressed: () => setState(() => _future = _load()), icon: const Icon(Icons.refresh), tooltip: codexText(context, 'تحديث')),
             ]),
-            Text(codexText(context, 'يتم تجهيز مسودة فاتورة عند موعد التجديد بعد تفعيل تحديث قاعدة البيانات؛ لا يتم تحصيل مبالغ أو خصمها تلقائيًا.'), style: TextStyle(fontSize: 11, color: Colors.blueGrey)),
+            Text(codexText(context, 'يتم تجهيز مسودة فاتورة آليًا عند موعد التجديد؛ لا يتم تحصيل أي مبالغ تلقائيًا.'), style: TextStyle(fontSize: 11, color: Colors.blueGrey)),
             const SizedBox(height: 8),
             if (rows.isEmpty) Text(codexText(context, 'لا توجد اشتراكات مسجلة حتى الآن.')),
             for (final row in rows)
