@@ -251,6 +251,7 @@ class AccessPolicy {
     if (location.startsWith('/business-center/crm')) return allows(CodexPermission.viewCrm) || allows(CodexPermission.manageCrm);
     if (location.startsWith('/business-center/sales')) return allows(CodexPermission.viewSales) || allows(CodexPermission.manageSales) || allows(CodexPermission.createOwnSales);
     if (location.startsWith('/business-center/contracts')) return allows(CodexPermission.viewContracts) || allows(CodexPermission.manageContracts);
+    if (location.startsWith('/business-center/support')) return allows(CodexPermission.viewTickets) || allows(CodexPermission.viewAllTickets) || allows(CodexPermission.createTickets) || allows(CodexPermission.manageTickets);
     if (location.startsWith('/business-center/invoices')) return allows(CodexPermission.viewFinance);
     if (location.startsWith('/operations-center/projects')) return allows(CodexPermission.viewProjects) || allows(CodexPermission.manageProjects);
     if (location.startsWith('/operations-center/tasks')) return allows(CodexPermission.viewTasks) || allows(CodexPermission.manageTasks);

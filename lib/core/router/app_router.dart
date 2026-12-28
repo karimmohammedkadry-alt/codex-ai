@@ -8,6 +8,7 @@ import '../../features/clients/presentation/clients_page.dart';
 import '../../features/clients/presentation/client_details_page.dart';
 import '../../features/clients/presentation/client_form_page.dart';
 import '../../features/clients/domain/client.dart';
+import '../../features/support/presentation/support_tickets_page.dart';
 import '../../features/tasks/presentation/tasks_page.dart';
 import '../../features/calendar/presentation/calendar_page.dart';
 import '../../features/notifications/presentation/notifications_page.dart';
@@ -113,6 +114,7 @@ final appRouterProvider = Provider<GoRouter>((ref) {
           GoRoute(path: 'crm', builder: (context, state) => const CrmPage()),
           GoRoute(path: 'sales', builder: (context, state) => const SalesPipelinePage()),
           GoRoute(path: 'contracts', builder: (context, state) => const ClientContractsPage()),
+          GoRoute(path: 'support', builder: (context, state) => const SupportTicketsPage()),
           GoRoute(path: 'invoices', redirect: (context, state) => '/finance-center/invoices'),
         ]),
         GoRoute(path: '/operations-center', name: 'operations-center', builder: (context, state) => const HubOverviewPage(hub: CodexHub.operations), routes: [
@@ -162,6 +164,7 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         GoRoute(path: '/attendance', name: 'attendance', redirect: (context, state) => '/people-center/attendance'),
         GoRoute(path: '/attendance/shifts', name: 'attendance-shifts', redirect: (context, state) => '/people-center/attendance/shifts'),
         GoRoute(path: '/contracts', name: 'contracts', redirect: (context, state) => '/business-center/contracts'),
+        GoRoute(path: '/support', name: 'support', redirect: (context, state) => '/business-center/support'),
         GoRoute(path: '/projects', name: 'projects', redirect: (context, state) => '/operations-center/projects'),
         GoRoute(path: '/knowledge', name: 'knowledge', redirect: (context, state) => '/ai-center/knowledge'),
         GoRoute(path: '/sales', name: 'sales', redirect: (context, state) => '/business-center/sales'),
