@@ -255,7 +255,7 @@ class TasksPage extends ConsumerWidget {
                                       ],
                                     ),
                                   );
-                                  if (confirmed == true) {
+                                  if (confirmed == true && context.mounted) {
                                     try {
                                       await ref.read(tasksActionsProvider).reapplyConflict(operation.operationId);
                                     } catch (error) {
@@ -495,7 +495,7 @@ class TasksPage extends ConsumerWidget {
                                       ],
                                     ),
                                   );
-                                  if (confirmed == true) {
+                                  if (confirmed == true && context.mounted) {
                                     try {
                                       await ref.read(tasksActionsProvider).delete(task.id);
                                       if (context.mounted) {
@@ -699,8 +699,9 @@ class TasksPage extends ConsumerWidget {
                       type: FileType.custom,
                       allowedExtensions: ['pdf', 'doc', 'docx'],
                     );
-                    if (file == null) return;
+                    if (file == null || !context.mounted) return;
                     final bytes = await file.readAsBytes();
+                    if (!context.mounted) return;
                     if (bytes.length > 25 * 1024 * 1024) {
                       throw Exception('الحد الأقصى لحجم الملف 25 ميجابايت.');
                     }
@@ -809,7 +810,7 @@ class TasksPage extends ConsumerWidget {
                                   ],
                                 ),
                               );
-                              if (confirmed != true) return;
+                              if (confirmed != true || !context.mounted) return;
                               try {
                                 final storagePath = file['storage_path'] as String;
                                 await client.from('task_attachments').delete().eq('id', file['id'] as String);
@@ -883,6 +884,7 @@ class TasksPage extends ConsumerWidget {
       if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(codexText(context, 'تعذر تحميل بيانات التعديل. حاول تحديث قائمة المهام.'))));
       return;
     }
+    if (!context.mounted) return;
     final updated = await showDialog<TaskItem>(
       context: context,
       builder: (_) => _TaskFormDialog(
@@ -894,7 +896,7 @@ class TasksPage extends ConsumerWidget {
         existing: existing,
       ),
     );
-    if (updated == null) return;
+    if (updated == null || !context.mounted) return;
     try {
       await ref.read(tasksActionsProvider).save(updated);
     } catch (error) {
@@ -933,6 +935,7 @@ class TasksPage extends ConsumerWidget {
       if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(codexText(context, 'تعذر تحميل قائمة الموظفين. تحقق من صلاحية عرض الفريق وحاول مرة أخرى.'))));
       return;
     }
+    if (!context.mounted) return;
     final task = await showDialog<TaskItem>(
       context: context,
       builder: (_) => _TaskFormDialog(
@@ -943,7 +946,7 @@ class TasksPage extends ConsumerWidget {
         canAssignTeam: canAssignTeam,
       ),
     );
-    if (task == null) return;
+    if (task == null || !context.mounted) return;
     try {
       await ref.read(tasksActionsProvider).save(task);
     } catch (error) {
@@ -1263,7 +1266,7 @@ class _TaskFormDialogState extends State<_TaskFormDialog> {
                     lastDate: DateTime.now().add(const Duration(days: 3650)),
                     initialDate: _start,
                   );
-                  if (picked != null) setState(() {
+                  if (picked != null && context.mounted) setState(() {
                     _start = picked;
                     if (_due != null && _due!.isBefore(_start)) _due = _start.add(const Duration(days: 1));
                   });
@@ -1283,7 +1286,7 @@ class _TaskFormDialogState extends State<_TaskFormDialog> {
                           lastDate: DateTime.now().add(const Duration(days: 3650)),
                           initialDate: _due == null || _due!.isBefore(_start) ? _start : _due!,
                         );
-                        if (picked != null) setState(() => _due = picked);
+                        if (picked != null && context.mounted) setState(() => _due = picked);
                       },
                       icon: const Icon(Icons.calendar_month),
                       label: Text(_due == null ? '${codexText(context, 'موعد التسليم')}: ${codexText(context, 'بدون موعد تسليم')}' : '${codexText(context, 'موعد التسليم')}: ${_date(_due!)}'),
