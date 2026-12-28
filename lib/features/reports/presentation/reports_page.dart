@@ -13,6 +13,7 @@ import '../../clients/presentation/clients_providers.dart';
 import '../../crm/presentation/crm_providers.dart';
 import '../../tasks/domain/task_item.dart';
 import '../../tasks/presentation/tasks_providers.dart';
+import '../../attendance/presentation/attendance_cairo_business_date_provider.dart';
 
 class _OperationsSnapshot {
   const _OperationsSnapshot({
@@ -546,9 +547,19 @@ class _EmployeeTargetsPanelState extends ConsumerState<EmployeeTargetsPanel> {
     return rows.map((row) => <String,dynamic>{...Map<String,dynamic>.from(row), 'employee_name': names[row['employee_uid']] ?? 'موظف'}).toList();
   }
   Future<void> _addTarget() async {
+    final policy = await ref.read(accessPolicyProvider.future);
+    if (!mounted) return;
+    if (!policy.allows(CodexPermission.viewTargets) ||
+        !policy.allows(CodexPermission.manageTargets)) {
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+        content: Text(codexText(context, 'لا تملك صلاحية إدارة الأهداف.')),
+      ));
+      return;
+    }
     final client = ref.read(supabaseClientProvider);
     if (client == null) return;
     try {
+      final businessDate = await ref.read(attendanceCairoBusinessDateProvider.future);
       final contacts = await client.rpc('get_chat_contacts') as List;
       final employees = contacts.map((e) => Map<String,dynamic>.from(e as Map)).where((e) => e['role'] == 'member').toList();
       if (!mounted) return;
@@ -556,7 +567,10 @@ class _EmployeeTargetsPanelState extends ConsumerState<EmployeeTargetsPanel> {
         ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(codexText(context, 'لا يوجد حساب Member نشط. أضف حساب الموظف أولًا من إدارة المستخدمين.'))));
         return;
       }
-      final data = await showDialog<Map<String,dynamic>>(context: context, builder: (_) => _TargetDialog(employees: employees));
+      final data = await showDialog<Map<String,dynamic>>(
+        context: context,
+        builder: (_) => _TargetDialog(employees: employees, businessDate: businessDate),
+      );
       if (data == null || !mounted) return;
       final uid = client.auth.currentUser?.id;
       if (uid == null) throw StateError('Your session has expired.');
@@ -571,9 +585,22 @@ class _EmployeeTargetsPanelState extends ConsumerState<EmployeeTargetsPanel> {
   }
 
   Future<void> _addTemplate() async {
+    final policy = await ref.read(accessPolicyProvider.future);
+    if (!mounted) return;
+    if (!policy.allows(CodexPermission.viewTargets) ||
+        !policy.allows(CodexPermission.manageTargets)) {
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+        content: Text(codexText(context, 'لا تملك صلاحية إدارة الأهداف.')),
+      ));
+      return;
+    }
     final client = ref.read(supabaseClientProvider);
     if (client == null) return;
     try {
+      final businessDate = await ref.read(attendanceCairoBusinessDateProvider.future);
+      final weekStart = DateTime(businessDate.year, businessDate.month, businessDate.day)
+          .subtract(Duration(days: (businessDate.weekday + 1) % 7));
+      final weekEnd = weekStart.add(const Duration(days: 6));
       final contacts = await client.rpc('get_chat_contacts') as List;
       final employees = contacts.map((e) => Map<String,dynamic>.from(e as Map)).where((e) => e['role'] == 'member').toList();
       if (!mounted) return;
@@ -583,7 +610,7 @@ class _EmployeeTargetsPanelState extends ConsumerState<EmployeeTargetsPanel> {
       }
       final data = await showDialog<Map<String,dynamic>>(
         context: context,
-        builder: (_) => _TargetTemplateDialog(employees: employees),
+        builder: (_) => _TargetTemplateDialog(employees: employees, periodStart: weekStart, periodEnd: weekEnd),
       );
       if (data == null || !mounted) return;
       final count = await client.rpc('create_employee_target_template', params: {
@@ -603,39 +630,11 @@ class _EmployeeTargetsPanelState extends ConsumerState<EmployeeTargetsPanel> {
     }
   }
 
-  Future<void> _updateActual(Map<String, dynamic> target) async {
-    final client = ref.read(supabaseClientProvider);
-    if (client == null) return;
-    final controller = TextEditingController(text: (target['actual_value'] ?? 0).toString());
-    try {
-      final value = await showDialog<double>(context: context, builder: (dialogContext) => AlertDialog(
-        title: Text('${codexText(context, 'تحديث إنجاز')} ${target['metric_label']}'),
-        content: TextField(controller: controller, keyboardType: TextInputType.number, decoration: InputDecoration(labelText: codexText(context, 'القيمة المحققة'))),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(dialogContext), child: Text(codexText(context, 'إلغاء'))),
-          FilledButton(onPressed: () {
-            final parsed = double.tryParse(controller.text.trim());
-            if (parsed != null && parsed >= 0) Navigator.pop(dialogContext, parsed);
-          }, child: Text(codexText(context, 'حفظ'))),
-        ],
-      ));
-      if (value == null || !mounted) return;
-      final updated = await client.from('employee_targets')
-          .update({'actual_value': value, 'updated_at': DateTime.now().toUtc().toIso8601String()})
-          .eq('id', target['id'])
-          .select('id')
-          .maybeSingle();
-      if (updated == null) throw StateError('Target was not updated; it may be inactive or access was denied.');
-      if (mounted) setState(() => _future = _load());
-    } catch (error) {
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(codexText(context, 'تعذر تحديث الإنجاز. تحقق من حالة الهدف والصلاحيات.'))));
-    } finally {
-      controller.dispose();
-    }
-  }
   @override
   Widget build(BuildContext context) {
-    final canManage = ref.watch(accessPolicyProvider).valueOrNull?.allows(CodexPermission.manageTargets) ?? false;
+    final policy = ref.watch(accessPolicyProvider).valueOrNull;
+    final canManage = (policy?.allows(CodexPermission.viewTargets) ?? false) &&
+        (policy?.allows(CodexPermission.manageTargets) ?? false);
     return Card(child: Padding(padding: const EdgeInsets.all(16), child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       Row(children: [
         Expanded(child: Text(codexText(context, 'الأهداف الأسبوعية والشهرية'), style: TextStyle(fontWeight: FontWeight.w900, fontSize: 16))),
@@ -660,7 +659,7 @@ class _EmployeeTargetsPanelState extends ConsumerState<EmployeeTargetsPanel> {
               Row(children: [
                 Expanded(child: Text('${row['metric_label']} • ${row['employee_name']}', style: const TextStyle(fontWeight: FontWeight.w700))),
                 Text(period, style: Theme.of(context).textTheme.bodySmall),
-                if (canManage) IconButton(onPressed: () => _updateActual(row), icon: const Icon(Icons.edit_outlined, size: 18), tooltip: codexText(context, 'تحديث الإنجاز')),
+
               ]),
               const SizedBox(height: 6),
               LinearProgressIndicator(value: ratio, minHeight: 7, borderRadius: BorderRadius.circular(8)),
@@ -675,20 +674,19 @@ class _EmployeeTargetsPanelState extends ConsumerState<EmployeeTargetsPanel> {
 }
 
 class _TargetTemplateDialog extends StatefulWidget {
-  const _TargetTemplateDialog({required this.employees});
+  const _TargetTemplateDialog({required this.employees, required this.periodStart, required this.periodEnd});
   final List<Map<String,dynamic>> employees;
+  final DateTime periodStart;
+  final DateTime periodEnd;
   @override
   State<_TargetTemplateDialog> createState() => _TargetTemplateDialogState();
 }
 class _TargetTemplateDialogState extends State<_TargetTemplateDialog> {
   String? _employee;
   String _template = 'marketing';
-  late final DateTime _start;
   @override
   void initState() {
     super.initState();
-    final now = DateTime.now();
-    _start = DateTime(now.year, now.month, now.day - ((now.weekday + 1) % 7));
     _employee = widget.employees.first['firebase_uid'] as String?;
   }
   String _employeeName(Map<String,dynamic> e) =>
@@ -720,7 +718,7 @@ class _TargetTemplateDialogState extends State<_TargetTemplateDialog> {
           onChanged: (v) => setState(() => _template = v ?? 'marketing'),
         ),
         const SizedBox(height: 12),
-        Text('${codexText(context, 'الفترة')}: ${_start.day}/${_start.month} – ${_start.add(const Duration(days: 5)).day}/${_start.add(const Duration(days: 5)).month}'),
+        Text('${codexText(context, 'الفترة')}: ${widget.periodStart.day}/${widget.periodStart.month} – ${widget.periodEnd.day}/${widget.periodEnd.month}'),
         const SizedBox(height: 4),
         Text(codexText(context, 'سيتم تجاهل المؤشرات الموجودة بالفعل لهذا الموظف ولن يتم تصفير إنجازاتها.'), style: TextStyle(fontSize: 11)),
       ])),
@@ -730,8 +728,8 @@ class _TargetTemplateDialogState extends State<_TargetTemplateDialog> {
           onPressed: _employee == null ? null : () => Navigator.pop(context, {
             'employee_uid': _employee,
             'template_key': _template,
-            'period_start': _start.toIso8601String().substring(0,10),
-            'period_end': _start.add(const Duration(days:5)).toIso8601String().substring(0,10),
+            'period_start': widget.periodStart.toIso8601String().substring(0,10),
+            'period_end': widget.periodEnd.toIso8601String().substring(0,10),
           }),
           child: Text(codexText(context, 'إنشاء الأهداف')),
         ),
@@ -741,8 +739,9 @@ class _TargetTemplateDialogState extends State<_TargetTemplateDialog> {
 }
 
 class _TargetDialog extends StatefulWidget {
-  const _TargetDialog({required this.employees});
+  const _TargetDialog({required this.employees, required this.businessDate});
   final List<Map<String,dynamic>> employees;
+  final DateTime businessDate;
   @override
   State<_TargetDialog> createState() => _TargetDialogState();
 }
@@ -773,9 +772,9 @@ class _TargetDialogState extends State<_TargetDialog> {
       FilledButton(onPressed: () {
         final value = double.tryParse(_value.text.trim());
         if (_label.text.trim().isEmpty || value == null || value <= 0 || _employee == null) return;
-        final now = DateTime.now();
+        final now = widget.businessDate;
         final start = _period == 'weekly' ? DateTime(now.year, now.month, now.day - ((now.weekday + 1) % 7)) : DateTime(now.year, now.month, 1);
-        final end = _period == 'weekly' ? start.add(const Duration(days: 5)) : DateTime(now.year, now.month + 1, 0);
+        final end = _period == 'weekly' ? start.add(const Duration(days: 6)) : DateTime(now.year, now.month + 1, 0);
         Navigator.pop(context, {
           'employee_uid': _employee, 'metric_key': _label.text.trim().toLowerCase().replaceAll(' ', '_'),
           'metric_label': _label.text.trim(), 'period_type': _period,
