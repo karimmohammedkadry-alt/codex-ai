@@ -30,7 +30,6 @@ begin
     or private.has_codex_permission('attendance.manage')
     or private.has_codex_permission('attendance.view_all')
     or private.has_codex_permission('attendance.review')
-    or private.has_codex_permission('reports.view')
     or private.has_codex_permission('reports.view_all');
 
   return query
