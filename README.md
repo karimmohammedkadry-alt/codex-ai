@@ -296,3 +296,10 @@ Production review confirms the codex-payment-receipts bucket is private, has a 1
 - Both responsive client-detail layouts now stop WhatsApp template selection and archive/restore continuations after disposal. Restore no longer reads the archived-list provider after its page has closed.
 - The clients-list assignment dialog now checks the owning page before starting the assignment RPC. This prevents a delayed dialog result from initiating a write after navigation away.
 - No CRM or client records were modified. The code changes are committed to the active branch only; no analyzer, tests, build, Production write, Edge Function deployment, or Vercel action was run.
+
+### CRM activity workflow lifecycle safeguards — branch-only (2026-12-28)
+
+- CRM activity creation now checks the page context before invalidating the clients provider after a failed client-list load. The follow-up date picker also checks its context before applying a result.
+- CRM activity deletion now requires the originating page to remain mounted after the confirmation dialog before starting the delete operation.
+- Existing save/delete repository actions remain permission/RLS-governed; this patch only prevents stale UI continuations from starting work after navigation.
+- Committed to the active branch only. No CRM activity rows were created/deleted/updated; no analyzer, tests, builds, Production writes, Edge Function deployments, or Vercel actions were run.
