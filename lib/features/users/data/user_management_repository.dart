@@ -106,6 +106,7 @@ class UserManagementRepository {
       final rows = await _client
           .from('app_users')
           .select('firebase_uid,username,full_name,email,role,is_active,department,job_title')
+          .isFilter('deleted_at', null)
           .order('full_name')
           .order('firebase_uid')
           .range(offset, offset + pageSize - 1);
