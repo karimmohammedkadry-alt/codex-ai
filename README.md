@@ -303,3 +303,9 @@ Production review confirms the codex-payment-receipts bucket is private, has a 1
 - CRM activity deletion now requires the originating page to remain mounted after the confirmation dialog before starting the delete operation.
 - Existing save/delete repository actions remain permission/RLS-governed; this patch only prevents stale UI continuations from starting work after navigation.
 - Committed to the active branch only. No CRM activity rows were created/deleted/updated; no analyzer, tests, builds, Production writes, Edge Function deployments, or Vercel actions were run.
+
+### Client export and assignment completion guards — branch-only (2026-12-28)
+
+- Client export now stops before opening the system share sheet if the page is disposed while the required audit RPC is in flight. The audit remains fail-closed: no share occurs unless the audit RPC succeeds.
+- Client assignment now checks page mounting again after the assignment RPC returns and before invalidating page-owned Riverpod providers.
+- No client rows or export files were created or changed in this review. Active-branch source changes only; no tests, analyzer, builds, Production writes, Edge Function deployments, or Vercel actions were run.
