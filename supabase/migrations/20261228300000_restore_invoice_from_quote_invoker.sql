@@ -10,10 +10,14 @@ alter function public.create_codex_invoice_from_quotation(uuid, jsonb)
 alter function public.update_codex_sales_quotation_status(uuid, text)
   security invoker;
 
+alter function public.update_codex_sales_opportunity(uuid, text, text)
+  security invoker;
+
 do $verification$
 declare
   v_is_definer boolean;
   v_quote_status_definer boolean;
+  v_opportunity_definer boolean;
   v_definition text;
   v_quote_status_definition text;
 begin
@@ -24,6 +28,15 @@ begin
 
   if v_is_definer is distinct from false then
     raise exception 'Invoice-from-quotation RPC must remain SECURITY INVOKER';
+  end if;
+
+  select p.prosecdef
+    into v_opportunity_definer
+    from pg_catalog.pg_proc p
+   where p.oid = 'public.update_codex_sales_opportunity(uuid,text,text)'::regprocedure;
+
+  if v_opportunity_definer is distinct from false then
+    raise exception 'Sales opportunity update RPC must remain SECURITY INVOKER';
   end if;
 
   select p.prosecdef
@@ -63,7 +76,11 @@ begin
      or has_function_privilege('anon',
        'public.update_codex_sales_quotation_status(uuid,text)', 'EXECUTE')
      or not has_function_privilege('authenticated',
-       'public.update_codex_sales_quotation_status(uuid,text)', 'EXECUTE') then
+       'public.update_codex_sales_quotation_status(uuid,text)', 'EXECUTE')
+     or has_function_privilege('anon',
+       'public.update_codex_sales_opportunity(uuid,text,text)', 'EXECUTE')
+     or not has_function_privilege('authenticated',
+       'public.update_codex_sales_opportunity(uuid,text,text)', 'EXECUTE') then
     raise exception 'Sales quotation RPC grants are invalid';
   end if;
 end;
