@@ -55,7 +55,8 @@ class _EmployeeTargetsPageState extends ConsumerState<EmployeeTargetsPage> {
     return DateTime(now.year, now.month, now.day).subtract(Duration(days: offset));
   }
 
-  DateTime get _weekEnd => _weekStart.add(const Duration(days: 5));
+  // Saturday through Friday is the full CODEX work week.
+  DateTime get _weekEnd => _weekStart.add(const Duration(days: 6));
 
   String _dateKey(DateTime value) =>
       '${value.year}-${value.month.toString().padLeft(2, '0')}-${value.day.toString().padLeft(2, '0')}';
