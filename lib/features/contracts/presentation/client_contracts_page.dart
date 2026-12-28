@@ -602,14 +602,18 @@ class _ClientContractsPageState extends ConsumerState<ClientContractsPage> {
             Divider(height: 1, color: Theme.of(context).dividerColor),
             const SizedBox(height: 8),
             Wrap(alignment: WrapAlignment.start, spacing: 7, runSpacing: 6, children: [
-              if (canManage || canViewDocuments)
-                if (canViewDocuments)
+              if (canViewDocuments)
                 TextButton.icon(
                   onPressed: () => _shareContractDraftPdf(c, data),
                   icon: const Icon(Icons.picture_as_pdf_outlined, size: 18),
                   label: Text(codexText(context, 'تصدير مسودة PDF')),
                 ),
-                TextButton.icon(onPressed: () => _showDocuments(c, canManage: canManage), icon: const Icon(Icons.folder_open_outlined, size: 18), label: Text(codexText(context, 'المستندات'))),
+              if (canManage || canViewDocuments)
+                TextButton.icon(
+                  onPressed: () => _showDocuments(c, canManage: canManage),
+                  icon: const Icon(Icons.folder_open_outlined, size: 18),
+                  label: Text(codexText(context, 'المستندات')),
+                ),
               if (canManage)
                 TextButton.icon(onPressed: () => _setStatus(c), icon: const Icon(Icons.sync_alt,size:18), label: Text(codexText(context, 'تغيير الحالة'))),
               if (canCreateProject && status == 'active' && c['project_id'] == null)
