@@ -342,7 +342,7 @@ class _SalesPipelinePageState extends ConsumerState<SalesPipelinePage> with Sing
       case 'draft':
         return const ['draft', 'sent', 'rejected', 'expired'];
       case 'sent':
-        return const ['draft', 'sent', 'accepted', 'rejected', 'expired'];
+        return const ['sent', 'accepted', 'rejected', 'expired'];
       default:
         return const [];
     }
