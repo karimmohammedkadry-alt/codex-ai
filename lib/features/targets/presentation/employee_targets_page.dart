@@ -90,19 +90,41 @@ class _EmployeeTargetsPageState extends ConsumerState<EmployeeTargetsPage> {
         });
         return;
       }
-      final targets = await db.from('employee_targets')
-          .select('id,employee_uid,metric_key,metric_label,department_key,period_type,period_start,period_end,target_value,actual_value,unit,notes,created_at')
-          .eq('period_start', _dateKey(_weekStart))
-          .order('created_at');
-      final targetRows = targets.map((e) => Map<String, dynamic>.from(e)).toList();
+      // PostgREST may cap responses at 1,000 rows. Page both target and
+      // progress queries so managers never see a silently truncated team view.
+      const targetPageSize = 500;
+      final targetRows = <Map<String, dynamic>>[];
+      var targetOffset = 0;
+      while (true) {
+        final page = await db.from('employee_targets')
+            .select('id,employee_uid,metric_key,metric_label,department_key,period_type,period_start,period_end,target_value,actual_value,unit,notes,created_at')
+            .eq('period_start', _dateKey(_weekStart))
+            .order('created_at')
+            .order('id')
+            .range(targetOffset, targetOffset + targetPageSize - 1);
+        targetRows.addAll(page.map((e) => Map<String, dynamic>.from(e)));
+        if (page.length < targetPageSize) break;
+        targetOffset += page.length;
+      }
+
       final ids = targetRows.map((e) => e['id'] as String).toList();
       List<Map<String, dynamic>> updates = [];
-      if (ids.isNotEmpty) {
-        final rows = await db.from('employee_target_updates')
-            .select('id,target_id,employee_uid,submitted_by_uid,progress_value,note,evidence_url,status,reviewed_by_uid,reviewed_at,review_note,created_at')
-            .inFilter('target_id', ids)
-            .order('created_at', ascending: false);
-        updates = rows.map((e) => Map<String, dynamic>.from(e)).toList();
+      const targetIdBatchSize = 200;
+      const updatePageSize = 500;
+      for (var idOffset = 0; idOffset < ids.length; idOffset += targetIdBatchSize) {
+        final batch = ids.skip(idOffset).take(targetIdBatchSize).toList();
+        var updateOffset = 0;
+        while (true) {
+          final page = await db.from('employee_target_updates')
+              .select('id,target_id,employee_uid,submitted_by_uid,progress_value,note,evidence_url,status,reviewed_by_uid,reviewed_at,review_note,created_at')
+              .inFilter('target_id', batch)
+              .order('created_at', ascending: false)
+              .order('id', ascending: false)
+              .range(updateOffset, updateOffset + updatePageSize - 1);
+          updates.addAll(page.map((e) => Map<String, dynamic>.from(e)));
+          if (page.length < updatePageSize) break;
+          updateOffset += page.length;
+        }
       }
       List<Map<String, dynamic>> employees = [];
       if (policy.allows(CodexPermission.manageTargets) &&
