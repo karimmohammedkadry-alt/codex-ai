@@ -186,6 +186,7 @@ class ClientDetailsPage extends ConsumerWidget {
       if (updated == null) {
         throw StateError(codexText(context, 'لم يتم تسجيل التحقق؛ ربما لم يعد العميل متاحًا أو لا تملك الصلاحية.'));
       }
+      if (!context.mounted) return;
       ref.invalidate(clientsProvider);
       ref.invalidate(clientByIdProvider(client.id));
       if (context.mounted) {
@@ -274,7 +275,7 @@ class ClientDetailsPage extends ConsumerWidget {
               ],
             )),
           );
-          if (selected == null) return;
+          if (selected == null || !context.mounted) return;
           message = (selected['body'] as String? ?? message)
               .replaceAll('{{client_name}}', client.name)
               .replaceAll('{{company}}', client.company)
@@ -548,11 +549,13 @@ class ClientDetailsPage extends ConsumerWidget {
                   final actions = ref.read(clientsActionsProvider);
                   if (restoring) {
                     await actions.restore(client.id);
+                    if (!context.mounted) return;
                     ref.read(clientsShowArchivedProvider.notifier).state = false;
                   } else {
                     await actions.archive(client.id);
                   }
-                  if (context.mounted) context.go('/clients');
+                  if (!context.mounted) return;
+                  context.go('/clients');
                 } catch (error) {
                   if (context.mounted) {
                     ScaffoldMessenger.of(context).showSnackBar(SnackBar(
@@ -678,7 +681,7 @@ class _ClientDetailsHero extends StatelessWidget {
               ],
             )),
           );
-          if (selected == null) return;
+          if (selected == null || !context.mounted) return;
           message = (selected['body'] as String? ?? message)
               .replaceAll('{{client_name}}', client.name)
               .replaceAll('{{company}}', client.company)
@@ -949,11 +952,13 @@ class _ClientDetailsHero extends StatelessWidget {
                   final actions = ref.read(clientsActionsProvider);
                   if (restoring) {
                     await actions.restore(client.id);
+                    if (!context.mounted) return;
                     ref.read(clientsShowArchivedProvider.notifier).state = false;
                   } else {
                     await actions.archive(client.id);
                   }
-                  if (context.mounted) context.go('/clients');
+                  if (!context.mounted) return;
+                  context.go('/clients');
                 } catch (error) {
                   if (context.mounted) {
                     ScaffoldMessenger.of(context).showSnackBar(SnackBar(
