@@ -106,6 +106,10 @@ Deno.serve((req: Request) => withCodexCors(req, async () => {
     p_permission_key: "integrations.test",
   });
   if (permissionError || canManage !== true) return json({ error: "Permission integrations.test is required" }, 403);
+  const { data: canView, error: viewPermissionError } = await userClient.rpc("has_codex_permission", {
+    p_permission_key: "integrations.view",
+  });
+  if (viewPermissionError || canView !== true) return json({ error: "Permission integrations.view is required" }, 403);
 
   const admin = createClient(url, serviceKey, { auth: { persistSession: false, autoRefreshToken: false } });
   let integrationId: string | null = null;
