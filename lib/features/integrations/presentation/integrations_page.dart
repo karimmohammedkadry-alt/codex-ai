@@ -63,7 +63,7 @@ class _IntegrationsPageState extends ConsumerState<IntegrationsPage> {
       _message(codexText(context, 'تم حفظ التكامل بنجاح. أضف بيانات المصادقة عند اختبار الاتصال.'));
       return;
     }
-    final checked = await _invokeCheck(integrationId, secret: secret);
+    final checked = await _invokeCheck(integrationId, secret: secret, showMessage: false);
     if (!mounted) return;
     _refresh();
     if (!checked) {
@@ -91,7 +91,7 @@ class _IntegrationsPageState extends ConsumerState<IntegrationsPage> {
     _refresh();
   }
 
-  Future<bool> _invokeCheck(String integrationId, {String? secret}) async {
+  Future<bool> _invokeCheck(String integrationId, {String? secret, bool showMessage = true}) async {
     final db = ref.read(supabaseClientProvider);
     if (db == null) return false;
     try {
@@ -104,13 +104,13 @@ class _IntegrationsPageState extends ConsumerState<IntegrationsPage> {
         throw StateError(data['message'] ?? data['error'] ?? 'HTTP ${response.status}');
       }
       if (data['connected'] == true) {
-        _message(codexText(context, 'الاتصال ناجح • HTTP ${data['http_status']} • ${data['response_ms']} ms'));
+        if (showMessage) _message(codexText(context, 'الاتصال ناجح • HTTP ${data['http_status']} • ${data['response_ms']} ms'));
         return true;
       }
-      _message(codexText(context, 'لم ينجح الاتصال: ${data['message'] ?? data['status'] ?? 'راجع إعدادات التكامل'}'));
+      if (showMessage) _message(codexText(context, 'لم ينجح الاتصال: ${data['message'] ?? data['status'] ?? 'راجع إعدادات التكامل'}'));
       return false;
     } catch (e) {
-      _message(codexText(context, 'تعذر اختبار الاتصال: ${e.toString().replaceFirst('Exception: ', '')}'));
+      if (showMessage) _message(codexText(context, 'تعذر اختبار الاتصال: ${e.toString().replaceFirst('Exception: ', '')}'));
       return false;
     }
   }
@@ -269,7 +269,7 @@ class _IntegrationsPageState extends ConsumerState<IntegrationsPage> {
                             onPressed: () => _testIntegration(row, rotateSecret: true),
                             icon: const Icon(Icons.key_outlined),
                           ),
-                        PopupMenuButton<String>(
+                        if (canManage) PopupMenuButton<String>(
                           onSelected: (v) => _setStatus(row, v),
                           itemBuilder: (_) => [
                             PopupMenuItem(value: 'not_configured', child: Text(codexText(context, 'غير مُهيأ'))),
