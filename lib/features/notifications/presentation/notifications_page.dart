@@ -143,7 +143,7 @@ class _NotificationTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
-    final overdue = item.category == 'task_overdue';
+    final overdue = const {'task_overdue', 'client_follow_up_overdue', 'sales_follow_up_overdue'}.contains(item.category);
     final color = overdue ? colors.error : colors.primary;
     final date = item.createdAt.toLocal();
     final dateText = date.day.toString() + '/' +
