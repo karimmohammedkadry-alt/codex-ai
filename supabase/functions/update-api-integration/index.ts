@@ -149,11 +149,6 @@ Deno.serve((req: Request) => withCodexCors(req, async () => {
       originChanged ||
       !existing.secret_reference
     );
-    const shouldDetachOldSecret = Boolean(existing.secret_reference) && (
-      authMode === "none" ||
-      previousAuthMode !== authMode ||
-      originChanged
-    );
     const checkedAt = new Date().toISOString();
     const updatePayload: Record<string, unknown> = {
         display_name: displayName,
@@ -163,8 +158,9 @@ Deno.serve((req: Request) => withCodexCors(req, async () => {
           check_mode: checkMode,
           header_name: authMode === "api_key_header" ? headerName : "x-api-key",
           expected_status: expectedStatus,
+          credentials_required: credentialsMustBeRotated,
         },
-        connection_status: "pending",
+        connection_status: credentialsMustBeRotated ? "not_configured" : "pending",
         last_checked_at: null,
         last_error: null,
         last_response_ms: null,
@@ -172,10 +168,6 @@ Deno.serve((req: Request) => withCodexCors(req, async () => {
         last_result_details: {},
         updated_at: checkedAt,
       };
-    if (shouldDetachOldSecret) {
-      // Detach the old Vault reference so credentials are never reused against a new host or auth scheme.
-      updatePayload.secret_reference = null;
-    }
     const { data: updated, error: updateError } = await admin
       .from("api_integrations")
       .update(updatePayload)
