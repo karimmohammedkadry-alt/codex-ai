@@ -194,6 +194,36 @@ class _IntegrationsPageState extends ConsumerState<IntegrationsPage> {
     }
   }
 
+  Future<void> _deleteIntegration(Map<String, dynamic> row) async {
+    final policy = ref.read(accessPolicyProvider).valueOrNull;
+    if (policy?.role != CodexRole.owner ||
+        policy?.allows(CodexPermission.manageIntegrations) != true) return;
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (_) => _DeleteIntegrationDialog(
+        displayName: row['display_name'] as String? ?? row['provider_key'] as String? ?? '',
+      ),
+    );
+    if (confirmed != true || !mounted) return;
+    final db = ref.read(supabaseClientProvider);
+    if (db == null) return;
+    try {
+      final deleted = await db.from('api_integrations')
+          .delete()
+          .eq('id', row['id'])
+          .select('id')
+          .maybeSingle();
+      if (deleted == null) {
+        throw StateError('Integration was not deleted; it may no longer exist or access was denied.');
+      }
+      _refresh();
+      _message(codexText(context, 'تم حذف التكامل وسجل اختباراته المرتبط.'));
+    } catch (e) {
+      if (!mounted) return;
+      _message(codexText(context, 'تعذر حذف التكامل. تحقق من الصلاحيات وحاول مرة أخرى.'));
+    }
+  }
+
   Future<void> _setStatus(Map<String, dynamic> row, String status) async {
     final db = ref.read(supabaseClientProvider);
     if (db == null) return;
@@ -341,6 +371,11 @@ class _IntegrationsPageState extends ConsumerState<IntegrationsPage> {
                             PopupMenuItem(value: 'disabled', child: Text(codexText(context, 'معطل'))),
                           ],
                         ),
+                        if (canAdd) IconButton(
+                          tooltip: codexText(context, 'حذف التكامل'),
+                          onPressed: () => _deleteIntegration(row),
+                          icon: const Icon(Icons.delete_outline, color: Colors.redAccent),
+                        ),
                       ],
                     ) : null,
                   )),
@@ -447,6 +482,68 @@ class _IntegrationDialogState extends State<_IntegrationDialog> {
             'secret_value': _secret.text,
           });
         }, child: Text(codexText(context, 'حفظ واختبار'))),
+      ],
+    ),
+  );
+}
+
+class _DeleteIntegrationDialog extends StatefulWidget {
+  const _DeleteIntegrationDialog({required this.displayName});
+  final String displayName;
+
+  @override
+  State<_DeleteIntegrationDialog> createState() => _DeleteIntegrationDialogState();
+}
+
+class _DeleteIntegrationDialogState extends State<_DeleteIntegrationDialog> {
+  final _confirmation = TextEditingController();
+
+  @override
+  void dispose() {
+    _confirmation.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => Directionality(
+    textDirection: Directionality.of(context),
+    child: AlertDialog(
+      title: Text(codexText(context, 'تأكيد حذف التكامل')),
+      content: SizedBox(
+        width: 420,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(codexText(context,
+              'الحذف نهائي: هيتم حذف التكامل وكل سجل اختبارات الاتصال المرتبط بيه. مش هتقدر تسترجع السجل من داخل النظام.')),
+            const SizedBox(height: 14),
+            Text(codexText(context, 'اكتب اسم التكامل للتأكيد: ${widget.displayName}')),
+            const SizedBox(height: 8),
+            TextField(
+              controller: _confirmation,
+              autofocus: true,
+              onChanged: (_) => setState(() {}),
+              decoration: InputDecoration(
+                labelText: codexText(context, 'اسم التكامل'),
+                border: const OutlineInputBorder(),
+              ),
+            ),
+          ],
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(context, false),
+          child: Text(codexText(context, 'إلغاء')),
+        ),
+        FilledButton(
+          onPressed: _confirmation.text.trim() == widget.displayName
+              ? () => Navigator.pop(context, true)
+              : null,
+          style: FilledButton.styleFrom(backgroundColor: Colors.red),
+          child: Text(codexText(context, 'حذف نهائي')),
+        ),
       ],
     ),
   );
