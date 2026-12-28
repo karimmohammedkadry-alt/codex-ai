@@ -8,6 +8,7 @@ import '../../../core/security/access_policy.dart';
 import '../../../core/theme/codex_theme.dart';
 import '../../tasks/domain/task_item.dart';
 import '../../tasks/presentation/tasks_providers.dart';
+import '../../attendance/presentation/attendance_cairo_business_date_provider.dart';
 
 final projectsListProvider = FutureProvider<List<Map<String, dynamic>>>((ref) async {
   final db = ref.watch(supabaseClientProvider);
@@ -118,6 +119,7 @@ class _ProjectsPageState extends ConsumerState<ProjectsPage> {
   @override
   Widget build(BuildContext context) {
     final policy = ref.watch(accessPolicyProvider).valueOrNull;
+    final cairoBusinessDate = ref.watch(attendanceCairoBusinessDateProvider).valueOrNull;
     final canManage = policy?.allows(CodexPermission.manageProjects) ?? false;
     return Directionality(
       textDirection: Directionality.of(context),
@@ -187,9 +189,14 @@ class _ProjectsPageState extends ConsumerState<ProjectsPage> {
               return matchesStatus && matchesSearch;
             }).toList();
             final active = projects.where((p) => p['status'] == 'active').length;
-            final overdue = projects.where((p) {
+            // Project due_date is a calendar date, not a timestamp. Compare
+            // date-only values against the server's Cairo business date so a
+            // project due today is not marked overdue after local midnight.
+            final overdue = cairoBusinessDate == null ? 0 : projects.where((p) {
               final due = DateTime.tryParse(p['due_date']?.toString() ?? '');
-              return due != null && due.isBefore(DateTime.now()) &&
+              final dueDate = due == null ? null : DateTime(due.year, due.month, due.day);
+              final today = DateTime(cairoBusinessDate.year, cairoBusinessDate.month, cairoBusinessDate.day);
+              return dueDate != null && dueDate.isBefore(today) &&
                   !['completed', 'cancelled'].contains(p['status']);
             }).length;
             return ListView(
