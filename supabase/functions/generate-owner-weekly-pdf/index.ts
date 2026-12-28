@@ -181,7 +181,6 @@ Deno.serve((req: Request) => withCodexCors(req, async () => {
   if (req.method !== "POST") return new Response("Method not allowed", { status: 405, headers: corsHeaders });
 
   const uploadedPaths: string[] = [];
-  let oldPaths: string[] = [];
   let metadataSwapped = false;
   let storageAdmin: ReturnType<typeof createClient<any>> | null = null;
 
@@ -225,16 +224,6 @@ Deno.serve((req: Request) => withCodexCors(req, async () => {
     const runPath = basePath + "/runs/" + crypto.randomUUID();
     const employees = Array.isArray(report.report_payload?.employees) ? report.report_payload.employees : [];
 
-    const { data: previousFiles, error: previousFilesError } = await admin
-      .from("weekly_owner_report_files")
-      .select("storage_path")
-      .eq("report_id", report.id);
-    if (previousFilesError) throw previousFilesError;
-    oldPaths = [...new Set([
-      ...(previousFiles ?? []).map((row) => row.storage_path).filter((value): value is string => typeof value === "string"),
-      ...(typeof report.pdf_storage_path === "string" ? [report.pdf_storage_path] : []),
-    ])];
-
     const fileRows: Record<string, unknown>[] = [];
     for (const employee of employees) {
       const uid = String(employee.employee_uid ?? "");
@@ -272,12 +261,8 @@ Deno.serve((req: Request) => withCodexCors(req, async () => {
     if (replaceError) throw replaceError;
     metadataSwapped = true;
 
-    // The metadata now points at the complete new run. Old objects are cleanup-only;
-    // a cleanup failure must not invalidate the successfully generated report.
-    if (oldPaths.length) {
-      const { error: cleanupError } = await admin.storage.from("owner-weekly-reports").remove(oldPaths);
-      if (cleanupError) console.error("Previous weekly report object cleanup failed", cleanupError);
-    }
+    // Previous PDF objects and their archived metadata are retained permanently.
+    // Do not delete historical report versions during regeneration.
 
     await admin.from("notifications").update({
       body: "تم إنشاء تقرير CODEX الأسبوعي بصيغة PDF. افتح صفحة التقارير داخل حساب Owner لتنزيله."
