@@ -1668,9 +1668,8 @@ class _SubscriptionDialogState extends State<_SubscriptionDialog> {
         DropdownMenuItem(value: 'yearly', child: Text(codexText(context, 'سنوي'))),
       ], onChanged: (v) => setState(() {
         _interval = v ?? 'monthly';
-        if (!_nextDateEdited) {
-          final anchor = DateTime.tryParse(widget.initial?['start_date']?.toString() ?? '') ?? DateTime.now();
-          _nextDate.text = _nextBillingDate(anchor, _interval);
+        if (widget.initial == null && !_nextDateEdited) {
+          _nextDate.text = _nextBillingDate(DateTime.now(), _interval);
         }
       })),
       const SizedBox(height: 10),
