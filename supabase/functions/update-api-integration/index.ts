@@ -132,20 +132,27 @@ Deno.serve((req: Request) => withCodexCors(req, async () => {
     if (!existing) return json({ error: "Integration not found." }, 404);
 
     const previousConfig = (existing.public_config ?? {}) as Record<string, unknown>;
-    const previousUrl = typeof previousConfig.health_url === "string"
-      ? new URL(previousConfig.health_url) : null;
-    const nextUrl = new URL(healthUrl);
+    let previousOrigin: string | null = null;
+    if (typeof previousConfig.health_url === "string") {
+      try {
+        previousOrigin = new URL(previousConfig.health_url).origin;
+      } catch {
+        previousOrigin = null;
+      }
+    }
+    const nextOrigin = new URL(healthUrl).origin;
     const previousAuthMode = typeof previousConfig.auth_mode === "string"
       ? previousConfig.auth_mode : "none";
+    const originChanged = previousOrigin !== nextOrigin;
     const credentialsMustBeRotated = authMode !== "none" && (
       previousAuthMode !== authMode ||
-      previousUrl?.origin !== nextUrl.origin ||
+      originChanged ||
       !existing.secret_reference
     );
     const shouldDetachOldSecret = Boolean(existing.secret_reference) && (
       authMode === "none" ||
       previousAuthMode !== authMode ||
-      previousUrl?.origin !== nextUrl.origin
+      originChanged
     );
     const checkedAt = new Date().toISOString();
     const updatePayload: Record<string, unknown> = {
