@@ -176,3 +176,68 @@ drop trigger if exists support_ticket_comments_capture_event on public.support_t
 create trigger support_ticket_comments_capture_event
 after insert on public.support_ticket_comments
 for each row execute function private.capture_support_ticket_comment_event();
+
+-- Assigned staff may progress their own tickets, but must not rewrite ticket
+-- ownership, client/project links, priority, or the original request.
+create or replace function private.guard_support_ticket_assignee_update()
+returns trigger
+language plpgsql
+set search_path to ''
+as $function$
+declare
+  v_actor_uid text := private.current_firebase_uid();
+begin
+  if private.has_codex_permission('tickets.manage'::text) then
+    return new;
+  end if;
+
+  if v_actor_uid is null
+     or not private.is_active_codex_account()
+     or old.assigned_to_uid is distinct from v_actor_uid then
+    raise exception 'Assigned ticket access is required'
+      using errcode = '42501';
+  end if;
+
+  if old.ticket_number is distinct from new.ticket_number
+     or old.client_id is distinct from new.client_id
+     or old.project_id is distinct from new.project_id
+     or old.title is distinct from new.title
+     or old.description is distinct from new.description
+     or old.category is distinct from new.category
+     or old.priority is distinct from new.priority
+     or old.assigned_to_uid is distinct from new.assigned_to_uid
+     or old.created_by_uid is distinct from new.created_by_uid
+     or old.created_at is distinct from new.created_at then
+    raise exception 'Assigned staff cannot change ticket ownership or core details'
+      using errcode = '42501';
+  end if;
+
+  if old.status in ('resolved', 'closed')
+     and new.status is distinct from old.status then
+    raise exception 'Resolved or closed tickets must be reopened by a ticket manager'
+      using errcode = '42501';
+  end if;
+
+  if new.status is distinct from old.status
+     and new.status not in ('in_progress', 'waiting_client', 'resolved') then
+    raise exception 'Assigned staff may only progress a ticket or resolve it'
+      using errcode = '42501';
+  end if;
+
+  if new.resolution_note is distinct from old.resolution_note
+     and new.status <> 'resolved' then
+    raise exception 'A resolution note can only be saved when resolving a ticket'
+      using errcode = '22023';
+  end if;
+
+  return new;
+end;
+$function$;
+
+revoke all on function private.guard_support_ticket_assignee_update()
+  from public, anon, authenticated;
+
+drop trigger if exists support_tickets_guard_assignee_update on public.support_tickets;
+create trigger support_tickets_guard_assignee_update
+before update on public.support_tickets
+for each row execute function private.guard_support_ticket_assignee_update();
