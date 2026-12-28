@@ -26,12 +26,27 @@ final attendanceRecordsProvider = FutureProvider.autoDispose<List<Map<String, dy
       .limit(60);
   final output = rows.map((row) => Map<String, dynamic>.from(row)).toList();
 
+  // Today's team summary must not be truncated by the 60-row history window.
+  // Merge every visible record for the Cairo business date into the recent list.
+  final todayKey =
+      '${cairoDate.year}-${cairoDate.month.toString().padLeft(2, '0')}-${cairoDate.day.toString().padLeft(2, '0')}';
+  final todayRows = await client
+      .from('employee_attendance')
+      .select('id,employee_uid,work_date,check_in_at,check_out_at,status,notes')
+      .eq('work_date', todayKey)
+      .order('check_in_at', ascending: false)
+      .order('id', ascending: true);
+  final knownIds = output.map((row) => row['id']).toSet();
+  for (final row in todayRows) {
+    final item = Map<String, dynamic>.from(row);
+    if (knownIds.add(item['id'])) output.add(item);
+  }
+
   // Keep the current user's attendance available for check-out even when
-  // the 60 most recent team rows do not include their record.
+  // row-level visibility or the recent-history window excludes the row.
   final uid = client.auth.currentUser?.id;
-  if (uid != null) {
-    final todayKey =
-        '${cairoDate.year}-${cairoDate.month.toString().padLeft(2, '0')}-${cairoDate.day.toString().padLeft(2, '0')}';
+  if (uid != null && !output.any((row) =>
+      row['employee_uid'] == uid && row['work_date'] == todayKey)) {
     final ownToday = await client
         .from('employee_attendance')
         .select('id,employee_uid,work_date,check_in_at,check_out_at,status,notes')
