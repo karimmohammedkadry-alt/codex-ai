@@ -282,3 +282,10 @@ Production review confirms the codex-payment-receipts bucket is private, has a 1
 - Account metric dialogs and deactivation confirmation are checked again after their asynchronous waits before accessing providers or updating state.
 - Dashboard refresh is guarded against calls after disposal; an in-flight initial load exits safely if the page closes while permissions are resolving.
 - No OAuth flow, provider token, sync job, external API call, Production setting, or deployment was changed or triggered by this UI-only patch.
+
+### CRM and notification async lifecycle hardening — branch-only (2026-12-28)
+
+- Notification read-one and read-all actions now stop after their asynchronous repository call if the page/tile has been disposed. The older-notification local update also checks that its owning page is still mounted before calling `setState`.
+- Client assignment now stops after the assignment dialog if the clients page has been disposed, avoiding a database write from a closed workflow.
+- Client detail phone-verification refresh, WhatsApp template selection, and archive/restore continuations now verify that the originating context is still mounted before using Riverpod providers or continuing navigation. Both responsive archive/restore entry points are covered.
+- Changes are committed on the active branch only. These are source-level lifecycle safeguards; no client, notification, CRM, or other business records were changed. No tests, analyzer, builds, Production writes, Edge Function deployments, or Vercel actions were run.
