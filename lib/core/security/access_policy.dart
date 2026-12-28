@@ -21,7 +21,7 @@ enum CodexPermission {
   announceTeam, viewChat, viewErp, manageTargets, viewSocial, manageSocial, createSocialContent, editSocialContent, scheduleSocialContent, publishSocialContent, deleteSocialContent, viewFinance, manageFinance, viewSubscriptions, manageSubscriptions,
   viewAttendance, viewAllAttendance, manageAttendance, reviewAttendance,
   viewContracts, manageContracts, viewKnowledge, manageKnowledge,
-  viewAutomation, manageAutomation, viewAi, manageAi, viewIntegrations, manageIntegrations,
+  viewAutomation, manageAutomation, viewAi, manageAi, viewIntegrations, manageIntegrations, testIntegrations,
   viewPhases, managePhases, viewQa, manageQa, viewBugs, createBugs, manageBugs, viewDeployments, manageDeployments, viewSales, createOwnSales, manageSales, viewInfrastructure, manageInfrastructure,
   generateWeeklyReports, viewOwnerWeeklyReports, viewTickets, viewAllTickets, createTickets, manageTickets, manageWhatsapp,
 }
@@ -83,6 +83,7 @@ String permissionKey(CodexPermission permission) {
     case CodexPermission.manageAi: return 'ai.manage';
     case CodexPermission.viewIntegrations: return 'integrations.view';
     case CodexPermission.manageIntegrations: return 'integrations.manage';
+    case CodexPermission.testIntegrations: return 'integrations.test';
     case CodexPermission.viewPhases: return 'phases.view';
     case CodexPermission.managePhases: return 'phases.manage';
     case CodexPermission.viewQa: return 'qa.view';
@@ -234,6 +235,7 @@ class AccessPolicy {
       case CodexPermission.manageAi:
       case CodexPermission.viewIntegrations:
       case CodexPermission.manageIntegrations:
+      case CodexPermission.testIntegrations:
       case CodexPermission.manageInfrastructure:
       case CodexPermission.generateWeeklyReports:
       case CodexPermission.viewOwnerWeeklyReports:
