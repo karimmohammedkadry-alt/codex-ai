@@ -26,7 +26,7 @@ class _SupportTicketsPageState extends ConsumerState<SupportTicketsPage> {
     final db = ref.read(supabaseClientProvider);
     if (db == null) throw StateError('Supabase unavailable');
     final rows = await db.from('support_tickets')
-      .select('id,ticket_number,title,description,category,priority,status,assigned_to_uid,created_by_uid,resolution_note,created_at,updated_at')
+      .select('id,ticket_number,title,description,category,priority,status,assigned_to_uid,created_by_uid,client_id,project_id,resolution_note,created_at,updated_at')
       .order('updated_at', ascending: false).limit(200);
     return rows.map((e) => Map<String,dynamic>.from(e)).toList();
   }
@@ -64,6 +64,21 @@ class _SupportTicketsPageState extends ConsumerState<SupportTicketsPage> {
       if (result == null) throw StateError('No row updated');
       _refresh();
     } catch (_) { _toast('تعذر تحديث حالة التذكرة أو لا تملك الصلاحية.'); }
+  }
+
+  Future<void> _editRelations(Map<String,dynamic> ticket) async {
+    final policy = ref.read(accessPolicyProvider).valueOrNull;
+    if (!(policy?.allows(CodexPermission.manageTickets) ?? false)) {
+      _toast('تعديل التعيين والارتباطات متاح لمسؤول التذاكر فقط.');
+      return;
+    }
+    final db = ref.read(supabaseClientProvider);
+    if (db == null) return;
+    final changed = await showDialog<bool>(
+      context: context,
+      builder: (_) => _TicketRelationsDialog(ticket: ticket, db: db),
+    );
+    if (changed == true) _refresh();
   }
 
   Future<void> _openDetails(Map<String,dynamic> ticket) async {
@@ -115,6 +130,11 @@ class _SupportTicketsPageState extends ConsumerState<SupportTicketsPage> {
                 const SizedBox(height:6),
                 Text(ticket['description']?.toString()??'',maxLines:3,overflow:TextOverflow.ellipsis),
                 const SizedBox(height:8),
+                if (canManage) Align(alignment:AlignmentDirectional.centerStart,child:TextButton.icon(
+                  onPressed:()=>_editRelations(ticket),
+                  icon:const Icon(Icons.tune_rounded,size:18),
+                  label:Text(codexText(context,'التعيين وربط العميل والمشروع')),
+                )),
                 Align(alignment:AlignmentDirectional.centerStart,child:TextButton.icon(
                   onPressed:()=>_openDetails(ticket),
                   icon:const Icon(Icons.forum_outlined,size:18),
@@ -329,4 +349,162 @@ class _TicketDetailsDialogState extends State<_TicketDetailsDialog> {
       ],
     );
   }
+}
+
+class _TicketRelationsDialog extends StatefulWidget {
+  const _TicketRelationsDialog({required this.ticket, required this.db});
+  final Map<String,dynamic> ticket;
+  final SupabaseClient db;
+
+  @override
+  State<_TicketRelationsDialog> createState() => _TicketRelationsDialogState();
+}
+
+class _TicketRelationsDialogState extends State<_TicketRelationsDialog> {
+  late Future<_TicketRelationOptions> _options;
+  String? _assignee;
+  String? _client;
+  String? _project;
+  bool _saving = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _assignee = widget.ticket['assigned_to_uid']?.toString();
+    _client = widget.ticket['client_id']?.toString();
+    _project = widget.ticket['project_id']?.toString();
+    _options = _loadOptions();
+  }
+
+  Future<_TicketRelationOptions> _loadOptions() async {
+    final results = await Future.wait<dynamic>([
+      widget.db.rpc('list_support_ticket_assignees'),
+      widget.db.from('clients').select('id,full_name,company_name').eq('is_archived', false).order('full_name').limit(300),
+      widget.db.from('projects').select('id,name').order('name').limit(300),
+    ]);
+    List<Map<String,dynamic>> rows(dynamic value) =>
+        (value as List).map((e) => Map<String,dynamic>.from(e as Map)).toList();
+    return _TicketRelationOptions(
+      assignees: rows(results[0]),
+      clients: rows(results[1]),
+      projects: rows(results[2]),
+    );
+  }
+
+  Future<void> _save() async {
+    if (_saving) return;
+    setState(() => _saving = true);
+    try {
+      final result = await widget.db.from('support_tickets').update({
+        'assigned_to_uid': _assignee,
+        'client_id': _client,
+        'project_id': _project,
+      }).eq('id', widget.ticket['id']).select('id').maybeSingle();
+      if (result == null) throw StateError('No ticket row updated');
+      if (!mounted) return;
+      Navigator.pop(context, true);
+    } catch (_) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(codexText(context,'تعذر حفظ التعيين أو الربط. تأكد من صلاحية الوصول للموظف والعميل والمشروع.'))),
+      );
+    } finally {
+      if (mounted) setState(() => _saving = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => AlertDialog(
+    title: Text(codexText(context,'تعيين وربط التذكرة')),
+    content: SizedBox(
+      width: 520,
+      child: FutureBuilder<_TicketRelationOptions>(
+        future: _options,
+        builder: (context,snapshot) {
+          if (snapshot.connectionState == ConnectionState.waiting) {
+            return const SizedBox(height:120,child:Center(child:CircularProgressIndicator()));
+          }
+          if (snapshot.hasError || !snapshot.hasData) {
+            return Text(codexText(context,'تعذر تحميل قوائم الموظفين والعملاء والمشاريع. راجع الصلاحيات وحاول مرة أخرى.'));
+          }
+          final data = snapshot.data!;
+          final assignees = [...data.assignees];
+          if (_assignee != null && !assignees.any((e)=>e['firebase_uid']?.toString()==_assignee)) {
+            assignees.add({'firebase_uid':_assignee,'full_name':'الموظف المعيّن حاليًا'});
+          }
+          final clients = [...data.clients];
+          if (_client != null && !clients.any((e)=>e['id']?.toString()==_client)) {
+            clients.add({'id':_client,'full_name':'العميل المرتبط حاليًا','company_name':null});
+          }
+          final projects = [...data.projects];
+          if (_project != null && !projects.any((e)=>e['id']?.toString()==_project)) {
+            projects.add({'id':_project,'name':'المشروع المرتبط حاليًا'});
+          }
+          return SingleChildScrollView(
+            child: Column(mainAxisSize:MainAxisSize.min,children:[
+              DropdownButtonFormField<String?>(
+                value:_assignee,
+                isExpanded:true,
+                decoration:InputDecoration(labelText:codexText(context,'الموظف المسؤول')),
+                items:[
+                  DropdownMenuItem<String?>(value:null,child:Text(codexText(context,'بدون تعيين'))),
+                  ...assignees.map((e)=>DropdownMenuItem<String?>(
+                    value:e['firebase_uid'].toString(),
+                    child:Text(e['full_name']?.toString() ?? e['firebase_uid'].toString(),overflow:TextOverflow.ellipsis),
+                  )),
+                ],
+                onChanged:(v)=>setState(()=>_assignee=v),
+              ),
+              const SizedBox(height:14),
+              DropdownButtonFormField<String?>(
+                value:_client,
+                isExpanded:true,
+                decoration:InputDecoration(labelText:codexText(context,'العميل المرتبط')),
+                items:[
+                  DropdownMenuItem<String?>(value:null,child:Text(codexText(context,'بدون عميل'))),
+                  ...clients.map((e)=>DropdownMenuItem<String?>(
+                    value:e['id'].toString(),
+                    child:Text((e['company_name']?.toString().trim().isNotEmpty==true)
+                      ? '${e['company_name']} • ${e['full_name']}'
+                      : e['full_name']?.toString() ?? e['id'].toString(),overflow:TextOverflow.ellipsis),
+                  )),
+                ],
+                onChanged:(v)=>setState(()=>_client=v),
+              ),
+              const SizedBox(height:14),
+              DropdownButtonFormField<String?>(
+                value:_project,
+                isExpanded:true,
+                decoration:InputDecoration(labelText:codexText(context,'المشروع المرتبط')),
+                items:[
+                  DropdownMenuItem<String?>(value:null,child:Text(codexText(context,'بدون مشروع'))),
+                  ...projects.map((e)=>DropdownMenuItem<String?>(
+                    value:e['id'].toString(),
+                    child:Text(e['name']?.toString() ?? e['id'].toString(),overflow:TextOverflow.ellipsis),
+                  )),
+                ],
+                onChanged:(v)=>setState(()=>_project=v),
+              ),
+              const SizedBox(height:10),
+              Text(codexText(context,'القوائم المعروضة تلتزم بصلاحيات الوصول الحالية؛ وقد لا تظهر بعض السجلات إذا لم يكن لديك حق رؤيتها.'),style:Theme.of(context).textTheme.bodySmall),
+            ]),
+          );
+        },
+      ),
+    ),
+    actions:[
+      TextButton(onPressed:_saving?null:()=>Navigator.pop(context,false),child:Text(codexText(context,'إلغاء'))),
+      FilledButton.icon(
+        onPressed:_saving?null:_save,
+        icon:_saving?const SizedBox(width:16,height:16,child:CircularProgressIndicator(strokeWidth:2)):const Icon(Icons.save_outlined),
+        label:Text(codexText(context,'حفظ')),
+      ),
+    ],
+  );
+}
+
+class _TicketRelationOptions {
+  const _TicketRelationOptions({required this.assignees,required this.clients,required this.projects});
+  final List<Map<String,dynamic>> assignees;
+  final List<Map<String,dynamic>> clients;
+  final List<Map<String,dynamic>> projects;
 }
