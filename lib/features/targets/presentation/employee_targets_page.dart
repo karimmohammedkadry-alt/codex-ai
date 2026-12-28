@@ -50,10 +50,7 @@ class _EmployeeTargetsPageState extends ConsumerState<EmployeeTargetsPage> {
   DateTime get _weekStart {
     // CODEX reporting periods follow the server's Africa/Cairo business date,
     // not the employee device timezone.
-    final now = _businessDate;
-    if (now == null) {
-      throw StateError('Cairo business date must load before calculating target periods.');
-    }
+    final now = _businessDate ?? DateTime.now();
     final offset = (now.weekday + 1) % 7; // Saturday is the first workday.
     return DateTime(now.year, now.month, now.day).subtract(Duration(days: offset));
   }
@@ -565,7 +562,7 @@ class _TargetCard extends StatelessWidget {
             Text(actual.toStringAsFixed(actual % 1 == 0 ? 0 : 1), style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w900)),
             Text(' / ${goal.toStringAsFixed(goal % 1 == 0 ? 0 : 1)}'),
             const Spacer(),
-            Text('${(ratio * 100).round()}%', style: const TextStyle(fontWeight: FontWeight.w800)),
+            Text('${(actual / goal * 100).round()}%', style: const TextStyle(fontWeight: FontWeight.w800)),
           ]),
           const SizedBox(height: 7),
           ClipRRect(borderRadius: BorderRadius.circular(10),

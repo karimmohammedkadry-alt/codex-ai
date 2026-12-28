@@ -24,6 +24,11 @@ final notificationsProvider = FutureProvider<List<CodexNotification>>((ref) asyn
             policy.allows(CodexPermission.manageTasks));
     if (!canViewTasks) return await repository.fetchNotifications();
     final tasks = await ref.watch(tasksProvider.future);
+    // A cached offline snapshot is suitable for display, but it is not a
+    // complete authoritative task set. Never use it to retire live notices.
+    if (ref.read(offlineTaskSnapshotUidProvider) != null) {
+      return await repository.fetchNotifications();
+    }
     return await repository.syncTaskNotices(tasks);
   } catch (error, stackTrace) {
     AppLogger.error('Notification loading or synchronization failed', error, stackTrace);
