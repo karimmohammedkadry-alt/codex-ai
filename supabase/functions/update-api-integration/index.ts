@@ -137,8 +137,16 @@ Deno.serve((req: Request) => withCodexCors(req, async () => {
     const nextUrl = new URL(healthUrl);
     const previousAuthMode = typeof previousConfig.auth_mode === "string"
       ? previousConfig.auth_mode : "none";
-    const credentialsMustBeRotated =
-      previousAuthMode !== authMode || previousUrl?.origin !== nextUrl.origin;
+    const credentialsMustBeRotated = authMode !== "none" && (
+      previousAuthMode !== authMode ||
+      previousUrl?.origin !== nextUrl.origin ||
+      !existing.secret_reference
+    );
+    const shouldDetachOldSecret = Boolean(existing.secret_reference) && (
+      authMode === "none" ||
+      previousAuthMode !== authMode ||
+      previousUrl?.origin !== nextUrl.origin
+    );
     const checkedAt = new Date().toISOString();
     const updatePayload: Record<string, unknown> = {
         display_name: displayName,
@@ -157,7 +165,7 @@ Deno.serve((req: Request) => withCodexCors(req, async () => {
         last_result_details: {},
         updated_at: checkedAt,
       };
-    if (credentialsMustBeRotated && existing.secret_reference) {
+    if (shouldDetachOldSecret) {
       // Detach the old Vault reference so credentials are never reused against a new host or auth scheme.
       updatePayload.secret_reference = null;
     }
