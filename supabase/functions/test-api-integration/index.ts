@@ -102,6 +102,18 @@ Deno.serve((req: Request) => withCodexCors(req, async () => {
   const userClient = createClient(url, anonKey, { global: { headers: { Authorization: authorization } } });
   const { data: authData, error: authError } = await userClient.auth.getUser();
   if (authError || !authData.user) return json({ error: "Invalid session" }, 401);
+  const { data: actor, error: actorError } = await userClient
+    .from("app_users")
+    .select("role,is_active,deleted_at")
+    .eq("firebase_uid", authData.user.id)
+    .maybeSingle();
+  if (
+    actorError || !actor || actor.role !== "owner" ||
+    actor.is_active !== true || actor.deleted_at !== null
+  ) {
+    return json({ error: "Owner access is required." }, 403);
+  }
+
   const { data: canManage, error: permissionError } = await userClient.rpc("has_codex_permission", {
     p_permission_key: "integrations.test",
   });
@@ -137,6 +149,25 @@ Deno.serve((req: Request) => withCodexCors(req, async () => {
     }
 
     const config = (integration.public_config ?? {}) as Record<string, unknown>;
+    if (body.store_secret_only === true) {
+      if (typeof body.secret !== "string" || body.secret.length === 0) {
+        return json({ error: "A secret is required for storage." }, 400);
+      }
+      if (config.auth_mode === "none") {
+        return json({ error: "This integration does not require credentials." }, 400);
+      }
+      config.credentials_required = false;
+      const { error: configError } = await admin.from("api_integrations")
+        .update({
+          public_config: config,
+          connection_status: "pending",
+          last_error: null,
+          updated_at: new Date().toISOString(),
+        })
+        .eq("id", integration.id);
+      if (configError) throw new Error("تعذر تحديث حالة بيانات المصادقة.");
+      return json({ success: true, secret_saved: true, checked: false });
+    }
     if (config.credentials_required === true && !(typeof body.secret === "string" && body.secret.length > 0)) {
       return json({ connected: false, status: "not_configured", message: "أدخل مفتاحًا جديدًا قبل اختبار الاتصال." }, 400);
     }

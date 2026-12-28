@@ -56,19 +56,33 @@ class _IntegrationsPageState extends ConsumerState<IntegrationsPage> {
       _message(codexText(context, 'لم يتم حفظ التكامل. تحقق من البيانات والصلاحيات ثم حاول مرة أخرى.'));
       return;
     }
-    if (!mounted) return;
-    _refresh();
     final authMode = (draft['public_config'] as Map)['auth_mode'] as String? ?? 'none';
-    if (authMode != 'none' && (secret == null || secret.isEmpty)) {
-      _message(codexText(context, 'تم حفظ التكامل بنجاح. أضف بيانات المصادقة عند اختبار الاتصال.'));
-      return;
+    if (authMode != 'none' && secret != null && secret.isNotEmpty) {
+      try {
+        final response = await db.functions.invoke(
+          'test-api-integration',
+          body: {
+            'integration_id': integrationId,
+            'secret': secret,
+            'store_secret_only': true,
+          },
+        );
+        final data = response.data is Map
+            ? Map<String, dynamic>.from(response.data as Map)
+            : <String, dynamic>{};
+        if (response.status < 200 || response.status >= 300 || data['secret_saved'] != true) {
+          throw StateError(data['message'] ?? data['error'] ?? 'Credential storage failed');
+        }
+      } catch (e) {
+        if (!mounted) return;
+        _refresh();
+        _message(codexText(context, 'تم حفظ التكامل، لكن تعذر حفظ مفتاح المصادقة في المخزن الآمن. استخدم زر تحديث المفتاح لإعادة المحاولة.'));
+        return;
+      }
     }
-    final checked = await _invokeCheck(integrationId, secret: secret, showMessage: false);
     if (!mounted) return;
     _refresh();
-    if (!checked) {
-      _message(codexText(context, 'تم حفظ التكامل، لكن اختبار الاتصال لم ينجح. يمكنك إعادة الاختبار لاحقًا.'));
-    }
+    _message(codexText(context, 'تم حفظ التكامل بنجاح. لم يتم إجراء أي اختبار اتصال. يمكنك الاختبار يدويًا في أي وقت.'));
   }
 
   Future<void> _editIntegration(Map<String, dynamic> row) async {
@@ -482,7 +496,7 @@ class _IntegrationDialogState extends State<_IntegrationDialog> {
             },
             'secret_value': _secret.text,
           });
-        }, child: Text(codexText(context, 'حفظ واختبار'))),
+        }, child: Text(codexText(context, 'حفظ التكامل'))),
       ],
     ),
   );
