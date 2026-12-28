@@ -865,7 +865,7 @@ class _QuotationDialogState extends State<_QuotationDialog> {
   void initState() {
     super.initState();
     _client = widget.clients.first['id'] as String;
-    _number.text = 'Q-${DateTime.now().millisecondsSinceEpoch}';
+    _number.text = 'Q-${generateUuidV4()}';
   }
 
   @override
