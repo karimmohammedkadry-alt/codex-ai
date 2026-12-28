@@ -13,6 +13,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/providers/core_providers.dart';
 import '../../../core/security/access_policy.dart';
 import '../../../core/utils/uuid.dart';
+import '../../attendance/presentation/attendance_cairo_business_date_provider.dart';
 import '../data/invoice_payment_attempt_store.dart';
 import '../../erp/data/payment_reversal_attempt_store.dart';
 
@@ -183,7 +184,15 @@ class _ClientInvoicesPageState extends ConsumerState<ClientInvoicesPage>{
       policy?.allows(CodexPermission.viewFinance) != true) return;
   final db=ref.read(supabaseClientProvider);final uid=db?.auth.currentUser?.id;if(db==null||uid==null)return;
   if(d.clients.isEmpty){_message(codexText(context, 'أضف عميلًا أولًا قبل إنشاء فاتورة.'));return;}
-  final values=await showDialog<Map<String,dynamic>>(context:context,builder:(_)=>_InvoiceDialog(clients:d.clients));
+  late final DateTime businessDate;
+  try {
+   businessDate = await ref.read(attendanceCairoBusinessDateProvider.future);
+  } catch (_) {
+   _message(codexText(context, 'تعذر تحديد تاريخ العمل بتوقيت القاهرة. لم يتم فتح إنشاء الفاتورة.'));
+   return;
+  }
+  if (!mounted) return;
+  final values=await showDialog<Map<String,dynamic>>(context:context,builder:(_)=>_InvoiceDialog(clients:d.clients,businessDate:businessDate));
   if(values==null||!mounted)return;
   final items=(values.remove('items') as List).map((item)=>Map<String,dynamic>.from(item as Map)).toList();
   try{
@@ -827,8 +836,9 @@ class _InvoiceLineDraft {
 }
 
 class _InvoiceDialog extends StatefulWidget {
-  const _InvoiceDialog({required this.clients});
+  const _InvoiceDialog({required this.clients, required this.businessDate});
   final List<Map<String,dynamic>> clients;
+  final DateTime businessDate;
   @override
   State<_InvoiceDialog> createState() => _InvoiceDialogState();
 }
@@ -840,12 +850,13 @@ class _InvoiceDialogState extends State<_InvoiceDialog> {
   final List<_InvoiceLineDraft> _lines = [_InvoiceLineDraft()];
   late String _client;
   String _currency = 'EGP';
-  DateTime _due = DateTime.now().add(const Duration(days: 14));
+  late DateTime _due;
 
   @override
   void initState() {
     super.initState();
     _client = widget.clients.first['id'] as String;
+    _due = widget.businessDate.add(const Duration(days: 14));
     _number.text = 'INV-${DateTime.now().millisecondsSinceEpoch}';
   }
 
@@ -969,8 +980,8 @@ class _InvoiceDialogState extends State<_InvoiceDialog> {
                     final date = await showDatePicker(
                       context: context,
                       initialDate: _due,
-                      firstDate: DateTime.now().subtract(const Duration(days: 365)),
-                      lastDate: DateTime.now().add(const Duration(days: 3650)),
+                      firstDate: widget.businessDate.subtract(const Duration(days: 365)),
+                      lastDate: widget.businessDate.add(const Duration(days: 3650)),
                     );
                     if (date != null) setState(() => _due = date);
                   },
@@ -1013,7 +1024,7 @@ class _InvoiceDialogState extends State<_InvoiceDialog> {
               'invoice_number': _number.text.trim(),
               'status': 'draft',
               'currency': _currency,
-              'issue_date': DateTime.now().toIso8601String().substring(0, 10),
+              'issue_date': widget.businessDate.toIso8601String().substring(0, 10),
               'due_date': _due.toIso8601String().substring(0, 10),
               'subtotal': subtotal,
               'discount_amount': discount,
