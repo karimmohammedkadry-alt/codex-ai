@@ -4,6 +4,7 @@ import '../../../core/widgets/codex_loading_skeleton.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/providers/core_providers.dart';
 import '../../../core/security/access_policy.dart';
+import '../../attendance/presentation/attendance_cairo_business_date_provider.dart';
 
 class EmployeeTargetsPage extends ConsumerStatefulWidget {
   const EmployeeTargetsPage({super.key});
@@ -14,6 +15,7 @@ class EmployeeTargetsPage extends ConsumerStatefulWidget {
 
 class _EmployeeTargetsPageState extends ConsumerState<EmployeeTargetsPage> {
   bool _loading = true;
+  DateTime? _businessDate;
   String? _error;
   List<Map<String, dynamic>> _targets = [];
   List<Map<String, dynamic>> _updates = [];
@@ -46,7 +48,9 @@ class _EmployeeTargetsPageState extends ConsumerState<EmployeeTargetsPage> {
   };
 
   DateTime get _weekStart {
-    final now = DateTime.now();
+    // CODEX reporting periods follow the server's Africa/Cairo business date,
+    // not the employee device timezone.
+    final now = _businessDate ?? DateTime.now();
     final offset = (now.weekday + 1) % 7; // Saturday is the first workday.
     return DateTime(now.year, now.month, now.day).subtract(Duration(days: offset));
   }
@@ -73,6 +77,7 @@ class _EmployeeTargetsPageState extends ConsumerState<EmployeeTargetsPage> {
     }
     setState(() { _loading = true; _error = null; });
     try {
+      _businessDate = await ref.read(attendanceCairoBusinessDateProvider.future);
       final policy = await ref.read(accessPolicyProvider.future);
       if (!policy.allows(CodexPermission.viewTargets)) {
         if (!mounted) return;
