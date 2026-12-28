@@ -45,27 +45,35 @@ class _IntegrationsPageState extends ConsumerState<IntegrationsPage> {
     if (values == null || !mounted) return;
     final draft = Map<String, dynamic>.from(values);
     final secret = (draft.remove('secret_value') as String?)?.trim();
+    String integrationId;
     try {
       final inserted = await db.from('api_integrations')
         .insert({...draft, 'created_by_uid': uid})
         .select('id').single();
-      if (!mounted) return;
-      final integrationId = inserted['id'] as String;
-      final authMode = (draft['public_config'] as Map)['auth_mode'] as String? ?? 'none';
-      if (authMode != 'none' && (secret == null || secret.isEmpty)) {
-        _refresh();
-        _message(codexText(context, 'تم حفظ التكامل. أدخل بيانات المصادقة عند الضغط على اختبار الاتصال.'));
-        return;
-      }
-      await _invokeCheck(integrationId, secret: secret);
-      _refresh();
+      integrationId = inserted['id'] as String;
     } catch (e) {
-      _message(codexText(context, 'تعذر حفظ التكامل أو التحقق من الاتصال. راجع الإعدادات وحاول مرة أخرى.'));
-      _refresh();
+      if (!mounted) return;
+      _message(codexText(context, 'لم يتم حفظ التكامل. تحقق من البيانات والصلاحيات ثم حاول مرة أخرى.'));
+      return;
+    }
+    if (!mounted) return;
+    _refresh();
+    final authMode = (draft['public_config'] as Map)['auth_mode'] as String? ?? 'none';
+    if (authMode != 'none' && (secret == null || secret.isEmpty)) {
+      _message(codexText(context, 'تم حفظ التكامل بنجاح. أضف بيانات المصادقة عند اختبار الاتصال.'));
+      return;
+    }
+    final checked = await _invokeCheck(integrationId, secret: secret);
+    if (!mounted) return;
+    _refresh();
+    if (!checked) {
+      _message(codexText(context, 'تم حفظ التكامل، لكن اختبار الاتصال لم ينجح. يمكنك إعادة الاختبار لاحقًا.'));
     }
   }
 
   Future<void> _testIntegration(Map<String, dynamic> row, {bool rotateSecret = false}) async {
+    final policy = ref.read(accessPolicyProvider).valueOrNull;
+    if (policy?.allows(CodexPermission.testIntegrations) != true) return;
     final config = Map<String, dynamic>.from(row['public_config'] as Map? ?? {});
     final authMode = config['auth_mode'] as String? ?? 'none';
     String? secret;
@@ -83,9 +91,9 @@ class _IntegrationsPageState extends ConsumerState<IntegrationsPage> {
     _refresh();
   }
 
-  Future<void> _invokeCheck(String integrationId, {String? secret}) async {
+  Future<bool> _invokeCheck(String integrationId, {String? secret}) async {
     final db = ref.read(supabaseClientProvider);
-    if (db == null) return;
+    if (db == null) return false;
     try {
       final body = <String, dynamic>{'integration_id': integrationId};
       if (secret != null && secret.isNotEmpty) body['secret'] = secret;
@@ -97,11 +105,13 @@ class _IntegrationsPageState extends ConsumerState<IntegrationsPage> {
       }
       if (data['connected'] == true) {
         _message(codexText(context, 'الاتصال ناجح • HTTP ${data['http_status']} • ${data['response_ms']} ms'));
-      } else {
-        _message(codexText(context, 'لم ينجح الاتصال: ${data['message'] ?? data['status'] ?? 'راجع إعدادات التكامل'}'));
+        return true;
       }
+      _message(codexText(context, 'لم ينجح الاتصال: ${data['message'] ?? data['status'] ?? 'راجع إعدادات التكامل'}'));
+      return false;
     } catch (e) {
-      _message(codexText(context, 'تعذر اختبار الاتصال الآن. حاول مرة أخرى.'));
+      _message(codexText(context, 'تعذر اختبار الاتصال: ${e.toString().replaceFirst('Exception: ', '')}'));
+      return false;
     }
   }
 
@@ -177,6 +187,8 @@ class _IntegrationsPageState extends ConsumerState<IntegrationsPage> {
   Widget build(BuildContext context) {
     final policy = ref.watch(accessPolicyProvider).valueOrNull;
     final canManage = policy?.allows(CodexPermission.manageIntegrations) ?? false;
+    final canTest = policy?.allows(CodexPermission.testIntegrations) ?? false;
+    final canView = policy?.allows(CodexPermission.viewIntegrations) ?? false;
     final canAdd = policy?.role == CodexRole.owner && canManage;
     return Directionality(
       textDirection: Directionality.of(context),
@@ -237,21 +249,21 @@ class _IntegrationsPageState extends ConsumerState<IntegrationsPage> {
                       codexText(context, '${row['last_checked_at'] == null ? '' : '\nآخر فحص: ${row['last_checked_at']}'}'),
                     ),
                     isThreeLine: true,
-                    trailing: canManage ? Wrap(
+                    trailing: (canManage || canTest || canView) ? Wrap(
                       alignment: WrapAlignment.end,
                       spacing: 0,
                       children: [
-                        IconButton(
+                        if (canTest) IconButton(
                           tooltip: codexText(context, 'اختبار الاتصال'),
                           onPressed: () => _testIntegration(row),
                           icon: const Icon(Icons.play_circle_outline),
                         ),
-                        IconButton(
+                        if (canView) IconButton(
                           tooltip: codexText(context, 'سجل الاختبارات'),
                           onPressed: () => _showHistory(row),
                           icon: const Icon(Icons.history),
                         ),
-                        if (((row['public_config'] as Map?)?['auth_mode'] as String? ?? 'none') != 'none')
+                        if (canTest && ((row['public_config'] as Map?)?['auth_mode'] as String? ?? 'none') != 'none')
                           IconButton(
                             tooltip: codexText(context, 'تحديث المفتاح'),
                             onPressed: () => _testIntegration(row, rotateSecret: true),
