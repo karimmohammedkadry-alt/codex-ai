@@ -317,3 +317,9 @@ Production review confirms the codex-payment-receipts bucket is private, has a 1
 - Task deletion and attachment deletion now require the owning context to remain mounted after confirmation. Attachment upload stops after file selection/read if the task sheet has been dismissed.
 - Task edit/create flows now check context mounting before opening forms after asynchronous data loading and before saving dialog results. Task date pickers check mounting before applying selected dates.
 - These are branch-only UI lifecycle guards. They do not claim end-to-end report PDF, project, or task service verification. No tests, analyzer, builds, Production writes, Edge Function deployments, GitHub PR/merge/push, or Vercel actions were run.
+
+### AI and task dependency lifecycle follow-up — branch-only (2026-12-28)
+
+- The AI Assistant refresh callback now checks that its owning page remains mounted before replacing its data Future after an asynchronous request.
+- The task dependency editor now stops after loading candidate/dependency rows if the task page has been dismissed, before opening the editor dialog.
+- No AI request, approval, execution, automation trigger, task mutation, or business-data operation was run as part of this review. Source changes only on the active branch; tests/analyzer/builds and Production writes remain deferred/unauthorized.
