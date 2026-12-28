@@ -35,13 +35,13 @@ class _EmployeeTargetsPageState extends ConsumerState<EmployeeTargetsPage> {
     'marketing_partnerships': {'department': 'marketing', 'label': 'فرص شراكة', 'target': 3},
     'marketing_ideas': {'department': 'marketing', 'label': 'أفكار تسويقية', 'target': 3},
     'sales_outreach': {'department': 'sales', 'label': 'رسائل تواصل أولية', 'target': 15},
-    'sales_follow_ups': {'department': 'sales', 'label': 'متابعات العملاء', 'target': 10},
+    'sales_followups': {'department': 'sales', 'label': 'متابعات العملاء', 'target': 10},
     'sales_serious_conversations': {'department': 'sales', 'label': 'محادثات جادة', 'target': 5},
     'sales_meetings': {'department': 'sales', 'label': 'اجتماعات', 'target': 2},
     'sales_proposals': {'department': 'sales', 'label': 'عروض أسعار مرسلة', 'target': 2},
     'page_videos': {'department': 'page_management', 'label': 'فيديوهات منشورة', 'target': 5},
     'page_inbox_days': {'department': 'page_management', 'label': 'أيام متابعة الرسائل والتعليقات', 'target': 6},
-    'page_competitor_pages': {'department': 'page_management', 'label': 'صفحات منافسين تمت مراجعتها', 'target': 3},
+    'page_competitor_reviews': {'department': 'page_management', 'label': 'صفحات منافسين تمت مراجعتها', 'target': 3},
     'page_content_ideas': {'department': 'page_management', 'label': 'أفكار محتوى', 'target': 5},
   };
 
