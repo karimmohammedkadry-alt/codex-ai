@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:printing/printing.dart';
 import '../../../core/localization/codex_localization.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -8,6 +9,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../../core/providers/core_providers.dart';
 import '../../../core/security/access_policy.dart';
+import '../../attendance/presentation/attendance_cairo_business_date_provider.dart';
+import 'contract_draft_pdf_builder.dart';
 
 class ClientContractsPage extends ConsumerStatefulWidget {
   const ClientContractsPage({super.key});
@@ -365,6 +368,35 @@ class _ClientContractsPageState extends ConsumerState<ClientContractsPage> {
     );
   }
 
+  Future<void> _shareContractDraftPdf(Map<String, dynamic> contract, _ContractsData data) async {
+    Map<String, dynamic>? client;
+    for (final row in data.clients) {
+      if (row['id'] == contract['client_id']) { client = row; break; }
+    }
+    final clientName = client?['company_name']?.toString().trim().isNotEmpty == true
+        ? client!['company_name'].toString()
+        : client?['full_name']?.toString() ?? 'عميل غير معروف';
+    try {
+      final businessDate = await ref.read(attendanceCairoBusinessDateProvider.future);
+      final bytes = await buildCodexContractDraftPdf(
+        contract: contract,
+        clientName: clientName,
+        issueDate: businessDate.toIso8601String().substring(0, 10),
+      );
+      final rawName = contract['contract_number']?.toString().trim().isNotEmpty == true
+          ? contract['contract_number'].toString()
+          : contract['id']?.toString() ?? 'draft';
+      final safeName = rawName.replaceAll(RegExp(r'[^A-Za-z0-9._-]'), '_');
+      await Printing.sharePdf(bytes: bytes, filename: 'CODEX-CONTRACT-$safeName.pdf');
+    } catch (_) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(codexText(context, 'تعذر إنشاء أو مشاركة مسودة العقد. حاول مرة أخرى.'))),
+        );
+      }
+    }
+  }
+
   Future<void> _createProjectFromContract(Map<String,dynamic> contract) async {
     final policy = ref.read(accessPolicyProvider).valueOrNull;
     if (policy?.allows(CodexPermission.manageContracts) != true ||
@@ -571,6 +603,12 @@ class _ClientContractsPageState extends ConsumerState<ClientContractsPage> {
             const SizedBox(height: 8),
             Wrap(alignment: WrapAlignment.start, spacing: 7, runSpacing: 6, children: [
               if (canManage || canViewDocuments)
+                if (canViewDocuments)
+                TextButton.icon(
+                  onPressed: () => _shareContractDraftPdf(c, data),
+                  icon: const Icon(Icons.picture_as_pdf_outlined, size: 18),
+                  label: Text(codexText(context, 'تصدير مسودة PDF')),
+                ),
                 TextButton.icon(onPressed: () => _showDocuments(c, canManage: canManage), icon: const Icon(Icons.folder_open_outlined, size: 18), label: Text(codexText(context, 'المستندات'))),
               if (canManage)
                 TextButton.icon(onPressed: () => _setStatus(c), icon: const Icon(Icons.sync_alt,size:18), label: Text(codexText(context, 'تغيير الحالة'))),
