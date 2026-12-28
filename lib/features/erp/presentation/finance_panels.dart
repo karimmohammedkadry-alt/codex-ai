@@ -596,7 +596,7 @@ class _FinanceOperationsPanelState extends ConsumerState<FinanceOperationsPanel>
                       ))),
                       DataCell(Text(codexText(context, _paymentType(payment['payment_type'])))),
                       DataCell(Text(codexText(context, payment['status'] == 'paid' ? 'مدفوعة' : payment['status'] == 'void' ? 'ملغاة' : 'معلقة'))),
-                      DataCell(Text("${(payment['amount'] as num?)?.toStringAsFixed(2) ?? '0.00'} ${payment['currency'] ?? 'EGP}", style: const TextStyle(fontWeight: FontWeight.w800))),
+                      DataCell(Text("${(payment['amount'] as num?)?.toStringAsFixed(2) ?? '0.00'} ${payment['currency'] ?? 'EGP'}", style: const TextStyle(fontWeight: FontWeight.w800))),
                       DataCell(Row(mainAxisSize: MainAxisSize.min, children: [
                         if (canManage && payment['status'] == 'pending' && payment['invoice_id'] == null)
                           PopupMenuButton<String>(
@@ -735,7 +735,7 @@ class _FinanceOperationsPanelState extends ConsumerState<FinanceOperationsPanel>
                         maxLines: 1, overflow: TextOverflow.ellipsis,
                       ))),
                       DataCell(Text(expense['expense_date']?.toString() ?? '—')),
-                      DataCell(Text("${(expense['amount'] as num?)?.toStringAsFixed(2) ?? '0.00'} ${expense['currency'] ?? 'EGP}", style: const TextStyle(fontWeight: FontWeight.w800))),
+                      DataCell(Text("${(expense['amount'] as num?)?.toStringAsFixed(2) ?? '0.00'} ${expense['currency'] ?? 'EGP'}", style: const TextStyle(fontWeight: FontWeight.w800))),
                       DataCell(canManage ? IconButton(
                         tooltip: codexText(context, 'تعديل المصروف'),
                         onPressed: () => _editExpense(expense, data.projects),
@@ -1175,7 +1175,7 @@ class _SubscriptionsPanelState extends ConsumerState<SubscriptionsPanel> {
                 trailing: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Text("${(row['amount'] as num?)?.toStringAsFixed(0) ?? '0'} ${row['currency'] ?? 'EGP'}'),
+                    Text("${(row['amount'] as num?)?.toStringAsFixed(0) ?? '0'} ${row['currency'] ?? 'EGP'}"),
                     if (canManage) PopupMenuButton<String>(
                       tooltip: codexText(context, 'إدارة الاشتراك'),
                       onSelected: (action) {
