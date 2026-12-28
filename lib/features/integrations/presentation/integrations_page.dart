@@ -140,7 +140,7 @@ class _IntegrationsPageState extends ConsumerState<IntegrationsPage> {
       final body = <String, dynamic>{'integration_id': integrationId};
       if (secret != null && secret.isNotEmpty) body['secret'] = secret;
       final response = await db.functions.invoke('test-api-integration', body: body);
-      if (!mounted) return;
+      if (!mounted) return false;
       final data = response.data is Map ? Map<String, dynamic>.from(response.data as Map) : <String, dynamic>{};
       if (response.status < 200 || response.status >= 300) {
         throw StateError(data['message'] ?? data['error'] ?? 'HTTP ${response.status}');
