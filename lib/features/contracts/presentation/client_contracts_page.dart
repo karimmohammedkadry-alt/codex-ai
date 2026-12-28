@@ -602,7 +602,7 @@ class _ClientContractsPageState extends ConsumerState<ClientContractsPage> {
             Divider(height: 1, color: Theme.of(context).dividerColor),
             const SizedBox(height: 8),
             Wrap(alignment: WrapAlignment.start, spacing: 7, runSpacing: 6, children: [
-              if (canViewDocuments)
+              if (canManage || canViewDocuments)
                 TextButton.icon(
                   onPressed: () => _shareContractDraftPdf(c, data),
                   icon: const Icon(Icons.picture_as_pdf_outlined, size: 18),
