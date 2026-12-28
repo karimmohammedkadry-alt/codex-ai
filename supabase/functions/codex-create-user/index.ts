@@ -115,9 +115,17 @@ Deno.serve(async (req) => {
 
   const admin: any = createClient(url, serviceKey, { auth: { autoRefreshToken: false, persistSession: false } });
   const { data: callerRow, error: callerLookupError } = await admin
-    .from('app_users').select('role,is_active').eq('firebase_uid', caller.id).maybeSingle();
-  if (callerLookupError || callerRow?.role !== 'owner' || callerRow?.is_active !== true) {
-    return json({ error: 'Only an active Owner can create accounts' }, 403, origin);
+    .from('app_users')
+    .select('role,is_active,deleted_at')
+    .eq('firebase_uid', caller.id)
+    .maybeSingle();
+  if (
+    callerLookupError ||
+    callerRow?.role !== 'owner' ||
+    callerRow?.is_active !== true ||
+    callerRow?.deleted_at != null
+  ) {
+    return json({ error: 'Only an active, non-deleted Owner can create accounts' }, 403, origin);
   }
 
   let input: Record<string, unknown>;
