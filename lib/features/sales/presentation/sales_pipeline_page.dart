@@ -91,15 +91,24 @@ class _SalesPipelinePageState extends ConsumerState<SalesPipelinePage> with Sing
     final quotationItems = <String, List<Map<String, dynamic>>>{};
     if (quotations.isNotEmpty) {
       try {
-        final itemRows = await db
-            .from('sales_quotation_items')
-            .select('id,quotation_id,description,quantity,unit_price,line_total')
-            .inFilter('quotation_id', quotations.map((quote) => quote['id']).toList())
-            .order('created_at', ascending: true);
-        for (final raw in itemRows) {
-          final item = Map<String, dynamic>.from(raw);
-          final quoteId = item['quotation_id']?.toString();
-          if (quoteId != null) quotationItems.putIfAbsent(quoteId, () => []).add(item);
+        for (var offset = 0; offset < quotations.length; offset += 100) {
+          final quoteIds = quotations
+              .skip(offset)
+              .take(100)
+              .map((quote) => quote['id'])
+              .toList();
+          final itemRows = await db
+              .from('sales_quotation_items')
+              .select('id,quotation_id,description,quantity,unit_price,line_total')
+              .inFilter('quotation_id', quoteIds)
+              .order('created_at', ascending: true);
+          for (final raw in itemRows) {
+            final item = Map<String, dynamic>.from(raw);
+            final quoteId = item['quotation_id']?.toString();
+            if (quoteId != null) {
+              quotationItems.putIfAbsent(quoteId, () => []).add(item);
+            }
+          }
         }
       } catch (_) {
         // Keep the sales pipeline available if PDF-only item enrichment fails.
@@ -370,7 +379,9 @@ class _SalesPipelinePageState extends ConsumerState<SalesPipelinePage> with Sing
         issueDate: businessDate.toIso8601String().substring(0, 10),
         items: items,
       );
-      await Printing.sharePdf(bytes: bytes, filename: 'CODEX-${quote['quote_number']}.pdf');
+      final rawName = quote['quote_number']?.toString() ?? 'quotation';
+      final safeName = rawName.replaceAll(RegExp(r'[^A-Za-z0-9._-]'), '_');
+      await Printing.sharePdf(bytes: bytes, filename: 'CODEX-$safeName.pdf');
     } catch (_) {
       if (mounted) _message('تعذر إنشاء أو مشاركة ملف عرض السعر. تأكد من توفر بيانات البنود وحاول مرة أخرى.');
     }
