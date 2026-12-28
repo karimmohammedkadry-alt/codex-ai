@@ -89,9 +89,11 @@ class ReportsPage extends ConsumerWidget {
           ])),
           data: (data) {
             final now = DateTime.now();
+            final cairoBusinessDate = ref.watch(attendanceCairoBusinessDateProvider).valueOrNull ??
+                DateTime(now.year, now.month, now.day);
             final completed = data.tasks.where((t) => t.status == TaskStatus.done).length;
             final overdue = data.tasks.where((t) => t.status != TaskStatus.done && t.status != TaskStatus.cancelled && t.dueAt?.isBefore(now) == true).length;
-            final dueToday = data.tasks.where((t) => t.status != TaskStatus.done && t.status != TaskStatus.cancelled && t.dueAt != null && t.dueAt!.year == now.year && t.dueAt!.month == now.month && t.dueAt!.day == now.day).length;
+            final dueToday = data.tasks.where((t) => t.status != TaskStatus.done && t.status != TaskStatus.cancelled && t.dueAt != null && t.dueAt!.year == cairoBusinessDate.year && t.dueAt!.month == cairoBusinessDate.month && t.dueAt!.day == cairoBusinessDate.day).length;
             final countableTasks = data.tasks.where((t) => t.status != TaskStatus.cancelled).length;
             final completion = countableTasks == 0 ? 0.0 : completed / countableTasks;
             return ListView(padding: const EdgeInsets.fromLTRB(16, 18, 16, 32), children: [

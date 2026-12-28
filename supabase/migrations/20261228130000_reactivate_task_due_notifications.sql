@@ -14,7 +14,7 @@ as $function$
 declare
   v_uid text := private.current_firebase_uid();
 begin
-  if v_uid is null then
+  if v_uid is null or not private.is_active_codex_account() then
     raise exception 'An active authenticated CODEX account is required'
       using errcode = '42501';
   end if;
