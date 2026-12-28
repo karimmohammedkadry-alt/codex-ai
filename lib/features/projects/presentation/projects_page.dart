@@ -615,6 +615,7 @@ class _ProjectWorkspaceState extends ConsumerState<_ProjectWorkspace> {
           .eq('id', widget.project['id'])
           .select('id')
           .maybeSingle();
+      if (!mounted) return;
       if (updated == null) {
         throw StateError('لم يتم تحديث المشروع؛ ربما لم يعد متاحًا أو لا تملك الصلاحية.');
       }
@@ -658,6 +659,7 @@ class _ProjectWorkspaceState extends ConsumerState<_ProjectWorkspace> {
         'p_project_id': widget.project['id'],
         'p_task': values,
       });
+      if (!mounted) return;
       _refresh();
       if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(codexText(context, 'تمت إضافة المهمة للمشروع'))));
     } catch (error) {
