@@ -41,3 +41,21 @@ The deployed Production reversal RPC/schema still follows the older contract, wh
 ## Closure decision
 
 Stage 3 **must remain open** until the three migrations are separately approved and applied in a coordinated rollout, the AI Agent has a confirmed free provider and an authenticated successful run, and the required OAuth/API integrations receive authorized end-to-end verification. Source-level changes alone do not satisfy those acceptance criteria.
+
+
+## Additional verification — 2026-12-28
+
+- Re-fetched all eight relevant deployed Edge Function entrypoints from Supabase Production and compared their full source text with the active branch:
+  - `codex-ai-assistant` v19 — exact match.
+  - `codex-ai-agent-runtime` v15 — exact match.
+  - `codex-ai-automation-worker` v3 — exact match.
+  - `social-oauth-start` v8 — exact match.
+  - `social-oauth-callback` v8 — exact match.
+  - `social-sync` v9 — exact match.
+  - `social-sync-scheduler` v9 — exact match.
+  - `test-api-integration` v13 — exact match.
+- Rechecked Production schema using read-only SQL: the legacy payment-reversal RPC exists; the request-key RPC does not; `client_payment_reversals.project_id` and `request_key` columns do not exist.
+- Rechecked Supabase migration history: the three Stage 3 migrations listed above remain unapplied.
+- GitHub commit status for the reviewed branch commit reports three Vercel checks in failure state, each linking to a Vercel build-rate-limit / upgrade notice. This is a blocked check, not evidence of a source compilation error. No build or deployment was triggered during this review.
+- A Supabase log query attempt could not be completed because the log-query backend rejected the schema/query. No conclusions about recent runtime error rates are drawn from logs.
+- This verification is read-only and does not change the Stage 3 closure decision.
