@@ -59,3 +59,22 @@ Stage 3 **must remain open** until the three migrations are separately approved 
 - GitHub commit status for the reviewed branch commit reports three Vercel checks in failure state, each linking to a Vercel build-rate-limit / upgrade notice. This is a blocked check, not evidence of a source compilation error. No build or deployment was triggered during this review.
 - A Supabase log query attempt could not be completed because the log-query backend rejected the schema/query. No conclusions about recent runtime error rates are drawn from logs.
 - This verification is read-only and does not change the Stage 3 closure decision.
+
+
+## Security review progress — 2026-12-28
+
+A fresh Supabase Security Advisor snapshot still reports 40 authenticated-callable SECURITY DEFINER functions and one leaked-password-protection warning. The 40-function catalog check confirmed:
+- All 40 set an empty function search_path.
+- EXECUTE is blocked for `anon` on all 40.
+- EXECUTE remains available to `authenticated`, which is why the Advisor continues to flag them.
+- The three `private` tables flagged for RLS-without-policy have RLS enabled; neither `anon` nor `authenticated` has direct SELECT on them. The `private` schema itself is not usable by `anon`. These findings do not by themselves establish a data exposure.
+
+A targeted manual source review of high-impact RPCs confirmed explicit role/permission and state checks in the inspected definitions:
+- User deletion is a soft delete, Owner-only, rejects self-deletion and protects Owner accounts.
+- User activation/role/permission changes are Owner-only, protect self/Owner targets, and write audit records.
+- Client assignment RPCs require `clients.assign` and enforce client visibility/assignment scope.
+- Invoice payment recording requires `finance.view` and `finance.manage`, validates amounts and methods, locks the invoice, and enforces request-key idempotency.
+- Legacy AI action execution requires `ai.view` and `ai.manage`, a recorded approval, a reviewer distinct from the executor, and task-management permission for task creation.
+- AI Agent task creation checks the authenticated actor, run ownership/management, running state, finalized plan, exact proposed input, enabled tool, approval from a different user when required, and retry idempotency.
+
+This is a targeted review, not a completed line-by-line audit of all 40 functions. The leaked-password-protection warning remains open. No advisor remediation, grants, auth settings, or Production data were changed.
