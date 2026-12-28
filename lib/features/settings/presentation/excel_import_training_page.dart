@@ -189,17 +189,13 @@ class _ExcelImportTrainingPageState extends ConsumerState<ExcelImportTrainingPag
       }
       final bytes = book.encode();
       if (bytes == null || bytes.isEmpty) throw StateError('تعذر إنشاء تقرير الأخطاء.');
-      String? auditWarning;
-      try {
-        await db.rpc('log_client_export', params: {
-          'p_export_type': 'client_import_errors',
-          'p_row_count': rows.length,
-          'p_filters': {'batch_id': batchId},
-        });
-      } catch (error) {
-        // Audit logging must not prevent the user from receiving the error report.
-        auditWarning = error.toString();
-      }
+      // Fail closed: do not share import-error exports unless the audit
+      // record has been committed successfully.
+      await db.rpc('log_client_export', params: {
+        'p_export_type': 'client_import_errors',
+        'p_row_count': rows.length,
+        'p_filters': {'batch_id': batchId},
+      });
       await SharePlus.instance.share(ShareParams(
         files: [
           XFile.fromData(
@@ -211,9 +207,8 @@ class _ExcelImportTrainingPageState extends ConsumerState<ExcelImportTrainingPag
         text: 'تقرير أخطاء استيراد CODEX',
         fileNameOverrides: const ['CODEX_Import_Errors.xlsx'],
       ));
-      notify(auditWarning == null
-          ? codexText(context, 'تم تجهيز تقرير الأخطاء: ') + rows.length.toString() + codexText(context, ' صف.')
-          : codexText(context, 'تم تجهيز التقرير، لكن تعذر تسجيل عملية التصدير في سجل التدقيق.'));
+      notify(codexText(context, 'تم تجهيز تقرير الأخطاء: ') +
+          rows.length.toString() + codexText(context, ' صف.'));
     } catch (error) {
       notify('تعذر تنزيل تقرير الأخطاء. تحقق من الاتصال والصلاحيات ثم حاول مرة أخرى.', error: true);
     }
