@@ -261,7 +261,7 @@ class CrmPage extends ConsumerWidget {
     if (!context.mounted) return;
     final formKey = GlobalKey<FormState>();
     final title = TextEditingController(); final description = TextEditingController(); final outcome = TextEditingController();
-    var client = clients.first; var type = CrmActivityType.call; var priority = CrmPriority.medium; var due = DateTime(businessDate.year, businessDate.month, businessDate.day).add(const Duration(days: 1)); var scheduleFollowUp = false;
+    var client = clients.first; var type = CrmActivityType.call; var priority = CrmPriority.medium; var due = DateTime(businessDate.year, businessDate.month, businessDate.day + 1, 10); var scheduleFollowUp = false;
     await showDialog<void>(context: context, builder: (dialogContext) => StatefulBuilder(builder: (context, setState) => AlertDialog(
       title: Text(codexText(context, 'إضافة نشاط للعميل')),
       content: SizedBox(width: MediaQuery.sizeOf(context).width < 540 ? MediaQuery.sizeOf(context).width * .78 : 460, child: SingleChildScrollView(child: Form(key: formKey, child: Column(mainAxisSize: MainAxisSize.min, children: [
@@ -282,7 +282,7 @@ class CrmPage extends ConsumerWidget {
         ),
         if (type == CrmActivityType.followUp || scheduleFollowUp) ...[
           SizedBox(height: 10), DropdownButtonFormField<CrmPriority>(value: priority, decoration: InputDecoration(labelText: codexText(context, 'الأولوية')), items: CrmPriority.values.map((v) => DropdownMenuItem(value: v, child: Text(switch(v) { CrmPriority.low => codexText(context, 'منخفضة'), CrmPriority.medium => codexText(context, 'متوسطة'), CrmPriority.high => codexText(context, 'عالية') }))).toList(), onChanged: (v) { if(v != null) setState(() => priority = v); }),
-          const SizedBox(height: 8), ListTile(contentPadding: EdgeInsets.zero, leading: const Icon(Icons.event), title: Text(codexText(context, 'موعد المتابعة')), subtitle: Text(_date(due)), trailing: TextButton(onPressed: () async { final picked = await showDatePicker(context: context, initialDate: due, firstDate: DateTime(businessDate.year, businessDate.month, businessDate.day), lastDate: DateTime(businessDate.year, businessDate.month, businessDate.day).add(const Duration(days: 3650))); if (picked != null && context.mounted) setState(() => due = picked); }, child: Text(codexText(context, 'تغيير')))),
+          const SizedBox(height: 8), ListTile(contentPadding: EdgeInsets.zero, leading: const Icon(Icons.event), title: Text(codexText(context, 'موعد المتابعة')), subtitle: Text(_date(due)), trailing: TextButton(onPressed: () async { final picked = await showDatePicker(context: context, initialDate: due, firstDate: DateTime(businessDate.year, businessDate.month, businessDate.day), lastDate: DateTime(businessDate.year, businessDate.month, businessDate.day).add(const Duration(days: 3650))); if (picked != null && context.mounted) setState(() => due = DateTime(picked.year, picked.month, picked.day, 10)); }, child: Text(codexText(context, 'تغيير')))),
         ],
       ])))),
       actions: [TextButton(onPressed: () => Navigator.pop(dialogContext), child: Text(codexText(context, 'إلغاء'))), FilledButton(onPressed: () async {
