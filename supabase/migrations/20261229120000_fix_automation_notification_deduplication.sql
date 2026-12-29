@@ -216,8 +216,9 @@ end;
 $function$;
 
 
--- Keep task assignment notices aligned with task titles without reopening
--- an already-read notice. Reassignment still creates a fresh unread notice.
+-- Keep task assignment notices aligned with task titles and lifecycle.
+-- Reassignment retires the previous assignee's task notices; deletion retires
+-- every notice pointing at the deleted task. Reassignment creates a fresh notice.
 create or replace function public.notify_task_assignee()
 returns trigger
 language plpgsql
@@ -225,15 +226,27 @@ security definer
 set search_path to 'pg_catalog', 'public', 'pg_temp'
 as $function$
 begin
+  if tg_op = 'DELETE' then
+    update public.notifications
+       set is_active = false,
+           read_at = coalesce(read_at, now())
+     where related_entity_type = 'task'
+       and related_entity_id = old.id
+       and is_active = true;
+    return old;
+  end if;
+
   if tg_op = 'UPDATE'
      and old.assigned_to_uid is distinct from new.assigned_to_uid
      and old.assigned_to_uid is not null then
     update public.notifications
-       set read_at = coalesce(read_at, now())
+       set is_active = false,
+           read_at = coalesce(read_at, now())
      where recipient_uid = old.assigned_to_uid
-       and category = 'task'
        and related_entity_type = 'task'
-       and related_entity_id = new.id;
+       and related_entity_id = new.id
+       and category in ('task', 'task_due_soon', 'task_overdue')
+       and is_active = true;
   end if;
 
   if new.assigned_to_uid is not null then
@@ -241,7 +254,7 @@ begin
        or old.assigned_to_uid is distinct from new.assigned_to_uid then
       insert into public.notifications(
         recipient_uid, title, body, category, related_entity_type,
-        related_entity_id, read_at, created_at
+        related_entity_id, read_at, is_active, created_at
       )
       values(
         new.assigned_to_uid,
@@ -251,6 +264,7 @@ begin
         'task',
         new.id,
         null,
+        true,
         now()
       )
       on conflict (recipient_uid, category, related_entity_id)
@@ -259,6 +273,7 @@ begin
         body = excluded.body,
         related_entity_type = excluded.related_entity_type,
         read_at = null,
+        is_active = true,
         created_at = now();
     elsif old.title is distinct from new.title then
       update public.notifications
@@ -277,5 +292,5 @@ $function$;
 
 drop trigger if exists tasks_notify_assignee on public.tasks;
 create trigger tasks_notify_assignee
-after insert or update of assigned_to_uid, title on public.tasks
+after insert or update of assigned_to_uid, title or delete on public.tasks
 for each row execute function public.notify_task_assignee();
