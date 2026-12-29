@@ -332,6 +332,7 @@ class _TaskFormDialogState extends State<_TaskFormDialog> {
   final _description = TextEditingController();
   TaskPriority _priority = TaskPriority.medium;
   DateTime _due = DateTime.now().add(const Duration(days: 1));
+  bool _hasDueDate = true;
   String _clientId = '';
   String _clientName = '';
   String? _assignedToUid;
@@ -395,19 +396,27 @@ class _TaskFormDialogState extends State<_TaskFormDialog> {
                 },
               ),
               const SizedBox(height: 10),
-              OutlinedButton.icon(
-                onPressed: () async {
-                  final picked = await showDatePicker(
-                    context: context,
-                    firstDate: DateTime.now().subtract(const Duration(days: 365)),
-                    lastDate: DateTime.now().add(const Duration(days: 3650)),
-                    initialDate: _due,
-                  );
-                  if (picked != null) setState(() => _due = picked);
-                },
-                icon: const Icon(Icons.calendar_month),
-                label: Text('موعد التسليم: ${_date(_due)}'),
+              SwitchListTile(
+                contentPadding: EdgeInsets.zero,
+                title: const Text('تحديد موعد للتسليم'),
+                subtitle: const Text('يمكن إنشاء المهمة بدون موعد محدد.'),
+                value: _hasDueDate,
+                onChanged: (value) => setState(() => _hasDueDate = value),
               ),
+              if (_hasDueDate)
+                OutlinedButton.icon(
+                  onPressed: () async {
+                    final picked = await showDatePicker(
+                      context: context,
+                      firstDate: DateTime.now().subtract(const Duration(days: 365)),
+                      lastDate: DateTime.now().add(const Duration(days: 3650)),
+                      initialDate: _due,
+                    );
+                    if (picked != null) setState(() => _due = picked);
+                  },
+                  icon: const Icon(Icons.calendar_month),
+                  label: Text('موعد التسليم: ${_date(_due)}'),
+                ),
             ]),
           ),
         ),
@@ -427,6 +436,7 @@ class _TaskFormDialogState extends State<_TaskFormDialog> {
               clientId: _clientId,
               clientName: _clientName,
               assignedToUid: _assignedToUid ?? widget.currentUid,
+              hasDueDate: _hasDueDate,
             ));
           },
           child: const Text('حفظ'),
