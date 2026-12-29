@@ -12,8 +12,10 @@ final notificationsRepositoryProvider = Provider<NotificationsRepository>((ref) 
 });
 
 final notificationsProvider = FutureProvider<List<CodexNotification>>((ref) async {
-  final notificationsEnabled = ref.watch(notificationsEnabledProvider);
-  if (!notificationsEnabled) return const <CodexNotification>[];
+  // Resolve the persisted preference before any notification query to avoid
+  // briefly fetching notices while the default in-memory value is still true.
+  final preferences = await ref.watch(userPreferencesProvider.future);
+  if (!preferences.notificationsEnabled) return const <CodexNotification>[];
   final policy = ref.watch(accessPolicyProvider).valueOrNull;
   final repository = ref.watch(notificationsRepositoryProvider);
   final canViewTasks = policy != null &&
