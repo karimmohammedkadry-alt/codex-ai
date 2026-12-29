@@ -114,6 +114,7 @@ class SettingsPage extends ConsumerWidget {
               title: Text(locale == 'ar' ? 'الإشعارات داخل التطبيق' : 'In-app notifications'),
               value: notifications,
               onChanged: (value) async {
+                final previous = ref.read(notificationsEnabledProvider);
                 ref.read(notificationsEnabledProvider.notifier).state = value;
                 try {
                   await ref.read(settingsRepositoryProvider).save(
@@ -121,7 +122,9 @@ class SettingsPage extends ConsumerWidget {
                     themeMode: ref.read(preferredThemeProvider),
                     notificationsEnabled: value,
                   );
+                  ref.invalidate(userPreferencesProvider);
                 } catch (_) {
+                  ref.read(notificationsEnabledProvider.notifier).state = previous;
                   if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(
                     const SnackBar(content: Text('تعذر حفظ إعداد الإشعارات في قاعدة البيانات.')),
                   );
