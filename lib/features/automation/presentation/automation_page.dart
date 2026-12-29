@@ -29,21 +29,37 @@ class _AutomationPageState extends ConsumerState<AutomationPage> with SingleTick
     final db=ref.read(supabaseClientProvider);
     if(db==null)throw StateError('Supabase غير متصل');
     final r=await Future.wait([
-      db.from('automation_rules').select().order('created_at',ascending:false).limit(200),
-      db.from('automation_runs').select().order('started_at',ascending:false).limit(100),
+      db.from('automation_rules').select('id,name,description,trigger_event,actions,is_active,created_at').order('created_at',ascending:false).limit(200),
+      db.from('automation_runs').select('id,trigger_event,status,attempt_count,started_at,completed_at,next_attempt_at,error_message').order('started_at',ascending:false).limit(100),
     ]);
     return _AutomationData((r[0] as List).map((e)=>Map<String,dynamic>.from(e)).toList(),(r[1] as List).map((e)=>Map<String,dynamic>.from(e)).toList());
   }
   void _refresh()=>setState(()=>_future=_load());
+  String _runStatusLabel(dynamic status)=>switch(status){
+    'queued'=>'في قائمة الانتظار',
+    'running'=>'قيد التنفيذ',
+    'succeeded'=>'اكتمل بنجاح',
+    'failed'=>'فشل نهائي',
+    _=>'حالة غير معروفة',
+  };
+  String _formatRunTime(dynamic value){
+    if(value==null)return '—';
+    final parsed=DateTime.tryParse(value.toString());
+    if(parsed==null)return '—';
+    final local=parsed.toLocal();
+    final date='${local.year}-${local.month.toString().padLeft(2,'0')}-${local.day.toString().padLeft(2,'0')}';
+    final time='${local.hour.toString().padLeft(2,'0')}:${local.minute.toString().padLeft(2,'0')}';
+    return '$date $time';
+  }
   String _runSubtitle(Map<String,dynamic> run){
     final parts=<String>[
-      'الحالة: ${run['status']}',
-      'المحاولات: ${run['attempt_count']??0}',
-      'بدأت: ${run['started_at']??'—'}',
+      'الحالة: ${_runStatusLabel(run['status'])}',
+      'المحاولات: ${run['attempt_count']??0} من 5',
+      'بدأت: ${_formatRunTime(run['started_at'])}',
     ];
-    if(run['completed_at']!=null)parts.add('انتهت: ${run['completed_at']}');
+    if(run['completed_at']!=null)parts.add('انتهت: ${_formatRunTime(run['completed_at'])}');
     if(run['status']=='queued'&&run['next_attempt_at']!=null){
-      parts.add('المحاولة التالية: ${run['next_attempt_at']}');
+      parts.add('إعادة المحاولة: ${_formatRunTime(run['next_attempt_at'])}');
     }
     final error=run['error_message'];
     if(error!=null&&error.toString().trim().isNotEmpty)parts.add('الخطأ: ${error.toString()}');
@@ -148,7 +164,7 @@ class _AutomationPageState extends ConsumerState<AutomationPage> with SingleTick
             if(data.runs.isEmpty)const Padding(padding:EdgeInsets.all(24),child:Center(child:Text('لا توجد عمليات تنفيذ مسجلة بعد.'))),
             for(final run in data.runs)
               Card(child:ListTile(
-                leading:CircleAvatar(child:Icon(switch(run['status']){'succeeded'=>Icons.check,'failed'=>Icons.error_outline,'running'=>Icons.sync,'awaiting_approval'=>Icons.pending_outlined,_=>Icons.history})),
+                leading:CircleAvatar(child:Icon(switch(run['status']){'succeeded'=>Icons.check,'failed'=>Icons.error_outline,'running'=>Icons.sync,_=>Icons.history})),
                 title:Text(_AutomationPageState.triggers[run['trigger_event']] ?? (run['trigger_event'] as String? ?? 'حدث')),
                 subtitle:Text(_runSubtitle(run)),
                 isThreeLine:true,
