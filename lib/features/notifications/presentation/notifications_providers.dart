@@ -11,6 +11,21 @@ final notificationsRepositoryProvider = Provider<NotificationsRepository>((ref) 
   return NotificationsRepository(client);
 });
 
+Future<Set<String>> _fetchVisibleEntityIds(
+  Future<List<Map<String, dynamic>>> Function(int from, int to) fetchPage,
+) async {
+  const pageSize = 1000;
+  final ids = <String>{};
+  var from = 0;
+  while (true) {
+    final rows = await fetchPage(from, from + pageSize - 1);
+    ids.addAll(rows.map((row) => row['id'] as String));
+    if (rows.length < pageSize) break;
+    from += pageSize;
+  }
+  return ids;
+}
+
 bool _canViewNotification(CodexNotification item, AccessPolicy policy) {
   // Prefer the underlying business entity's permission. Automation-generated
   // notices about a task/client/project should follow that module's access,
@@ -102,23 +117,23 @@ final notificationsProvider = FutureProvider<List<CodexNotification>>((ref) asyn
   // the destination modules. Section permission alone is not record access.
   if (policy.allows(CodexPermission.viewClients) ||
       policy.allows(CodexPermission.manageClients)) {
-    final rows = await db.from('clients').select('id').eq('is_archived', false);
-    visibleClientIds = rows.map((row) => row['id'] as String).toSet();
+    visibleClientIds = await _fetchVisibleEntityIds((from, to) =>
+        db.from('clients').select('id').eq('is_archived', false).range(from, to));
   }
   if (policy.allows(CodexPermission.viewClients) &&
       policy.allows(CodexPermission.viewCrm)) {
-    final rows = await db.from('client_activities').select('id');
-    visibleClientActivityIds = rows.map((row) => row['id'] as String).toSet();
+    visibleClientActivityIds = await _fetchVisibleEntityIds((from, to) =>
+        db.from('client_activities').select('id').range(from, to));
   }
   if (policy.allows(CodexPermission.viewProjects) ||
       policy.allows(CodexPermission.manageProjects)) {
-    final rows = await db.from('projects').select('id');
-    visibleProjectIds = rows.map((row) => row['id'] as String).toSet();
+    visibleProjectIds = await _fetchVisibleEntityIds((from, to) =>
+        db.from('projects').select('id').range(from, to));
   }
   if (policy.allows(CodexPermission.viewContracts) ||
       policy.allows(CodexPermission.manageContracts)) {
-    final rows = await db.from('client_contracts').select('id');
-    visibleContractIds = rows.map((row) => row['id'] as String).toSet();
+    visibleContractIds = await _fetchVisibleEntityIds((from, to) =>
+        db.from('client_contracts').select('id').range(from, to));
   }
 
   final notifications = await repository.fetchNotifications();
