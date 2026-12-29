@@ -64,7 +64,6 @@ class _AutomationPageState extends ConsumerState<AutomationPage> with SingleTick
       await db.from('automation_rules').update({
         'name':values['name'],
         'description':values['description'],
-        'trigger_event':values['trigger_event'],
         'updated_at':DateTime.now().toUtc().toIso8601String(),
       }).eq('id',rule['id']);
       _refresh();
@@ -156,14 +155,11 @@ class _EditAutomationRuleDialog extends StatefulWidget{
 class _EditAutomationRuleDialogState extends State<_EditAutomationRuleDialog>{
   late final TextEditingController _name;
   late final TextEditingController _description;
-  late String _trigger;
   @override
   void initState(){
     super.initState();
     _name=TextEditingController(text:widget.rule['name'] as String? ?? '');
     _description=TextEditingController(text:widget.rule['description'] as String? ?? '');
-    final current=widget.rule['trigger_event'] as String? ?? 'clients.created';
-    _trigger=_AutomationPageState.triggers.containsKey(current)?current:'clients.created';
   }
   @override
   void dispose(){_name.dispose();_description.dispose();super.dispose();}
@@ -181,17 +177,16 @@ class _EditAutomationRuleDialogState extends State<_EditAutomationRuleDialog>{
             const SizedBox(height:10),
             TextField(controller:_description,maxLines:3,decoration:const InputDecoration(labelText:'الوصف')),
             const SizedBox(height:10),
-            DropdownButtonFormField<String>(
-              initialValue:_trigger,
-              decoration:const InputDecoration(labelText:'حدث التشغيل'),
-              items:_AutomationPageState.triggers.entries.map(
-                (entry)=>DropdownMenuItem(value:entry.key,child:Text(entry.value)),
-              ).toList(),
-              onChanged:(value)=>setState(()=>_trigger=value??_trigger),
+            InputDecorator(
+              decoration:const InputDecoration(labelText:'حدث التشغيل',border:OutlineInputBorder()),
+              child:Text(
+                _AutomationPageState.triggers[widget.rule['trigger_event']] ??
+                    (widget.rule['trigger_event'] as String? ?? 'حدث غير معروف'),
+              ),
             ),
             const SizedBox(height:8),
             const Text(
-              'التعديل ده بيحافظ على كل الإجراءات والشروط الحالية بدون حذفها أو استبدالها.',
+              'تقدر تعدل الاسم والوصف فقط هنا؛ الحدث والإجراءات والشروط بتفضل زي ما هي لتجنب تغيير سلوك القاعدة بالخطأ.',
               style:TextStyle(fontSize:12),
             ),
           ],
@@ -203,7 +198,6 @@ class _EditAutomationRuleDialogState extends State<_EditAutomationRuleDialog>{
           onPressed:_name.text.trim().length<2?null:()=>Navigator.pop(context,{
             'name':_name.text.trim(),
             'description':_description.text.trim().isEmpty?null:_description.text.trim(),
-            'trigger_event':_trigger,
           }),
           child:const Text('حفظ التعديلات'),
         ),
