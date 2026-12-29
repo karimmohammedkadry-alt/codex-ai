@@ -63,8 +63,12 @@ begin
           raise exception 'Automation action entries must be objects';
         end if;
         v_action_type := v_action->>'type';
-        v_notification_category :=
-          'automation:' || v_run.id::text || ':' || v_action_index::text;
+        -- Keep the existing finance notification category unchanged; finance
+        -- automation is outside this stage's scope.
+        v_notification_category := case
+          when v_run.trigger_event = 'payments.received' then 'automation'
+          else 'automation:' || v_run.id::text || ':' || v_action_index::text
+        end;
 
         if v_action_type = 'notify_owner' then
           insert into public.notifications
@@ -107,6 +111,16 @@ begin
             jsonb_build_array(jsonb_build_object('type',v_action_type,'status','succeeded')));
 
         elsif v_action_type = 'create_task' then
+          -- This worker bypasses table RLS by design. Only rules owned by an
+          -- active Owner may perform privileged task creation.
+          if v_run.rule_created_by_uid is null or not exists (
+            select 1 from public.app_users u
+            where u.firebase_uid = v_run.rule_created_by_uid
+              and u.is_active = true and u.deleted_at is null and u.role = 'owner'
+          ) then
+            raise exception 'create_task requires an active Owner-created automation rule';
+          end if;
+
           if length(btrim(coalesce(v_action->>'title',''))) < 2 then
             raise exception 'create_task action requires a title of at least 2 characters';
           end if;
