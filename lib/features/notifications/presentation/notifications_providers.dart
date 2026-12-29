@@ -33,8 +33,8 @@ bool _canViewNotification(CodexNotification item, AccessPolicy policy) {
     case 'infrastructure_monitor':
       return policy.allows(CodexPermission.viewInfrastructure);
     case 'weekly_owner_report':
-      return policy.allows(CodexPermission.viewOwnerWeeklyReports) ||
-          policy.allows(CodexPermission.viewAllReports);
+      return policy.role == CodexRole.owner &&
+          policy.allows(CodexPermission.viewOwnerWeeklyReports);
     case 'payment':
     case 'invoice':
     case 'finance':
@@ -59,8 +59,8 @@ bool _canViewNotification(CodexNotification item, AccessPolicy policy) {
     return policy.allows(CodexPermission.viewInfrastructure);
   }
   if (item.category == 'weekly_report') {
-    return policy.allows(CodexPermission.viewOwnerWeeklyReports) ||
-        policy.allows(CodexPermission.viewAllReports);
+    return policy.role == CodexRole.owner &&
+        policy.allows(CodexPermission.viewOwnerWeeklyReports);
   }
   return policy.allows(CodexPermission.viewNotifications);
 }
