@@ -37,7 +37,9 @@ class NotificationsRepository {
     final inactiveIds = <String>[];
 
     for (final task in tasks) {
-      if (task.status == TaskStatus.done || task.status == TaskStatus.cancelled) {
+      if (!task.hasDueDate ||
+          task.status == TaskStatus.done ||
+          task.status == TaskStatus.cancelled) {
         inactiveIds.add(task.id);
         continue;
       }
