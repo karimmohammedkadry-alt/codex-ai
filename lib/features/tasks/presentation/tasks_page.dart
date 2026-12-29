@@ -40,7 +40,7 @@ class TasksPage extends ConsumerWidget {
           error: (error, _) => Center(child: Text('تعذر تحميل المهام: $error')),
           data: (items) {
             final open = items.where((t) => _isOpen(t)).length;
-            final overdue = items.where((t) => _isOpen(t) && t.dueAt.isBefore(DateTime.now())).length;
+            final overdue = items.where((t) => _isOpen(t) && t.hasDueDate && t.dueAt.isBefore(DateTime.now())).length;
             var searchQuery = '';
             var filter = 'all';
             return StatefulBuilder(builder: (context, setLocalState) {
@@ -52,7 +52,7 @@ class TasksPage extends ConsumerWidget {
                     task.clientName.toLowerCase().contains(normalized);
                 final matchesFilter = switch (filter) {
                   'open' => _isOpen(task),
-                  'overdue' => _isOpen(task) && task.dueAt.isBefore(DateTime.now()),
+                  'overdue' => _isOpen(task) && task.hasDueDate && task.dueAt.isBefore(DateTime.now()),
                   'done' => task.status == TaskStatus.done,
                   _ => true,
                 };
@@ -137,7 +137,7 @@ class TasksPage extends ConsumerWidget {
                         decoration: task.status == TaskStatus.done ? TextDecoration.lineThrough : null,
                       )),
                       subtitle: Text(
-                        '${task.statusLabel} • أولوية ${task.priorityLabel}\n${_date(task.dueAt)}${task.clientName.isEmpty ? '' : ' • ${task.clientName}'}',
+                        '${task.statusLabel} • أولوية ${task.priorityLabel}\n${task.hasDueDate ? _date(task.dueAt) : 'بدون موعد تسليم'}${task.clientName.isEmpty ? '' : ' • ${task.clientName}'}',
                         maxLines: 2,
                       ),
                       isThreeLine: true,
@@ -458,6 +458,7 @@ TaskItem _copyTask(TaskItem task, {TaskStatus? status}) => TaskItem(
   projectId: task.projectId,
   estimatedMinutes: task.estimatedMinutes,
   actualMinutes: task.actualMinutes,
+  hasDueDate: task.hasDueDate,
 );
 String _date(DateTime date) => '${date.day.toString().padLeft(2, '0')}/${date.month.toString().padLeft(2, '0')}/${date.year}';
 
