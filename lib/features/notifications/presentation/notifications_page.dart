@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import '../../../core/widgets/codex_loading_skeleton.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -5,6 +6,7 @@ import 'package:go_router/go_router.dart';
 import '../../settings/presentation/settings_providers.dart';
 import '../data/notifications_repository.dart';
 import 'notifications_providers.dart';
+import '../../../core/providers/core_providers.dart';
 
 enum _NotificationFilter { all, unread, tasks, automation, general }
 
@@ -15,8 +17,50 @@ class NotificationsPage extends ConsumerStatefulWidget {
   ConsumerState<NotificationsPage> createState() => _NotificationsPageState();
 }
 
-class _NotificationsPageState extends ConsumerState<NotificationsPage> {
+class _NotificationsPageState extends ConsumerState<NotificationsPage>
+    with WidgetsBindingObserver {
   _NotificationFilter _filter = _NotificationFilter.all;
+  Timer? _permissionRefreshTimer;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    _startPermissionRefresh();
+  }
+
+  void _startPermissionRefresh() {
+    _permissionRefreshTimer?.cancel();
+    _permissionRefreshTimer = Timer.periodic(const Duration(seconds: 30), (_) {
+      if (!mounted || WidgetsBinding.instance.lifecycleState != AppLifecycleState.resumed) {
+        return;
+      }
+      _refreshAccessAndNotifications();
+    });
+  }
+
+  void _refreshAccessAndNotifications() {
+    if (!mounted) return;
+    // Re-fetch persisted role and permission grants while the notification
+    // center is open, so a revoked permission cannot leave stale notices
+    // visible indefinitely in an already-running session.
+    ref.invalidate(accessPolicyProvider);
+    ref.invalidate(notificationsProvider);
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) {
+      _refreshAccessAndNotifications();
+    }
+  }
+
+  @override
+  void dispose() {
+    _permissionRefreshTimer?.cancel();
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
 
   String _filterLabel(_NotificationFilter filter) => switch (filter) {
     _NotificationFilter.all => 'الكل',
