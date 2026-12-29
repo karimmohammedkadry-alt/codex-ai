@@ -641,9 +641,11 @@ class _ClientInvoicesPageState extends ConsumerState<ClientInvoicesPage>{
          return Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
           ListTile(
            dense:true,contentPadding:EdgeInsets.zero,leading:const Icon(Icons.payments_outlined),
-           title:Text('${payment['amount']} ${payment['currency']??invoice['currency']}'),
+           title:Text('${_formatInvoiceAmount(payment['amount'])} ${payment['currency']??invoice['currency']}'),
            subtitle:Text([
-            dateLabel,codexText(context, _paymentMethodLabel(payment['payment_method']?.toString())),
+            dateLabel,
+            codexText(context, payment['status']=='paid'?'مدفوعة':payment['status']=='void'?'ملغاة':'معلقة'),
+            codexText(context, _paymentMethodLabel(payment['payment_method']?.toString())),
             if((payment['reference']?.toString()??'').trim().isNotEmpty)codexText(context, 'مرجع: ${payment['reference']}'),
             if((payment['notes']?.toString()??'').trim().isNotEmpty)payment['notes'].toString(),
            ].join(' • ')),
