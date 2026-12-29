@@ -2228,6 +2228,8 @@ const Map<String, String> _codexPrefixes = {
   "الكمية: ": "Quantity: ",
   "سجل التحصيل (": "Collection history (",
   "مرجع: ": "Reference: ",
+  "تاريخ الطلب: ": "Requested: ",
+  "تاريخ المراجعة: ": "Reviewed: ",
   "عكس قيد ": "Reverse entry ",
   "انتهى الاستيراد الذري من ورقة \"": "Atomic import completed from worksheet \"",
   "\". تمت إضافة ": "\". Added ",
