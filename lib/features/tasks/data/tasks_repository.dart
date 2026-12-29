@@ -29,6 +29,7 @@ class SupabaseTasksRepository implements TasksRepository {
       status: _taskStatus(row['status'] as String?),
       priority: _taskPriority(row['priority'] as String?),
       dueAt: DateTime.tryParse(row['due_at'] as String? ?? '') ?? DateTime.now(),
+      hasDueDate: row['due_at'] != null,
       clientId: row['client_id'] as String? ?? '',
       clientName: names[row['client_id']] ?? '',
       assignedToUid: row['assigned_to_uid'] as String?,
