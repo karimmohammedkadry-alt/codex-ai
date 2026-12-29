@@ -21,7 +21,16 @@ final notificationsProvider = FutureProvider<List<CodexNotification>>((ref) asyn
   final canViewTasks = policy != null &&
       (policy.allows(CodexPermission.viewTasks) ||
           policy.allows(CodexPermission.manageTasks));
-  if (!canViewTasks) return repository.fetchNotifications();
+  if (!canViewTasks) {
+    final notifications = await repository.fetchNotifications();
+    // A notification must not reveal task titles, due dates, or task metadata
+    // when the current user cannot access the task module.
+    return notifications
+        .where((item) =>
+            item.relatedEntityType != 'task' &&
+            !item.category.startsWith('task_'))
+        .toList(growable: false);
+  }
   final tasks = await ref.watch(tasksProvider.future);
   return repository.syncTaskNotices(tasks);
 });
