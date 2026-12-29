@@ -43,6 +43,7 @@ class _NotificationsPageState extends ConsumerState<NotificationsPage>
   Future<void> _refreshAccessAndNotifications() async {
     if (!mounted || _refreshingAccess) return;
     _refreshingAccess = true;
+    if (mounted) setState(() {});
     try {
       // Resolve the new policy first. Refreshing both providers at once could
       // let notificationsProvider observe the previous cached policy while
@@ -57,6 +58,7 @@ class _NotificationsPageState extends ConsumerState<NotificationsPage>
       if (mounted) ref.invalidate(notificationsProvider);
     } finally {
       _refreshingAccess = false;
+      if (mounted) setState(() {});
     }
   }
 
@@ -193,7 +195,9 @@ class _NotificationsPageState extends ConsumerState<NotificationsPage>
         ),
         body: !enabled
             ? const Center(child: Text('الإشعارات داخل التطبيق متوقفة من الإعدادات.'))
-            : notifications.when(
+            : _refreshingAccess
+                ? const CodexLoadingSkeleton()
+                : notifications.when(
                 loading: () => const CodexLoadingSkeleton(),
                 error: (_, __) => Center(
                   child: Column(mainAxisSize: MainAxisSize.min, children: [
