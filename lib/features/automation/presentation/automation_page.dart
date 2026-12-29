@@ -150,7 +150,7 @@ class _AutomationPageState extends ConsumerState<AutomationPage> with SingleTick
               Card(child:ListTile(
                 leading:CircleAvatar(child:Icon(switch(run['status']){'succeeded'=>Icons.check,'failed'=>Icons.error_outline,'running'=>Icons.sync,'awaiting_approval'=>Icons.pending_outlined,_=>Icons.history})),
                 title:Text(_AutomationPageState.triggers[run['trigger_event']] ?? (run['trigger_event'] as String? ?? 'حدث')),
-                subtitle:Text(_runSubtitle(run))
+                subtitle:Text(_runSubtitle(run)),
                 isThreeLine:true,
               )),
           ]),
