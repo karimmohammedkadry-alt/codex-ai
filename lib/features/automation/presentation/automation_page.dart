@@ -53,6 +53,30 @@ class _AutomationPageState extends ConsumerState<AutomationPage> with SingleTick
     try{await db.from('automation_rules').update({'is_active':active,'updated_at':DateTime.now().toUtc().toIso8601String()}).eq('id',rule['id']);_refresh();}
     catch(e){if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text('تعذر تحديث القاعدة: $e')));}
   }
+  Future<void> _editRule(Map<String,dynamic> rule) async{
+    final db=ref.read(supabaseClientProvider);if(db==null)return;
+    final values=await showDialog<Map<String,dynamic>>(
+      context:context,
+      builder:(_)=>_EditAutomationRuleDialog(rule:rule),
+    );
+    if(values==null||!mounted)return;
+    try{
+      await db.from('automation_rules').update({
+        'name':values['name'],
+        'description':values['description'],
+        'trigger_event':values['trigger_event'],
+        'updated_at':DateTime.now().toUtc().toIso8601String(),
+      }).eq('id',rule['id']);
+      _refresh();
+      if(mounted)ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content:Text('تم تحديث بيانات القاعدة مع الحفاظ على إجراءاتها وشروطها.')),
+      );
+    }catch(e){
+      if(mounted)ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content:Text('تعذر تعديل القاعدة: $e')),
+      );
+    }
+  }
   @override
   Widget build(BuildContext context){
     final policy=ref.watch(accessPolicyProvider).valueOrNull;
@@ -81,12 +105,25 @@ class _AutomationPageState extends ConsumerState<AutomationPage> with SingleTick
             ]))),
             if(data.rules.isEmpty)const Padding(padding:EdgeInsets.all(24),child:Center(child:Text('لا توجد قواعد أتمتة بعد.'))),
             for(final rule in data.rules)
-              Card(child:SwitchListTile(
-                value:rule['is_active']==true,
-                onChanged:canManage?(v)=>_toggle(rule,v):null,
+              Card(child:ListTile(
+                leading:const Icon(Icons.bolt_outlined),
                 title:Text(rule['name'] as String? ?? 'قاعدة بدون اسم',style:const TextStyle(fontWeight:FontWeight.w800)),
                 subtitle:Text('${triggers[rule['trigger_event']]??rule['trigger_event']} • ${(rule['actions'] as List? ?? []).length} إجراء'),
-                secondary:const Icon(Icons.bolt_outlined),
+                trailing:Wrap(
+                  spacing:0,
+                  crossAxisAlignment:WrapCrossAlignment.center,
+                  children:[
+                    IconButton(
+                      tooltip:'تعديل بيانات القاعدة',
+                      onPressed:canManage?()=>_editRule(rule):null,
+                      icon:const Icon(Icons.edit_outlined),
+                    ),
+                    Switch(
+                      value:rule['is_active']==true,
+                      onChanged:canManage?(v)=>_toggle(rule,v):null,
+                    ),
+                  ],
+                ),
               )),
           ]),
           ListView(padding:const EdgeInsets.all(16),children:[
@@ -110,6 +147,71 @@ class _AutomationPageState extends ConsumerState<AutomationPage> with SingleTick
     ));
   }
 }
+class _EditAutomationRuleDialog extends StatefulWidget{
+  const _EditAutomationRuleDialog({required this.rule});
+  final Map<String,dynamic> rule;
+  @override
+  State<_EditAutomationRuleDialog> createState()=>_EditAutomationRuleDialogState();
+}
+class _EditAutomationRuleDialogState extends State<_EditAutomationRuleDialog>{
+  late final TextEditingController _name;
+  late final TextEditingController _description;
+  late String _trigger;
+  @override
+  void initState(){
+    super.initState();
+    _name=TextEditingController(text:widget.rule['name'] as String? ?? '');
+    _description=TextEditingController(text:widget.rule['description'] as String? ?? '');
+    final current=widget.rule['trigger_event'] as String? ?? 'clients.created';
+    _trigger=_AutomationPageState.triggers.containsKey(current)?current:'clients.created';
+  }
+  @override
+  void dispose(){_name.dispose();_description.dispose();super.dispose();}
+  @override
+  Widget build(BuildContext context)=>Directionality(
+    textDirection:TextDirection.rtl,
+    child:AlertDialog(
+      title:const Text('تعديل بيانات القاعدة'),
+      content:SizedBox(
+        width:420,
+        child:Column(
+          mainAxisSize:MainAxisSize.min,
+          children:[
+            TextField(controller:_name,decoration:const InputDecoration(labelText:'اسم القاعدة *')),
+            const SizedBox(height:10),
+            TextField(controller:_description,maxLines:3,decoration:const InputDecoration(labelText:'الوصف')),
+            const SizedBox(height:10),
+            DropdownButtonFormField<String>(
+              initialValue:_trigger,
+              decoration:const InputDecoration(labelText:'حدث التشغيل'),
+              items:_AutomationPageState.triggers.entries.map(
+                (entry)=>DropdownMenuItem(value:entry.key,child:Text(entry.value)),
+              ).toList(),
+              onChanged:(value)=>setState(()=>_trigger=value??_trigger),
+            ),
+            const SizedBox(height:8),
+            const Text(
+              'التعديل ده بيحافظ على كل الإجراءات والشروط الحالية بدون حذفها أو استبدالها.',
+              style:TextStyle(fontSize:12),
+            ),
+          ],
+        ),
+      ),
+      actions:[
+        TextButton(onPressed:()=>Navigator.pop(context),child:const Text('إلغاء')),
+        FilledButton(
+          onPressed:_name.text.trim().length<2?null:()=>Navigator.pop(context,{
+            'name':_name.text.trim(),
+            'description':_description.text.trim().isEmpty?null:_description.text.trim(),
+            'trigger_event':_trigger,
+          }),
+          child:const Text('حفظ التعديلات'),
+        ),
+      ],
+    ),
+  );
+}
+
 class _AutomationData{
   const _AutomationData(this.rules,this.runs);
   final List<Map<String,dynamic>> rules,runs;
