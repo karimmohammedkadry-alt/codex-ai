@@ -32,5 +32,18 @@ final notificationsProvider = FutureProvider<List<CodexNotification>>((ref) asyn
         .toList(growable: false);
   }
   final tasks = await ref.watch(tasksProvider.future);
-  return repository.syncTaskNotices(tasks);
+  final visibleTaskIds = tasks.map((task) => task.id).toSet();
+  final notifications = await repository.syncTaskNotices(tasks);
+  // Keep task-related notices only when the task is still visible under the
+  // current user's task RLS scope (e.g. after reassignment or permission loss).
+  return notifications
+      .where((item) {
+        final isTaskNotice = item.relatedEntityType == 'task' ||
+            item.category == 'task' ||
+            item.category.startsWith('task_');
+        if (!isTaskNotice) return true;
+        return item.relatedEntityId != null &&
+            visibleTaskIds.contains(item.relatedEntityId);
+      })
+      .toList(growable: false);
 });
