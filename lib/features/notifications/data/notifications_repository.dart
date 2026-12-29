@@ -42,7 +42,7 @@ class NotificationsRepository {
         continue;
       }
       final overdue = task.dueAt.isBefore(now);
-      final dueSoon = !overdue && task.dueAt.difference(now).inHours <= 24;
+      final dueSoon = !overdue && task.dueAt.difference(now) <= const Duration(hours: 24);
       if (overdue) {
         overdueIds.add(task.id);
       } else if (dueSoon) {
