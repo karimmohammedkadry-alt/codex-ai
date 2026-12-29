@@ -16,6 +16,7 @@ class TaskItem {
     this.projectId,
     this.estimatedMinutes,
     this.actualMinutes,
+    this.hasDueDate = true,
   });
 
   final String id;
@@ -31,6 +32,8 @@ class TaskItem {
   final String? projectId;
   final int? estimatedMinutes;
   final int? actualMinutes;
+  /// False when the database task has no due_at value.
+  final bool hasDueDate;
 
   String get statusLabel => switch (status) {
     TaskStatus.todo => 'جديدة',
