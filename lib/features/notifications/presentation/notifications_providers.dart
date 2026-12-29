@@ -12,10 +12,9 @@ final notificationsRepositoryProvider = Provider<NotificationsRepository>((ref) 
 });
 
 bool _canViewNotification(CodexNotification item, AccessPolicy policy) {
-  if (item.category.startsWith('automation')) {
-    return policy.allows(CodexPermission.viewAutomation);
-  }
-
+  // Prefer the underlying business entity's permission. Automation-generated
+  // notices about a task/client/project should follow that module's access,
+  // while rule-execution notices without an entity require automation access.
   switch (item.relatedEntityType) {
     case 'task':
       return policy.allows(CodexPermission.viewTasks) ||
@@ -36,6 +35,12 @@ bool _canViewNotification(CodexNotification item, AccessPolicy policy) {
     case 'invoice':
     case 'finance':
       return policy.allows(CodexPermission.viewFinance);
+    case 'automation':
+      return policy.allows(CodexPermission.viewAutomation);
+  }
+
+  if (item.category.startsWith('automation')) {
+    return policy.allows(CodexPermission.viewAutomation);
   }
 
   // Category-based fallback for older notifications without an entity type.
