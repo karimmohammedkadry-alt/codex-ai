@@ -750,12 +750,24 @@ class _ClientInvoicesPageState extends ConsumerState<ClientInvoicesPage>{
           ...reversals.map((reversal){
            final status=reversal['status'] as String? ?? 'pending';
            final statusLabel=codexText(context, status=='pending'?'قيد المراجعة':status=='completed'?'مكتمل':'مرفوض');
+           final requestedAt = DateTime.tryParse(reversal['created_at']?.toString() ?? '')?.toLocal();
+           final reviewedAt = DateTime.tryParse(reversal['reviewed_at']?.toString() ?? '')?.toLocal();
+           String formatAuditDate(DateTime? value) => value == null
+               ? codexText(context, 'تاريخ غير متاح')
+               : '${value.day}/${value.month}/${value.year} • ${value.hour.toString().padLeft(2, '0')}:${value.minute.toString().padLeft(2, '0')}';
            return Card(
             margin:const EdgeInsetsDirectional.only(start:24,bottom:6),
             child:ListTile(
              dense:true,
              title:Text(codexText(context, 'عكس قيد ${reversal['amount']} ${reversal['currency']??invoice['currency']} • $statusLabel')),
-             subtitle:Text(reversal['reason']?.toString()??'—'),
+             subtitle:Text([
+              reversal['reason']?.toString() ?? '—',
+              if ((reversal['reference']?.toString() ?? '').trim().isNotEmpty)
+               codexText(context, 'مرجع: ${reversal['reference']}'),
+              codexText(context, 'تاريخ الطلب: ${formatAuditDate(requestedAt)}'),
+              if (reviewedAt != null)
+               codexText(context, 'تاريخ المراجعة: ${formatAuditDate(reviewedAt)}'),
+             ].join(' • ')),
              trailing:canManage&&status=='pending'&&reversal['requested_by_uid']!=currentUid?Wrap(children:[
               IconButton(onPressed:()=>_reviewReversal(reversal,'approved'),icon:const Icon(Icons.check_circle_outline),tooltip:codexText(context, 'اعتماد')),
               IconButton(onPressed:()=>_reviewReversal(reversal,'rejected'),icon:const Icon(Icons.cancel_outlined),tooltip:codexText(context, 'رفض')),
