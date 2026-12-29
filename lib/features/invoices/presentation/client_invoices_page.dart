@@ -60,6 +60,9 @@ class _ClientInvoicesPageState extends ConsumerState<ClientInvoicesPage>{
  // Keep uncertain payment keys if the retry prompt is dismissed and reopened.
  final Map<String, String> _pendingPaymentKeys = {};
  final Map<String, String> _pendingPaymentFingerprints = {};
+ // Reuse the same reversal request key after an uncertain network result.
+ final Map<String, String> _pendingReversalKeys = {};
+ final Map<String, String> _pendingReversalFingerprints = {};
  static const _statuses={'draft':'مسودة','sent':'مرسلة','partially_paid':'مدفوعة جزئيًا','paid':'مدفوعة','overdue':'متأخرة','cancelled':'ملغاة'};
  @override void initState(){super.initState();_future=_load();}
  Future<_InvoiceData> _load()async{
@@ -317,14 +320,28 @@ class _ClientInvoicesPageState extends ConsumerState<ClientInvoicesPage>{
   final values=await showDialog<Map<String,dynamic>>(context:context,builder:(_)=>_ReversalDialog(remaining:remaining));
   if(values==null||!mounted)return;
   final db=ref.read(supabaseClientProvider);if(db==null)return;
+  final paymentId=payment['id'].toString();
+  final fingerprint=[
+   paymentId,values['amount'],values['reason'],values['reference'],
+  ].map((value)=>value?.toString().trim()??'').join('|');
+  if(_pendingReversalFingerprints[paymentId]!=fingerprint){
+   _pendingReversalFingerprints[paymentId]=fingerprint;
+   _pendingReversalKeys[paymentId]=generateUuidV4();
+  }
+  final requestKey=_pendingReversalKeys[paymentId]!;
   try{
    await db.rpc('request_codex_payment_reversal',params:{
     'p_payment_id':payment['id'],'p_amount':values['amount'],
-    'p_reason':values['reason'],'p_reference':values['reference'],
+    'p_reason':values['reason'],'p_request_key':requestKey,
+    'p_reference':values['reference'],
    });
+   _pendingReversalKeys.remove(paymentId);
+   _pendingReversalFingerprints.remove(paymentId);
    _refresh();
    _message(codexText(context, 'تم تسجيل طلب عكس القيد الداخلي للمراجعة. لن يتغير رصيد الفاتورة قبل اعتماده، ولن يتم تنفيذ أي تحويل مالي خارجي.'));
-  }catch(_){_message(codexText(context, 'تعذر تسجيل طلب عكس القيد. تحقق من البيانات والصلاحيات وحاول مرة أخرى.'));}
+  }catch(_){
+   _message(codexText(context, 'تعذر تأكيد نتيجة طلب عكس القيد. أعد المحاولة بنفس التفاصيل لتجنب إنشاء طلب مكرر.'));
+  }
  }
 
  Future<void> _reviewReversal(Map<String,dynamic> reversal,String decision) async {
