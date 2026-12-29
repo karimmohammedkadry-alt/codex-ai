@@ -177,7 +177,7 @@ class _EditAutomationRuleDialogState extends State<_EditAutomationRuleDialog>{
         child:Column(
           mainAxisSize:MainAxisSize.min,
           children:[
-            TextField(controller:_name,decoration:const InputDecoration(labelText:'اسم القاعدة *')),
+            TextField(controller:_name,onChanged:(_)=>setState(()=>{}),decoration:const InputDecoration(labelText:'اسم القاعدة *')),
             const SizedBox(height:10),
             TextField(controller:_description,maxLines:3,decoration:const InputDecoration(labelText:'الوصف')),
             const SizedBox(height:10),
