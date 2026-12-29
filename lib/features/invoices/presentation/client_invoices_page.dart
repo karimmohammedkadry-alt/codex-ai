@@ -109,6 +109,48 @@ class _ClientInvoicesPageState extends ConsumerState<ClientInvoicesPage>{
   } catch (_) {
    // Keep invoices and their financial records available without client labels.
   }
+  Future<Map<String, String>> loadLinkedLabels(
+    String table,
+    String columns,
+    List<String> ids,
+    String primaryField, [
+    String? secondaryField,
+  ]) async {
+    final labels = <String, String>{};
+    for (var offset = 0; offset < ids.length; offset += 200) {
+      final batchIds = ids.skip(offset).take(200).toList();
+      try {
+        final rows = await db.from(table).select(columns).inFilter('id', batchIds);
+        for (final raw in rows) {
+          final row = Map<String, dynamic>.from(raw);
+          final primary = (row[primaryField]?.toString() ?? '').trim();
+          final secondary = secondaryField == null
+              ? ''
+              : (row[secondaryField]?.toString() ?? '').trim();
+          final label = [primary, secondary].where((part) => part.isNotEmpty).join(' • ');
+          if (label.isNotEmpty) labels[row['id'].toString()] = label;
+        }
+      } catch (_) {
+        // Relationship labels are optional enrichment; keep invoice records visible.
+      }
+    }
+    return labels;
+  }
+
+  List<String> linkedIds(String field) => invoices
+      .map((row) => row[field]?.toString())
+      .whereType<String>()
+      .where((id) => id.isNotEmpty)
+      .toSet()
+      .toList();
+
+  final quotationLabels = await loadLinkedLabels(
+    'sales_quotations', 'id,quote_number', linkedIds('quotation_id'), 'quote_number');
+  final contractLabels = await loadLinkedLabels(
+    'client_contracts', 'id,contract_number,title', linkedIds('contract_id'), 'contract_number', 'title');
+  final projectLabels = await loadLinkedLabels(
+    'projects', 'id,name', linkedIds('project_id'), 'name');
+
   final invoiceIds = invoices.map((row) => row['id'] as String).toList();
 
   const relationBatchSize = 200;
@@ -173,7 +215,11 @@ class _ClientInvoicesPageState extends ConsumerState<ClientInvoicesPage>{
    final id=reversal['payment_id'] as String;
    (reversalsByPayment[id] ??= <Map<String,dynamic>>[]).add(reversal);
   }
-  return _InvoiceData(invoices,clients,itemsByInvoice,paymentsByInvoice,receiptsByPayment,reversalsByPayment);
+  return _InvoiceData(
+    invoices, clients, itemsByInvoice, paymentsByInvoice,
+    receiptsByPayment, reversalsByPayment,
+    quotationLabels, contractLabels, projectLabels,
+  );
  }
  void _refresh()=>setState(()=>_future=_load());
  String _clientName(_InvoiceData d,String? id){
@@ -203,6 +249,11 @@ class _ClientInvoicesPageState extends ConsumerState<ClientInvoicesPage>{
   } catch (_) {}
   final values=await showDialog<Map<String,dynamic>>(context:context,builder:(_)=>_InvoiceDialog(
    clients:d.clients, quotations:quotations, contracts:contracts, projects:projects,
+   alreadyInvoicedQuotationIds: d.invoices
+       .where((invoice) => invoice['status'] != 'cancelled')
+       .map((invoice) => invoice['quotation_id']?.toString())
+       .whereType<String>()
+       .toSet(),
   ));
   if(values==null||!mounted)return;
   final items=(values.remove('items') as List).map((item)=>Map<String,dynamic>.from(item as Map)).toList();
@@ -633,6 +684,21 @@ class _ClientInvoicesPageState extends ConsumerState<ClientInvoicesPage>{
        const SizedBox(height:6),
        Text(codexText(context, 'الإجمالي: ${_formatInvoiceAmount(invoice['total_amount'])} ${invoice['currency'] ?? 'EGP'} • المدفوع: ${_formatInvoiceAmount(invoice['paid_amount'])} ${invoice['currency'] ?? 'EGP'} • المتبقي: ${_formatInvoiceAmount(((invoice['total_amount'] as num?)?.toDouble() ?? 0) - ((invoice['paid_amount'] as num?)?.toDouble() ?? 0))} ${invoice['currency'] ?? 'EGP'}')),
        Text(codexText(context, 'تاريخ الاستحقاق: ${invoice['due_date']??'غير محدد'}'),style:Theme.of(context).textTheme.bodySmall),
+       if (invoice['quotation_id'] != null)
+        Text(
+         codexText(context, 'عرض السعر: ${d.quotationLabels[invoice['quotation_id'].toString()] ?? 'مرتبط'}'),
+         style: Theme.of(context).textTheme.bodySmall,
+        ),
+       if (invoice['contract_id'] != null)
+        Text(
+         codexText(context, 'العقد: ${d.contractLabels[invoice['contract_id'].toString()] ?? 'مرتبط'}'),
+         style: Theme.of(context).textTheme.bodySmall,
+        ),
+       if (invoice['project_id'] != null)
+        Text(
+         codexText(context, 'المشروع: ${d.projectLabels[invoice['project_id'].toString()] ?? 'مرتبط'}'),
+         style: Theme.of(context).textTheme.bodySmall,
+        ),
        if (invoice['subscription_id'] != null)
         Text(
          codexText(context, 'فاتورة اشتراك • الفترة: ${invoice['billing_period_start'] ?? '—'} إلى ${invoice['billing_period_end'] ?? '—'}'),
@@ -737,9 +803,14 @@ String _paymentMethodLabel(String? method) => switch(method) {
 };
 
 class _InvoiceData {
-  const _InvoiceData(this.invoices, this.clients, this.itemsByInvoice, this.paymentsByInvoice, this.receiptsByPayment, this.reversalsByPayment);
+  const _InvoiceData(
+    this.invoices, this.clients, this.itemsByInvoice, this.paymentsByInvoice,
+    this.receiptsByPayment, this.reversalsByPayment,
+    this.quotationLabels, this.contractLabels, this.projectLabels,
+  );
   final List<Map<String, dynamic>> invoices, clients;
   final Map<String, List<Map<String, dynamic>>> itemsByInvoice, paymentsByInvoice, receiptsByPayment, reversalsByPayment;
+  final Map<String, String> quotationLabels, contractLabels, projectLabels;
 }
 class _InvoiceMetric extends StatelessWidget {
   const _InvoiceMetric(this.label, this.value);
@@ -778,11 +849,13 @@ class _InvoiceDialog extends StatefulWidget {
     required this.quotations,
     required this.contracts,
     required this.projects,
+    required this.alreadyInvoicedQuotationIds,
   });
   final List<Map<String,dynamic>> clients;
   final List<Map<String,dynamic>> quotations;
   final List<Map<String,dynamic>> contracts;
   final List<Map<String,dynamic>> projects;
+  final Set<String> alreadyInvoicedQuotationIds;
   @override
   State<_InvoiceDialog> createState() => _InvoiceDialogState();
 }
@@ -808,12 +881,16 @@ class _InvoiceDialogState extends State<_InvoiceDialog> {
 
   List<Map<String,dynamic>> get _availableQuotations => widget.quotations.where((row) {
     if (row['client_id'] != _client || row['currency'] != _currency) return false;
+    if (widget.alreadyInvoicedQuotationIds.contains(row['id']?.toString())) return false;
     final sourceQuote = _selectedContract?['source_quotation_id'];
     return sourceQuote == null || sourceQuote == row['id'];
   }).toList();
 
   List<Map<String,dynamic>> get _availableContracts => widget.contracts.where((row) =>
-    row['client_id'] == _client && row['currency'] == _currency
+    row['client_id'] == _client &&
+    row['currency'] == _currency &&
+    (row['source_quotation_id'] == null ||
+      !widget.alreadyInvoicedQuotationIds.contains(row['source_quotation_id'].toString()))
   ).toList();
 
   List<Map<String,dynamic>> get _availableProjects {
