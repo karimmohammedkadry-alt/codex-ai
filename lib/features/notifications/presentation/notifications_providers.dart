@@ -11,39 +11,90 @@ final notificationsRepositoryProvider = Provider<NotificationsRepository>((ref) 
   return NotificationsRepository(client);
 });
 
+bool _canViewNotification(CodexNotification item, AccessPolicy policy) {
+  if (item.category.startsWith('automation')) {
+    return policy.allows(CodexPermission.viewAutomation);
+  }
+
+  switch (item.relatedEntityType) {
+    case 'task':
+      return policy.allows(CodexPermission.viewTasks) ||
+          policy.allows(CodexPermission.manageTasks);
+    case 'client':
+    case 'client_activity':
+      return policy.allows(CodexPermission.viewClients);
+    case 'project':
+      return policy.allows(CodexPermission.viewProjects);
+    case 'contract':
+      return policy.allows(CodexPermission.viewContracts);
+    case 'infrastructure_monitor':
+      return policy.allows(CodexPermission.viewInfrastructure);
+    case 'weekly_owner_report':
+      return policy.allows(CodexPermission.viewOwnerWeeklyReports) ||
+          policy.allows(CodexPermission.viewAllReports);
+    case 'payment':
+    case 'invoice':
+    case 'finance':
+      return policy.allows(CodexPermission.viewFinance);
+  }
+
+  // Category-based fallback for older notifications without an entity type.
+  if (item.category.startsWith('task_')) {
+    return policy.allows(CodexPermission.viewTasks) ||
+        policy.allows(CodexPermission.manageTasks);
+  }
+  if (item.category == 'client_follow_up_overdue') {
+    return policy.allows(CodexPermission.viewClients);
+  }
+  if (item.category == 'infrastructure') {
+    return policy.allows(CodexPermission.viewInfrastructure);
+  }
+  if (item.category == 'weekly_report') {
+    return policy.allows(CodexPermission.viewOwnerWeeklyReports) ||
+        policy.allows(CodexPermission.viewAllReports);
+  }
+  return policy.allows(CodexPermission.viewNotifications);
+}
+
 final notificationsProvider = FutureProvider<List<CodexNotification>>((ref) async {
   // Resolve the persisted preference before any notification query to avoid
   // briefly fetching notices while the default in-memory value is still true.
   final preferences = await ref.watch(userPreferencesProvider.future);
   if (!preferences.notificationsEnabled) return const <CodexNotification>[];
+
   final policy = ref.watch(accessPolicyProvider).valueOrNull;
-  final repository = ref.watch(notificationsRepositoryProvider);
-  final canViewTasks = policy != null &&
-      (policy.allows(CodexPermission.viewTasks) ||
-          policy.allows(CodexPermission.manageTasks));
-  if (!canViewTasks) {
-    final notifications = await repository.fetchNotifications();
-    // A notification must not reveal task titles, due dates, or task metadata
-    // when the current user cannot access the task module.
-    return notifications
-        .where((item) =>
-            item.relatedEntityType != 'task' &&
-            !item.category.startsWith('task_'))
-        .toList(growable: false);
+  // Fail closed while permissions are loading or unavailable. This prevents
+  // stale notices from appearing during account/role changes.
+  if (policy == null || !policy.allows(CodexPermission.viewNotifications)) {
+    return const <CodexNotification>[];
   }
-  final tasks = await ref.watch(tasksProvider.future);
-  final visibleTaskIds = tasks.map((task) => task.id).toSet();
-  final notifications = await repository.syncTaskNotices(tasks);
-  // Keep task-related notices only when the task is still visible under the
-  // current user's task RLS scope (e.g. after reassignment or permission loss).
-  return notifications
-      .where((item) {
-        final isTaskNotice = item.relatedEntityType == 'task' ||
-            item.category == 'task' ||
-            item.category.startsWith('task_');
-        if (!isTaskNotice) return true;
-        return item.relatedEntityId != null &&
-            visibleTaskIds.contains(item.relatedEntityId);
-      })
-      .toList(growable: false);
+
+  final repository = ref.watch(notificationsRepositoryProvider);
+  final canViewTasks = policy.allows(CodexPermission.viewTasks) ||
+      policy.allows(CodexPermission.manageTasks);
+
+  Set<String> visibleTaskIds = <String>{};
+  if (canViewTasks) {
+    final tasks = await ref.watch(tasksProvider.future);
+    visibleTaskIds = tasks.map((task) => task.id).toSet();
+    // Synchronize due-date notices only for tasks returned by the user's
+    // current task RLS scope.
+    await repository.syncTaskNotices(tasks);
+  }
+
+  final notifications = await repository.fetchNotifications();
+  return notifications.where((item) {
+    if (!_canViewNotification(item, policy)) return false;
+
+    final isTaskNotice = item.relatedEntityType == 'task' ||
+        item.category == 'task' ||
+        item.category.startsWith('task_');
+    if (!isTaskNotice) return true;
+
+    // A task permission alone is not enough: the underlying task must still
+    // be visible to this user after reassignment or permission changes.
+    return canViewTasks &&
+        item.relatedEntityId != null &&
+        visibleTaskIds.contains(item.relatedEntityId);
+  }).toList(growable: false);
 });
