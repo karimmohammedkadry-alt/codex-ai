@@ -24,6 +24,7 @@ declare
   v_project_id uuid;
   v_client_id uuid;
   v_notification_category text;
+  v_created_by_uid text;
 begin
   if p_batch_size is null or p_batch_size < 1 or p_batch_size > 100 then
     raise exception 'Automation batch size must be between 1 and 100' using errcode = '22023';
@@ -173,6 +174,25 @@ begin
             limit 1;
           end if;
 
+          -- Never persist a stale/inactive event actor as the task creator.
+          -- The active Owner who created the rule is the safe fallback.
+          select u.firebase_uid into v_created_by_uid
+          from public.app_users u
+          where u.firebase_uid in (
+              nullif(v_run.event_payload->>'actor_uid',''),
+              v_run.rule_created_by_uid
+            )
+            and u.is_active = true
+            and u.deleted_at is null
+          order by case
+            when u.firebase_uid = nullif(v_run.event_payload->>'actor_uid','') then 0
+            else 1
+          end
+          limit 1;
+          if v_created_by_uid is null then
+            raise exception 'No active task creator is available for automation run';
+          end if;
+
           v_due_at := coalesce(nullif(v_action->>'due_at','')::timestamptz,
             now() + make_interval(hours => coalesce((v_action->>'due_in_hours')::integer,24)));
 
@@ -184,7 +204,7 @@ begin
              case when v_action->>'priority' in ('low','medium','high','urgent')
                then v_action->>'priority' else 'medium' end,
              v_target_uid,
-             coalesce(nullif(v_run.event_payload->>'actor_uid',''),v_run.rule_created_by_uid),
+             v_created_by_uid,
              v_project_id,v_client_id,v_due_at,true,v_run.id)
           returning id into v_task_id;
 
