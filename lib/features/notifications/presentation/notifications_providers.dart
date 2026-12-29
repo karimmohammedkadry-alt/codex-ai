@@ -25,9 +25,11 @@ bool _canViewNotification(CodexNotification item, AccessPolicy policy) {
       return policy.allows(CodexPermission.viewClients) &&
           policy.allows(CodexPermission.viewCrm);
     case 'project':
-      return policy.allows(CodexPermission.viewProjects);
+      return policy.allows(CodexPermission.viewProjects) ||
+          policy.allows(CodexPermission.manageProjects);
     case 'contract':
-      return policy.allows(CodexPermission.viewContracts);
+      return policy.allows(CodexPermission.viewContracts) ||
+          policy.allows(CodexPermission.manageContracts);
     case 'infrastructure_monitor':
       return policy.allows(CodexPermission.viewInfrastructure);
     case 'weekly_owner_report':
