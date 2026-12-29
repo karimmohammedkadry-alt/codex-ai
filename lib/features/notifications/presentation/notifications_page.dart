@@ -31,11 +31,11 @@ class _NotificationsPageState extends ConsumerState<NotificationsPage> {
       _NotificationFilter.all => true,
       _NotificationFilter.unread => !item.isRead,
       _NotificationFilter.tasks =>
-        item.category != 'automation' &&
+        !item.category.startsWith('automation') &&
         (item.relatedEntityType == 'task' || item.category.startsWith('task_')),
-      _NotificationFilter.automation => item.category == 'automation',
+      _NotificationFilter.automation => item.category.startsWith('automation'),
       _NotificationFilter.general =>
-        item.category != 'automation' &&
+        !item.category.startsWith('automation') &&
         item.relatedEntityType != 'task' &&
         !item.category.startsWith('task_'),
     }).toList();
@@ -52,7 +52,7 @@ class _NotificationsPageState extends ConsumerState<NotificationsPage> {
   IconData _icon(CodexNotification item) {
     if (item.category == 'task_overdue') return Icons.warning_amber_rounded;
     if (item.category == 'task_due_soon') return Icons.schedule_rounded;
-    if (item.category == 'automation') return Icons.auto_mode_rounded;
+    if (item.category.startsWith('automation')) return Icons.auto_mode_rounded;
     if (item.relatedEntityType == 'client') return Icons.person_outline_rounded;
     if (item.relatedEntityType == 'project') return Icons.folder_outlined;
     return Icons.notifications_outlined;
