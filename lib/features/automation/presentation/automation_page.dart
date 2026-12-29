@@ -142,7 +142,7 @@ class _AutomationPageState extends ConsumerState<AutomationPage> with SingleTick
             const CodexPageHeader(
               icon: Icons.history_rounded,
               title: 'سجل تنفيذ الأتمتة',
-              subtitle: 'راجع نتائج التشغيل والأخطاء وحالات انتظار الموافقة.',
+              subtitle: 'راجع نتائج التشغيل والأخطاء والمحاولات القادمة بعد الفشل.',
             ),
             const SizedBox(height:10),
             if(data.runs.isEmpty)const Padding(padding:EdgeInsets.all(24),child:Center(child:Text('لا توجد عمليات تنفيذ مسجلة بعد.'))),
