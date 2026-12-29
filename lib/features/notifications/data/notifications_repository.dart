@@ -70,6 +70,7 @@ class NotificationsRepository {
       await _client.from('notifications')
           .update({'read_at': readAt})
           .eq('recipient_uid', uid)
+          .eq('is_active', true)
           .eq('category', category)
           .inFilter('related_entity_id', ids);
     }
@@ -97,6 +98,7 @@ class NotificationsRepository {
     final rows = await _client.from('notifications')
         .select('id,title,body,category,related_entity_type,related_entity_id,read_at,created_at')
         .eq('recipient_uid', uid)
+        .eq('is_active', true)
         .order('created_at', ascending: false)
         .limit(200);
 
@@ -120,6 +122,7 @@ class NotificationsRepository {
     await _client.from('notifications')
         .update({'read_at': DateTime.now().toUtc().toIso8601String()})
         .eq('recipient_uid', uid)
+        .eq('is_active', true)
         .eq('id', id);
   }
 
@@ -130,6 +133,7 @@ class NotificationsRepository {
     await _client.from('notifications')
         .update({'read_at': DateTime.now().toUtc().toIso8601String()})
         .eq('recipient_uid', uid)
+        .eq('is_active', true)
         .inFilter('id', ids);
   }
 }
