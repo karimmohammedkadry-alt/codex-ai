@@ -26,6 +26,9 @@ Map<String, double> _invoiceTotalsByCurrency(
   return totals;
 }
 
+String _formatInvoiceAmount(dynamic value) =>
+    ((value as num?)?.toDouble() ?? 0).toStringAsFixed(2);
+
 String _formatInvoiceTotals(Map<String, double> totals) {
   if (totals.isEmpty) return '0.00 EGP';
   final entries = totals.entries.toList()..sort((a, b) => a.key.compareTo(b.key));
@@ -591,7 +594,7 @@ class _ClientInvoicesPageState extends ConsumerState<ClientInvoicesPage>{
        ]),
        Text(_clientName(d,invoice['client_id'] as String?)),
        const SizedBox(height:6),
-       Text(codexText(context, 'الإجمالي: ${invoice['total_amount']} ${invoice['currency']} • المدفوع: ${invoice['paid_amount']} • المتبقي: ${(((invoice['total_amount'] as num?)?.toDouble()??0)-((invoice['paid_amount'] as num?)?.toDouble()??0)).toStringAsFixed(2)}')),
+       Text(codexText(context, 'الإجمالي: ${_formatInvoiceAmount(invoice['total_amount'])} ${invoice['currency'] ?? 'EGP'} • المدفوع: ${_formatInvoiceAmount(invoice['paid_amount'])} ${invoice['currency'] ?? 'EGP'} • المتبقي: ${_formatInvoiceAmount(((invoice['total_amount'] as num?)?.toDouble() ?? 0) - ((invoice['paid_amount'] as num?)?.toDouble() ?? 0))} ${invoice['currency'] ?? 'EGP'}')),
        Text(codexText(context, 'تاريخ الاستحقاق: ${invoice['due_date']??'غير محدد'}'),style:Theme.of(context).textTheme.bodySmall),
        if (invoice['subscription_id'] != null)
         Text(

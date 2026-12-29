@@ -373,20 +373,30 @@ class _FinanceOperationsPanelState extends ConsumerState<FinanceOperationsPanel>
                   leading: const Icon(Icons.receipt_outlined),
                   title: Text(clientNames[payment['client_id']] ?? projectNames[payment['project_id']] ?? codexText(context, 'دفعة مشروع')),
                   subtitle: Text('${codexText(context, _paymentType(payment['payment_type']))} • ${codexText(context, payment['status'] == 'paid' ? 'مدفوعة' : payment['status'] == 'void' ? 'ملغاة' : 'معلقة')}'),
-                  trailing: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Text('${(payment['amount'] as num?)?.toStringAsFixed(2) ?? '0.00'} ${payment['currency'] ?? 'EGP'}', style: const TextStyle(fontWeight: FontWeight.w800)),
-                      if (canManage && payment['status'] == 'pending' && payment['invoice_id'] == null)
-                        PopupMenuButton<String>(
-                          tooltip: codexText(context, 'إدارة الدفعة'),
-                          onSelected: (value) => _setPaymentStatus(payment, value),
-                          itemBuilder: (_) => [
-                            PopupMenuItem(value: 'paid', child: Text(codexText(context, 'تأكيد التحصيل'))),
-                            PopupMenuItem(value: 'void', child: Text(codexText(context, 'إلغاء الدفعة'))),
-                          ],
+                  trailing: ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: 190),
+                    child: Wrap(
+                      alignment: WrapAlignment.end,
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      spacing: 2,
+                      children: [
+                        Text(
+                          '${(payment['amount'] as num?)?.toStringAsFixed(2) ?? '0.00'} ${payment['currency'] ?? 'EGP'}',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(fontWeight: FontWeight.w800),
                         ),
-                    ],
+                        if (canManage && payment['status'] == 'pending' && payment['invoice_id'] == null)
+                          PopupMenuButton<String>(
+                            tooltip: codexText(context, 'إدارة الدفعة'),
+                            onSelected: (value) => _setPaymentStatus(payment, value),
+                            itemBuilder: (_) => [
+                              PopupMenuItem(value: 'paid', child: Text(codexText(context, 'تأكيد التحصيل'))),
+                              PopupMenuItem(value: 'void', child: Text(codexText(context, 'إلغاء الدفعة'))),
+                            ],
+                          ),
+                      ],
+                    ),
                   ),
                 ),
               Divider(height: 26),
@@ -399,16 +409,26 @@ class _FinanceOperationsPanelState extends ConsumerState<FinanceOperationsPanel>
                   leading: const Icon(Icons.money_off_csred_outlined),
                   title: Text(expense['title'] as String? ?? codexText(context, 'مصروف')),
                   subtitle: Text('${codexText(context, _expenseCategory(expense['category']))} • ${expense['expense_date']} • ${expense['project_id'] == null ? codexText(context, 'مصروف عام') : projectNames[expense['project_id']] ?? codexText(context, 'مشروع مرتبط')}'),
-                  trailing: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Text('${(expense['amount'] as num?)?.toStringAsFixed(2) ?? '0.00'} ${expense['currency'] ?? 'EGP'}', style: const TextStyle(fontWeight: FontWeight.w800)),
-                      if (canManage) IconButton(
-                        tooltip: codexText(context, 'تعديل المصروف'),
-                        onPressed: () => _editExpense(expense, data.projects),
-                        icon: const Icon(Icons.edit_outlined, size: 19),
-                      ),
-                    ],
+                  trailing: ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: 190),
+                    child: Wrap(
+                      alignment: WrapAlignment.end,
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      spacing: 2,
+                      children: [
+                        Text(
+                          '${(expense['amount'] as num?)?.toStringAsFixed(2) ?? '0.00'} ${expense['currency'] ?? 'EGP'}',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(fontWeight: FontWeight.w800),
+                        ),
+                        if (canManage) IconButton(
+                          tooltip: codexText(context, 'تعديل المصروف'),
+                          onPressed: () => _editExpense(expense, data.projects),
+                          icon: const Icon(Icons.edit_outlined, size: 19),
+                        ),
+                      ],
+                    ),
                   ),
                 ),
             ]),
