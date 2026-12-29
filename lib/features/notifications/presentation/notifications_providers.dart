@@ -1,7 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/providers/core_providers.dart';
 import '../../../core/security/access_policy.dart';
-import '../../../core/providers/core_providers.dart';
 import '../../tasks/presentation/tasks_providers.dart';
 import '../../settings/presentation/settings_providers.dart';
 import '../data/notifications_repository.dart';
