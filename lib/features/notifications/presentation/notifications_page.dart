@@ -42,7 +42,8 @@ class _NotificationsPageState extends ConsumerState<NotificationsPage> {
   }
 
   String _destination(CodexNotification item) => switch (item.relatedEntityType) {
-    'client' || 'client_activity' => '/clients',
+    'client' => '/clients',
+    'client_activity' => '/crm',
     'project' => '/projects',
     'task' => '/tasks',
     'contract' => '/contracts',
