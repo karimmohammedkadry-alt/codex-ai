@@ -20,7 +20,7 @@ D4 is a full presentation and information-hierarchy redesign across operational 
 
 ## Preserved scope
 
-- No Supabase schema, migration, RLS, RPC, provider, repository, or business-rule changes.
+- No role definitions, permission keys, provider, or RLS policy changes. The approved invoice-linkage migration extends the existing invoice RPC only.
 - No role definitions or permission keys changed.
 - No social module, login, or app-shell changes.
 - No data was created, edited, or deleted.
@@ -36,5 +36,7 @@ D4 is a full presentation and information-hierarchy redesign across operational 
 - Finance Excel export now includes a dedicated `Payment Reversals` sheet, with request/review metadata, amount, currency, target, reason, and status; export audit metadata includes the reversal table and the total exported row count includes reversal records.
 - Invoice collection history now displays each payment's explicit paid/pending/void status and formats its amount to two decimal places with the currency, avoiding ambiguity when a linked payment is not yet settled.
 - Read-only review confirmed dashboard paid collections are net of completed reversal entries and all finance summaries are grouped by currency without cross-currency addition. This was a source/function-definition review, not a live data reconciliation.
-- Remaining invoice lifecycle gap: the current invoice dialog and `create_codex_invoice(p_invoice, p_items)` RPC create invoices with client, currency, dates, totals, and line items, but do not accept or persist `quotation_id`, `contract_id`, or `project_id`, although the invoice table has those relationship columns and integrity guards. Do not present this linkage as implemented. Closing this gap requires a separately approved Production RPC/database change and a corresponding UI flow.
-- Flutter analyze, tests, builds, and visual acceptance on desktop/tablet/mobile are deferred to the final verification stage, as requested.
+- Approved invoice lifecycle linkage implemented: migration `20261229193607_link_invoice_to_sales_lifecycle_entities` extends `create_codex_invoice(p_invoice, p_items)` to persist `quotation_id`, `contract_id`, and `project_id` in the same atomic invoice-and-items transaction. The RPC checks the selected client, requires a linked quotation to be accepted and match client/currency, validates project/client consistency, and validates contract/client consistency. When a contract already carries a project or source quotation, the RPC derives those links automatically and rejects conflicting supplied links. Existing invoice integrity triggers remain in force.
+- Invoice creation UI now offers accepted quotations, contracts, and client projects as optional links, filters choices by client/currency, derives project/quotation links from the selected contract, and sends the selected relationship IDs to the RPC. Directory lookup failures leave optional choices unavailable rather than bypassing database validation.
+- Production verification was read-only after migration: migration version/name recorded; RPC definition includes all three relationship columns; `authenticated` can execute the RPC while `anon` and `PUBLIC` cannot. No invoice rows were created or edited for verification.
+- Flutter analyze, tests, builds, and visual acceptance on desktop/tablet/mobile are deferred to the final verification stage, as requested. No functional RPC invocation or synthetic invoice was used.
