@@ -8,6 +8,7 @@ class CodexNotification {
     required this.body,
     required this.category,
     required this.relatedEntityId,
+    this.relatedEntityType,
     required this.createdAt,
     this.readAt,
   });
@@ -16,6 +17,7 @@ class CodexNotification {
   final String body;
   final String category;
   final String? relatedEntityId;
+  final String? relatedEntityType;
   final DateTime createdAt;
   final DateTime? readAt;
   bool get isRead => readAt != null;
@@ -93,7 +95,7 @@ class NotificationsRepository {
     final uid = _client.auth.currentUser?.id;
     if (uid == null) throw const AuthException('يجب تسجيل الدخول أولاً.');
     final rows = await _client.from('notifications')
-        .select('id,title,body,category,related_entity_id,read_at,created_at')
+        .select('id,title,body,category,related_entity_type,related_entity_id,read_at,created_at')
         .order('created_at', ascending: false)
         .limit(200);
 
@@ -104,6 +106,7 @@ class NotificationsRepository {
           body: row['body'] as String? ?? '',
           category: row['category'] as String? ?? 'general',
           relatedEntityId: row['related_entity_id'] as String?,
+          relatedEntityType: row['related_entity_type'] as String?,
           createdAt: DateTime.tryParse(row['created_at'] as String? ?? '') ?? DateTime.now(),
           readAt: DateTime.tryParse(row['read_at'] as String? ?? ''),
         ))
@@ -111,15 +114,21 @@ class NotificationsRepository {
   }
 
   Future<void> markRead(String id) async {
+    final uid = _client.auth.currentUser?.id;
+    if (uid == null) throw const AuthException('يجب تسجيل الدخول أولاً.');
     await _client.from('notifications')
         .update({'read_at': DateTime.now().toUtc().toIso8601String()})
+        .eq('recipient_uid', uid)
         .eq('id', id);
   }
 
   Future<void> markAllRead(List<String> ids) async {
+    final uid = _client.auth.currentUser?.id;
+    if (uid == null) throw const AuthException('يجب تسجيل الدخول أولاً.');
     if (ids.isEmpty) return;
     await _client.from('notifications')
         .update({'read_at': DateTime.now().toUtc().toIso8601String()})
+        .eq('recipient_uid', uid)
         .inFilter('id', ids);
   }
 }
