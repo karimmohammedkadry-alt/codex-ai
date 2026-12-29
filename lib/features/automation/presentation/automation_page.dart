@@ -19,7 +19,6 @@ class _AutomationPageState extends ConsumerState<AutomationPage> with SingleTick
     'projects.created':'إنشاء مشروع',
     'tasks.created':'إنشاء مهمة',
     'tasks.completed':'إكمال مهمة',
-    'payments.received':'استلام دفعة',
     'contracts.activated':'تفعيل عقد',
   };
   @override
@@ -98,7 +97,7 @@ class _AutomationPageState extends ConsumerState<AutomationPage> with SingleTick
             Card(child:Padding(padding:const EdgeInsets.all(16),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
               const Text('محرك أتمتة داخلي',style:TextStyle(fontWeight:FontWeight.w900,fontSize:16)),
               const SizedBox(height:6),
-              const Text('القواعد النشطة تعمل عند إضافة عميل أو مشروع أو مهمة، وإكمال مهمة، واستلام دفعة، أو تفعيل عقد. الإجراءات المسموحة حاليًا: إنشاء مهمة وإرسال إشعار للمالك أو مستخدم محدد.'),
+              const Text('القواعد النشطة بتتعامل مع العملاء والمشروعات والمهام والعقود. الأحداث المالية خارج نطاق التطوير الحالي.'),
               const SizedBox(height:8),
               Text('قواعد: ${data.rules.length} • عمليات: ${data.runs.length}',style:Theme.of(context).textTheme.bodySmall),
             ]))),
@@ -107,19 +106,19 @@ class _AutomationPageState extends ConsumerState<AutomationPage> with SingleTick
               Card(child:ListTile(
                 leading:const Icon(Icons.bolt_outlined),
                 title:Text(rule['name'] as String? ?? 'قاعدة بدون اسم',style:const TextStyle(fontWeight:FontWeight.w800)),
-                subtitle:Text('${triggers[rule['trigger_event']]??rule['trigger_event']} • ${(rule['actions'] as List? ?? []).length} إجراء'),
+                subtitle:Text('${triggers[rule['trigger_event']]??(rule['trigger_event']=='payments.received'?'حدث مالي — خارج النطاق':rule['trigger_event'])} • ${(rule['actions'] as List? ?? []).length} إجراء'),
                 trailing:Wrap(
                   spacing:0,
                   crossAxisAlignment:WrapCrossAlignment.center,
                   children:[
                     IconButton(
                       tooltip:'تعديل بيانات القاعدة',
-                      onPressed:canManage?()=>_editRule(rule):null,
+                      onPressed:canManage&&rule['trigger_event']!='payments.received'?()=>_editRule(rule):null,
                       icon:const Icon(Icons.edit_outlined),
                     ),
                     Switch(
                       value:rule['is_active']==true,
-                      onChanged:canManage?(v)=>_toggle(rule,v):null,
+                      onChanged:canManage&&rule['trigger_event']!='payments.received'?(v)=>_toggle(rule,v):null,
                     ),
                   ],
                 ),
