@@ -7,6 +7,13 @@ const financePaymentExcelColumns = <String, String>{
   'Created By UID':'created_by_uid','Created At':'created_at','Invoice ID':'invoice_id',
 };
 
+const financeReversalExcelColumns = <String, String>{
+  'ID':'id','Payment ID':'payment_id','Invoice ID':'invoice_id','Project ID':'project_id',
+  'Amount':'amount','Currency':'currency','Reason':'reason','Reference':'reference',
+  'Status':'status','Requested By UID':'requested_by_uid','Reviewed By UID':'reviewed_by_uid',
+  'Reviewed At':'reviewed_at','Created At':'created_at','Request Key':'request_key',
+};
+
 const financeExpenseExcelColumns = <String, String>{
   'ID':'id','Title':'title','Category':'category','Amount':'amount','Currency':'currency',
   'Expense Date':'expense_date','Project ID':'project_id','Payment Method':'payment_method','Reference':'reference',

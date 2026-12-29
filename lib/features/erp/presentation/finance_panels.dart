@@ -155,10 +155,12 @@ class _FinanceOperationsPanelState extends ConsumerState<FinanceOperationsPanel>
         _fetchAllFinanceRows('client_payments', 'created_at'),
         _fetchAllFinanceRows('operational_expenses', 'expense_date'),
         _fetchAllFinanceRows('project_financials', 'created_at'),
+        _fetchAllFinanceRows('client_payment_reversals', 'created_at'),
       ]);
       final payments = results[0];
       final expenses = results[1];
       final projects = results[2];
+      final reversals = results[3];
 
       final book = Excel.createExcel();
       book.rename('Sheet1', 'Payments');
@@ -173,16 +175,17 @@ class _FinanceOperationsPanelState extends ConsumerState<FinanceOperationsPanel>
       writeSheet('Payments', financePaymentExcelColumns, payments);
       writeSheet('Expenses', financeExpenseExcelColumns, expenses);
       writeSheet('Project Financials', projectFinancialExcelColumns, projects);
+      writeSheet('Payment Reversals', financeReversalExcelColumns, reversals);
 
       final bytes = book.encode();
       if (bytes == null || bytes.isEmpty) throw StateError('تعذر إنشاء ملف Excel.');
-      final rowCount = payments.length + expenses.length + projects.length;
+      final rowCount = payments.length + expenses.length + projects.length + reversals.length;
       await client.rpc('log_client_export', params: {
         'p_export_type': 'report',
         'p_row_count': rowCount,
         'p_filters': {
           'module': 'finance',
-          'tables': ['client_payments','operational_expenses','project_financials'],
+          'tables': ['client_payments','operational_expenses','project_financials','client_payment_reversals'],
           'pagination': 1000,
           'scope': 'rows_visible_under_rls',
         },
