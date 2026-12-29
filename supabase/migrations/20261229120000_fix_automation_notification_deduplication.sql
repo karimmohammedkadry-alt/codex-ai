@@ -249,9 +249,26 @@ begin
        and is_active = true;
   end if;
 
+  -- Completing or cancelling a task retires its assignment and due-date
+  -- notices immediately, rather than waiting for the recipient to open inbox.
+  if tg_op = 'UPDATE'
+     and old.status is distinct from new.status
+     and new.status in ('done', 'cancelled') then
+    update public.notifications
+       set is_active = false,
+           read_at = coalesce(read_at, now())
+     where related_entity_type = 'task'
+       and related_entity_id = new.id
+       and category in ('task', 'task_due_soon', 'task_overdue')
+       and is_active = true;
+  end if;
+
   if new.assigned_to_uid is not null then
     if tg_op = 'INSERT'
-       or old.assigned_to_uid is distinct from new.assigned_to_uid then
+       or old.assigned_to_uid is distinct from new.assigned_to_uid
+       or (tg_op = 'UPDATE'
+           and old.status in ('done', 'cancelled')
+           and new.status not in ('done', 'cancelled')) then
       insert into public.notifications(
         recipient_uid, title, body, category, related_entity_type,
         related_entity_id, read_at, is_active, created_at
