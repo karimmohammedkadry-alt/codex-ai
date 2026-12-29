@@ -24,8 +24,9 @@ class HomePage extends ConsumerWidget {
     // Do not issue dashboard data requests for modules the current user cannot view.
     final clients = policy?.allows(CodexPermission.viewClients) == true
         ? ref.watch(clientsProvider) : null;
-    final tasks = policy?.allows(CodexPermission.viewTasks) == true
-        ? ref.watch(tasksProvider) : null;
+    final canViewTasks = policy?.allows(CodexPermission.viewTasks) == true ||
+        policy?.allows(CodexPermission.manageTasks) == true;
+    final tasks = canViewTasks ? ref.watch(tasksProvider) : null;
     final activities = policy?.allows(CodexPermission.viewCrm) == true
         ? ref.watch(crmActivitiesProvider) : null;
     final theme = Theme.of(context);
@@ -68,7 +69,7 @@ class HomePage extends ConsumerWidget {
                 if (tasks != null) ...[
                   SizedBox(width: width, child: _MetricCard(title: 'كل المهام', icon: Icons.task_alt_outlined, color: const Color(0xFF0D9488), value: tasks.when(data: (v) => '${v.length}', loading: () => '…', error: (_,__) => '—'), foot: 'مهام قاعدة البيانات')),
                   SizedBox(width: width, child: _MetricCard(title: 'مهام مفتوحة', icon: Icons.pending_actions_outlined, color: const Color(0xFF7C3AED), value: tasks.when(data: (v) => '${v.where((t) => t.status != TaskStatus.done && t.status != TaskStatus.cancelled).length}', loading: () => '…', error: (_,__) => '—'), foot: 'تحتاج متابعة')),
-                  SizedBox(width: width, child: _MetricCard(title: 'مهام متأخرة', icon: Icons.warning_amber_rounded, color: const Color(0xFFDC2626), value: tasks.when(data: (v) => '${v.where((t) => t.dueAt.isBefore(DateTime.now()) && t.status != TaskStatus.done && t.status != TaskStatus.cancelled).length}', loading: () => '…', error: (_,__) => '—'), foot: 'تحتاج تدخل')),
+                  SizedBox(width: width, child: _MetricCard(title: 'مهام متأخرة', icon: Icons.warning_amber_rounded, color: const Color(0xFFDC2626), value: tasks.when(data: (v) => '${v.where((t) => t.hasDueDate && t.dueAt.isBefore(DateTime.now()) && t.status != TaskStatus.done && t.status != TaskStatus.cancelled).length}', loading: () => '…', error: (_,__) => '—'), foot: 'تحتاج تدخل')),
                 ],
                 if (activities != null) ...[
                   SizedBox(width: width, child: _MetricCard(title: 'أنشطة CRM', icon: Icons.hub_outlined, color: const Color(0xFFD97706), value: activities.when(data: (v) => '${v.length}', loading: () => '…', error: (_,__) => '—'), foot: 'أنشطة قاعدة البيانات')),
@@ -91,14 +92,19 @@ class HomePage extends ConsumerWidget {
                   error: (_,__) => const Text('تعذر تحميل المهام.'),
                   data: (items) {
                     final open = items.where((t) => t.status != TaskStatus.done && t.status != TaskStatus.cancelled).toList()
-                      ..sort((a,b) => a.dueAt.compareTo(b.dueAt));
+                      ..sort((a,b) {
+                        if (a.hasDueDate != b.hasDueDate) return a.hasDueDate ? -1 : 1;
+                        return a.dueAt.compareTo(b.dueAt);
+                      });
                     if (open.isEmpty) return const Padding(padding: EdgeInsets.symmetric(vertical: 8), child: Text('لا توجد مهام مفتوحة حاليًا.'));
                     return Column(children: open.take(4).map((task) => ListTile(
                       dense: true, contentPadding: EdgeInsets.zero,
-                      leading: Icon(task.dueAt.isBefore(DateTime.now()) ? Icons.warning_amber_rounded : Icons.task_alt_rounded,
-                        color: task.dueAt.isBefore(DateTime.now()) ? Colors.red : theme.colorScheme.primary),
+                      leading: Icon(task.hasDueDate && task.dueAt.isBefore(DateTime.now()) ? Icons.warning_amber_rounded : Icons.task_alt_rounded,
+                        color: task.hasDueDate && task.dueAt.isBefore(DateTime.now()) ? Colors.red : theme.colorScheme.primary),
                       title: Text(task.title, maxLines: 1, overflow: TextOverflow.ellipsis),
-                      subtitle: Text('${task.statusLabel} • ${task.dueAt.toLocal().toString().substring(0,16)}'),
+                      subtitle: Text(task.hasDueDate
+                          ? '${task.statusLabel} • ${task.dueAt.toLocal().toString().substring(0,16)}'
+                          : '${task.statusLabel} • بدون موعد تسليم'),
                       trailing: Text(task.priorityLabel, style: const TextStyle(fontSize: 10)),
                       onTap: () => context.go('/tasks'),
                     )).toList());
