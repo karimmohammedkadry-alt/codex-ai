@@ -52,7 +52,7 @@ class SupabaseTasksRepository implements TasksRepository {
       'assigned_to_uid': task.assignedToUid ?? uid,
       'project_id': task.projectId,
       'client_id': task.clientId.isEmpty ? null : task.clientId,
-      'due_at': task.dueAt.toUtc().toIso8601String(),
+      'due_at': task.hasDueDate ? task.dueAt.toUtc().toIso8601String() : null,
       'completed_at': task.status == TaskStatus.done ? DateTime.now().toUtc().toIso8601String() : null,
       'estimated_minutes': task.estimatedMinutes,
       'actual_minutes': task.actualMinutes,
