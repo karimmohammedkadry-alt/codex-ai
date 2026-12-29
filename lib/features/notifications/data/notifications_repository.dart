@@ -96,12 +96,21 @@ class NotificationsRepository {
   Future<List<CodexNotification>> fetchNotifications() async {
     final uid = _client.auth.currentUser?.id;
     if (uid == null) throw const AuthException('يجب تسجيل الدخول أولاً.');
-    final rows = await _client.from('notifications')
-        .select('id,title,body,category,related_entity_type,related_entity_id,read_at,created_at')
-        .eq('recipient_uid', uid)
-        .eq('is_active', true)
-        .order('created_at', ascending: false)
-        .limit(200);
+    const pageSize = 200;
+    final rows = <Map<String, dynamic>>[];
+    var from = 0;
+    while (true) {
+      final page = await _client.from('notifications')
+          .select('id,title,body,category,related_entity_type,related_entity_id,read_at,created_at')
+          .eq('recipient_uid', uid)
+          .eq('is_active', true)
+          .order('created_at', ascending: false)
+          .order('id', ascending: false)
+          .range(from, from + pageSize - 1);
+      rows.addAll(page.map((row) => Map<String, dynamic>.from(row)));
+      if (page.length < pageSize) break;
+      from += pageSize;
+    }
 
     return rows
         .map((row) => CodexNotification(
