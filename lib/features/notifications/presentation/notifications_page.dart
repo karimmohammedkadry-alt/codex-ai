@@ -21,6 +21,7 @@ class _NotificationsPageState extends ConsumerState<NotificationsPage>
     with WidgetsBindingObserver {
   _NotificationFilter _filter = _NotificationFilter.all;
   Timer? _permissionRefreshTimer;
+  bool _refreshingAccess = false;
 
   @override
   void initState() {
@@ -39,13 +40,24 @@ class _NotificationsPageState extends ConsumerState<NotificationsPage>
     });
   }
 
-  void _refreshAccessAndNotifications() {
-    if (!mounted) return;
-    // Re-fetch persisted role and permission grants while the notification
-    // center is open, so a revoked permission cannot leave stale notices
-    // visible indefinitely in an already-running session.
-    ref.invalidate(accessPolicyProvider);
-    ref.invalidate(notificationsProvider);
+  Future<void> _refreshAccessAndNotifications() async {
+    if (!mounted || _refreshingAccess) return;
+    _refreshingAccess = true;
+    try {
+      // Resolve the new policy first. Refreshing both providers at once could
+      // let notificationsProvider observe the previous cached policy while
+      // the policy request is still in flight.
+      ref.invalidate(accessPolicyProvider);
+      await ref.read(accessPolicyProvider.future);
+      if (!mounted) return;
+      ref.invalidate(notificationsProvider);
+    } catch (_) {
+      // Fail closed: notificationsProvider already returns an empty list when
+      // no current policy is available. A later timer/resume retries.
+      if (mounted) ref.invalidate(notificationsProvider);
+    } finally {
+      _refreshingAccess = false;
+    }
   }
 
   @override
