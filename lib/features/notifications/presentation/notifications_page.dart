@@ -172,7 +172,8 @@ class _NotificationsPageState extends ConsumerState<NotificationsPage>
 
   @override
   Widget build(BuildContext context) {
-    final enabled = ref.watch(notificationsEnabledProvider);
+    final preferences = ref.watch(userPreferencesProvider);
+    final enabled = preferences.valueOrNull?.notificationsEnabled ?? false;
     final notifications = ref.watch(notificationsProvider);
     return Directionality(
       textDirection: TextDirection.rtl,
@@ -193,9 +194,13 @@ class _NotificationsPageState extends ConsumerState<NotificationsPage>
             const SizedBox(width: 8),
           ],
         ),
-        body: !enabled
-            ? const Center(child: Text('الإشعارات داخل التطبيق متوقفة من الإعدادات.'))
-            : _refreshingAccess
+        body: preferences.isLoading
+            ? const CodexLoadingSkeleton()
+            : preferences.hasError
+                ? const Center(child: Text('تعذر تحميل تفضيلات الإشعارات.'))
+                : !enabled
+                    ? const Center(child: Text('الإشعارات داخل التطبيق متوقفة من الإعدادات.'))
+                    : _refreshingAccess
                 ? const CodexLoadingSkeleton()
                 : notifications.when(
                 loading: () => const CodexLoadingSkeleton(),
