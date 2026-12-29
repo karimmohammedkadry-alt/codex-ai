@@ -96,6 +96,7 @@ class NotificationsRepository {
     if (uid == null) throw const AuthException('يجب تسجيل الدخول أولاً.');
     final rows = await _client.from('notifications')
         .select('id,title,body,category,related_entity_type,related_entity_id,read_at,created_at')
+        .eq('recipient_uid', uid)
         .order('created_at', ascending: false)
         .limit(200);
 
