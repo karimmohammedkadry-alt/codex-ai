@@ -2214,6 +2214,7 @@ const Map<String, String> _codexPrefixes = {
   "سيتم إنشاء مشروع داخلي باسم «": "A project named “",
   "رقم العقد: ": "Contract number: ",
   "رقم الفاتورة: ": "Invoice number: ",
+  "فاتورة مرتبطة: ": "Linked invoice: ",
   "عرض السعر: ": "Quotation: ",
   "العقد: ": "Contract: ",
   "المشروع: ": "Project: ",
