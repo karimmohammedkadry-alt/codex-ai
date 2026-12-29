@@ -56,8 +56,10 @@ class _NotificationsPageState extends ConsumerState<NotificationsPage> {
     if (item.category == 'task_overdue') return Icons.warning_amber_rounded;
     if (item.category == 'task_due_soon') return Icons.schedule_rounded;
     if (item.category.startsWith('automation')) return Icons.auto_mode_rounded;
-    if (item.relatedEntityType == 'client' ||
-        item.relatedEntityType == 'client_activity') {
+    if (item.relatedEntityType == 'client_activity') {
+      return Icons.forum_outlined;
+    }
+    if (item.relatedEntityType == 'client') {
       return Icons.person_outline_rounded;
     }
     if (item.relatedEntityType == 'project') return Icons.folder_outlined;
