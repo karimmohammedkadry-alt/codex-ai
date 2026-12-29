@@ -118,22 +118,22 @@ final notificationsProvider = FutureProvider<List<CodexNotification>>((ref) asyn
   if (policy.allows(CodexPermission.viewClients) ||
       policy.allows(CodexPermission.manageClients)) {
     visibleClientIds = await _fetchVisibleEntityIds((from, to) =>
-        db.from('clients').select('id').eq('is_archived', false).range(from, to));
+        db.from('clients').select('id').eq('is_archived', false).order('id').range(from, to));
   }
   if (policy.allows(CodexPermission.viewClients) &&
       policy.allows(CodexPermission.viewCrm)) {
     visibleClientActivityIds = await _fetchVisibleEntityIds((from, to) =>
-        db.from('client_activities').select('id').range(from, to));
+        db.from('client_activities').select('id').order('id').range(from, to));
   }
   if (policy.allows(CodexPermission.viewProjects) ||
       policy.allows(CodexPermission.manageProjects)) {
     visibleProjectIds = await _fetchVisibleEntityIds((from, to) =>
-        db.from('projects').select('id').range(from, to));
+        db.from('projects').select('id').order('id').range(from, to));
   }
   if (policy.allows(CodexPermission.viewContracts) ||
       policy.allows(CodexPermission.manageContracts)) {
     visibleContractIds = await _fetchVisibleEntityIds((from, to) =>
-        db.from('client_contracts').select('id').range(from, to));
+        db.from('client_contracts').select('id').order('id').range(from, to));
   }
 
   final notifications = await repository.fetchNotifications();
