@@ -263,7 +263,8 @@ begin
        and is_active = true;
   end if;
 
-  if new.assigned_to_uid is not null then
+  if new.assigned_to_uid is not null
+     and new.status not in ('done', 'cancelled') then
     if tg_op = 'INSERT'
        or old.assigned_to_uid is distinct from new.assigned_to_uid
        or (tg_op = 'UPDATE'
