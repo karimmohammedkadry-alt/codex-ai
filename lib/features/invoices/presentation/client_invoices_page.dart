@@ -837,7 +837,9 @@ class _InvoiceDialogState extends State<_InvoiceDialog> {
       _contractId = value ?? '';
       final contract = _selectedContract;
       _projectId = contract?['project_id']?.toString() ?? '';
-      _quotationId = contract?['source_quotation_id']?.toString() ?? '';
+      // The RPC derives a contract's source quotation authoritatively.
+      // Keep the optional dropdown empty to avoid stale/filtered dropdown IDs.
+      _quotationId = '';
     });
   }
 
