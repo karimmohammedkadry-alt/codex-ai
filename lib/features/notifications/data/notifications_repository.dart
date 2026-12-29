@@ -85,7 +85,6 @@ class NotificationsRepository {
       await _client.from('notifications').upsert(
         notices,
         onConflict: 'recipient_uid,category,related_entity_id',
-        ignoreDuplicates: true,
       );
     }
 
