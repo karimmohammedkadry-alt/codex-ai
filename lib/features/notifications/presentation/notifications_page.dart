@@ -31,8 +31,8 @@ class _NotificationsPageState extends ConsumerState<NotificationsPage> {
       _NotificationFilter.all => true,
       _NotificationFilter.unread => !item.isRead,
       _NotificationFilter.tasks =>
-        item.relatedEntityType == 'task' ||
-        item.category.startsWith('task_'),
+        item.category != 'automation' &&
+        (item.relatedEntityType == 'task' || item.category.startsWith('task_')),
       _NotificationFilter.automation => item.category == 'automation',
       _NotificationFilter.general =>
         item.category != 'automation' &&
