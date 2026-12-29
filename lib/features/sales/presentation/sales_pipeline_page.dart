@@ -84,6 +84,33 @@ class _SalesPipelinePageState extends ConsumerState<SalesPipelinePage> with Sing
       orderBy: 'created_at',
       ascending: false,
     );
+    final invoiceNumbersByQuotation = <String, String>{};
+    if (policy?.allows(CodexPermission.viewFinance) == true) {
+      final quotationIds = quotations
+          .map((quote) => quote['id']?.toString())
+          .whereType<String>()
+          .where((id) => id.isNotEmpty)
+          .toSet()
+          .toList();
+      for (var offset = 0; offset < quotationIds.length; offset += 200) {
+        final ids = quotationIds.skip(offset).take(200).toList();
+        try {
+          final linkedInvoices = await db.from('client_invoices')
+              .select('quotation_id,invoice_number,status')
+              .inFilter('quotation_id', ids)
+              .neq('status', 'cancelled');
+          for (final invoice in linkedInvoices) {
+            final quotationId = invoice['quotation_id']?.toString();
+            final invoiceNumber = invoice['invoice_number']?.toString();
+            if (quotationId != null && invoiceNumber != null) {
+              invoiceNumbersByQuotation[quotationId] = invoiceNumber;
+            }
+          }
+        } catch (_) {
+          // Finance RLS may hide invoice details; the database RPC remains authoritative.
+        }
+      }
+    }
     // Client names and selectors enrich the pipeline but are not its core data.
     // A client-directory query failure must not hide opportunities or quotations.
     List<Map<String, dynamic>> clients = [];
@@ -123,7 +150,8 @@ class _SalesPipelinePageState extends ConsumerState<SalesPipelinePage> with Sing
       }
     }
 
-    return _SalesSnapshot(opportunities, quotations, clients, employees);
+    return _SalesSnapshot(
+      opportunities, quotations, clients, employees, invoiceNumbersByQuotation);
   }
 
   Future<bool> _allows(CodexPermission permission) async {
@@ -624,7 +652,11 @@ class _SalesPipelinePageState extends ConsumerState<SalesPipelinePage> with Sing
                           if (row['status'] == 'accepted') _createContractFromQuote(row);
                           else _message('يجب قبول عرض السعر قبل إنشاء العقد.');
                         } else if (v == 'create_invoice') {
-                          if (row['status'] == 'accepted' && canCreateInvoice) _createInvoiceFromQuote(row);
+                          if (row['status'] == 'accepted' &&
+                              canCreateInvoice &&
+                              !data.invoiceNumbersByQuotation.containsKey(row['id']?.toString())) {
+                            _createInvoiceFromQuote(row);
+                          }
                         } else if (_quoteStatuses.containsKey(v) && (canManage || (canCreateOwnSales && row['created_by_uid'] == currentUid))) {
                           _changeQuoteStatus(row, v);
                         }
@@ -633,10 +665,24 @@ class _SalesPipelinePageState extends ConsumerState<SalesPipelinePage> with Sing
                         if (canManage || (canCreateOwnSales && row['created_by_uid'] == currentUid))
                           ..._quoteStatuses.entries.map((e) => PopupMenuItem(value: e.key, child: Text(e.value))),
                         if (row['status'] == 'accepted' && canManageContracts) PopupMenuItem(value: 'create_contract', child: Text(codexText(context, 'إنشاء مسودة عقد'))),
-                        if (row['status'] == 'accepted' && canCreateInvoice) PopupMenuItem(value: 'create_invoice', child: Text(codexText(context, 'إنشاء مسودة فاتورة'))),
+                        if (row['status'] == 'accepted' &&
+                            canCreateInvoice &&
+                            !data.invoiceNumbersByQuotation.containsKey(row['id']?.toString()))
+                          PopupMenuItem(value: 'create_invoice', child: Text(codexText(context, 'إنشاء مسودة فاتورة'))),
                       ],
                     ),
                 ]),
+                if (data.invoiceNumbersByQuotation[row['id']?.toString()] != null)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 7),
+                    child: Text(
+                      codexText(context, 'فاتورة مرتبطة: ${data.invoiceNumbersByQuotation[row['id']?.toString()]}'),
+                      style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                        color: Theme.of(context).colorScheme.primary,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ),
                 const SizedBox(height: 12),
                 Divider(color: CodexColors.border, height: 1),
                 const SizedBox(height: 11),
@@ -659,11 +705,15 @@ class _SalesPipelinePageState extends ConsumerState<SalesPipelinePage> with Sing
 }
 
 class _SalesSnapshot {
-  const _SalesSnapshot(this.opportunities, this.quotations, this.clients, this.employees);
+  const _SalesSnapshot(
+    this.opportunities, this.quotations, this.clients, this.employees,
+    this.invoiceNumbersByQuotation,
+  );
   final List<Map<String,dynamic>> opportunities;
   final List<Map<String,dynamic>> quotations;
   final List<Map<String,dynamic>> clients;
   final List<Map<String,dynamic>> employees;
+  final Map<String, String> invoiceNumbersByQuotation;
 }
 
 class _OpportunityDialog extends StatefulWidget {
