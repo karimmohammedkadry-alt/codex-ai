@@ -214,3 +214,68 @@ begin
   return v_processed;
 end;
 $function$;
+
+
+-- Keep task assignment notices aligned with task titles without reopening
+-- an already-read notice. Reassignment still creates a fresh unread notice.
+create or replace function public.notify_task_assignee()
+returns trigger
+language plpgsql
+security definer
+set search_path to 'pg_catalog', 'public', 'pg_temp'
+as $function$
+begin
+  if tg_op = 'UPDATE'
+     and old.assigned_to_uid is distinct from new.assigned_to_uid
+     and old.assigned_to_uid is not null then
+    update public.notifications
+       set read_at = coalesce(read_at, now())
+     where recipient_uid = old.assigned_to_uid
+       and category = 'task'
+       and related_entity_type = 'task'
+       and related_entity_id = new.id;
+  end if;
+
+  if new.assigned_to_uid is not null then
+    if tg_op = 'INSERT'
+       or old.assigned_to_uid is distinct from new.assigned_to_uid then
+      insert into public.notifications(
+        recipient_uid, title, body, category, related_entity_type,
+        related_entity_id, read_at, created_at
+      )
+      values(
+        new.assigned_to_uid,
+        'مهمة جديدة مخصصة لك',
+        new.title,
+        'task',
+        'task',
+        new.id,
+        null,
+        now()
+      )
+      on conflict (recipient_uid, category, related_entity_id)
+      do update set
+        title = excluded.title,
+        body = excluded.body,
+        related_entity_type = excluded.related_entity_type,
+        read_at = null,
+        created_at = now();
+    elsif old.title is distinct from new.title then
+      update public.notifications
+         set body = new.title
+       where recipient_uid = new.assigned_to_uid
+         and category = 'task'
+         and related_entity_type = 'task'
+         and related_entity_id = new.id
+         and is_active = true;
+    end if;
+  end if;
+
+  return new;
+end;
+$function$;
+
+drop trigger if exists tasks_notify_assignee on public.tasks;
+create trigger tasks_notify_assignee
+after insert or update of assigned_to_uid, title on public.tasks
+for each row execute function public.notify_task_assignee();
