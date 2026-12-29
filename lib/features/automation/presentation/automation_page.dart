@@ -271,11 +271,11 @@ class _AutomationRuleDialogState extends State<_AutomationRuleDialog>{
       const SizedBox(height:8),
       DropdownButtonFormField<String>(initialValue:_trigger,decoration:const InputDecoration(labelText:'عند حدوث'),items:_AutomationPageState.triggers.entries.map((e)=>DropdownMenuItem(value:e.key,child:Text(e.value))).toList(),onChanged:(v)=>setState(()=>_trigger=v??_trigger)),
       const SizedBox(height:8),
-      DropdownButtonFormField<String>(initialValue:_action,decoration:const InputDecoration(labelText:'نفّذ الإجراء'),items:const[
-        DropdownMenuItem(value:'notify_owner',child:Text('إشعار المالك')),
-        DropdownMenuItem(value:'notify_user',child:Text('إشعار منفذ الحدث')),
+      DropdownButtonFormField<String>(initialValue:_action,decoration:const InputDecoration(labelText:'نفّذ الإجراء'),items:[
+        const DropdownMenuItem(value:'notify_owner',child:Text('إشعار المالك')),
+        const DropdownMenuItem(value:'notify_user',child:Text('إشعار منفذ الحدث')),
         if(widget.allowCreateTask)
-          DropdownMenuItem(value:'create_task',child:Text('إنشاء مهمة تلقائيًا')),
+          const DropdownMenuItem(value:'create_task',child:Text('إنشاء مهمة تلقائيًا')),
       ],onChanged:(v)=>setState(()=>_action=v??_action)),
       const SizedBox(height:8),
       TextField(controller:_actionTitle,decoration:InputDecoration(labelText:_action=='create_task'?'عنوان المهمة *':'عنوان الإشعار')),
