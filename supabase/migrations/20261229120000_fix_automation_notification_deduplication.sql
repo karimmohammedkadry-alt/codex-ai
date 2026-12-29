@@ -154,6 +154,17 @@ begin
             v_target_uid := null;
           end if;
 
+          -- If the source entity has no active assignee, assign the generated
+          -- follow-up to the active user who caused the event instead of
+          -- silently creating an unowned task.
+          if v_target_uid is null then
+            select u.firebase_uid into v_target_uid
+            from public.app_users u
+            where u.firebase_uid = nullif(v_run.event_payload->>'actor_uid','')
+              and u.is_active = true
+              and u.deleted_at is null;
+          end if;
+
           v_due_at := coalesce(nullif(v_action->>'due_at','')::timestamptz,
             now() + make_interval(hours => coalesce((v_action->>'due_in_hours')::integer,24)));
 
