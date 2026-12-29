@@ -206,7 +206,7 @@ class _NotificationsPageState extends ConsumerState<NotificationsPage> {
                                               : FontWeight.w900,
                                         ),
                                       ),
-                                      subtitle: Text(item.body + '\\n' + dateText),
+                                      subtitle: Text(item.body + '\n' + dateText),
                                       isThreeLine: true,
                                       trailing: item.isRead
                                           ? const Icon(Icons.done_all, color: Colors.green)
