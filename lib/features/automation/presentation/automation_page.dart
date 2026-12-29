@@ -35,6 +35,20 @@ class _AutomationPageState extends ConsumerState<AutomationPage> with SingleTick
     return _AutomationData((r[0] as List).map((e)=>Map<String,dynamic>.from(e)).toList(),(r[1] as List).map((e)=>Map<String,dynamic>.from(e)).toList());
   }
   void _refresh()=>setState(()=>_future=_load());
+  String _runSubtitle(Map<String,dynamic> run){
+    final parts=<String>[
+      'الحالة: ${run['status']}',
+      'المحاولات: ${run['attempt_count']??0}',
+      'بدأت: ${run['started_at']??'—'}',
+    ];
+    if(run['completed_at']!=null)parts.add('انتهت: ${run['completed_at']}');
+    if(run['status']=='queued'&&run['next_attempt_at']!=null){
+      parts.add('المحاولة التالية: ${run['next_attempt_at']}');
+    }
+    final error=run['error_message'];
+    if(error!=null&&error.toString().trim().isNotEmpty)parts.add('الخطأ: ${error.toString()}');
+    return parts.join(' • ');
+  }
   Future<void> _create() async{
     final db=ref.read(supabaseClientProvider);
     final uid=db?.auth.currentUser?.id;
@@ -136,7 +150,7 @@ class _AutomationPageState extends ConsumerState<AutomationPage> with SingleTick
               Card(child:ListTile(
                 leading:CircleAvatar(child:Icon(switch(run['status']){'succeeded'=>Icons.check,'failed'=>Icons.error_outline,'running'=>Icons.sync,'awaiting_approval'=>Icons.pending_outlined,_=>Icons.history})),
                 title:Text(_AutomationPageState.triggers[run['trigger_event']] ?? (run['trigger_event'] as String? ?? 'حدث')),
-                subtitle:Text('${run['status']} • ${run['started_at']}\n${run['error_message']??''}'),
+                subtitle:Text(_runSubtitle(run))
                 isThreeLine:true,
               )),
           ]),
