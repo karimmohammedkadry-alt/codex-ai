@@ -309,5 +309,5 @@ $function$;
 
 drop trigger if exists tasks_notify_assignee on public.tasks;
 create trigger tasks_notify_assignee
-after insert or update of assigned_to_uid, title or delete on public.tasks
+after insert or update of assigned_to_uid, title, status or delete on public.tasks
 for each row execute function public.notify_task_assignee();
