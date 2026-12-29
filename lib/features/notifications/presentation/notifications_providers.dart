@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/providers/core_providers.dart';
 import '../../../core/security/access_policy.dart';
+import '../../../core/providers/core_providers.dart';
 import '../../tasks/presentation/tasks_providers.dart';
 import '../../settings/presentation/settings_providers.dart';
 import '../data/notifications_repository.dart';
@@ -78,7 +79,13 @@ final notificationsProvider = FutureProvider<List<CodexNotification>>((ref) asyn
   final canViewTasks = policy.allows(CodexPermission.viewTasks) ||
       policy.allows(CodexPermission.manageTasks);
 
+  final db = ref.watch(supabaseClientProvider);
+  if (db == null) return const <CodexNotification>[];
+
   Set<String> visibleTaskIds = <String>{};
+  Set<String> visibleClientIds = <String>{};
+  Set<String> visibleProjectIds = <String>{};
+  Set<String> visibleContractIds = <String>{};
   if (canViewTasks) {
     final tasks = await ref.watch(tasksProvider.future);
     visibleTaskIds = tasks.map((task) => task.id).toSet();
@@ -87,9 +94,41 @@ final notificationsProvider = FutureProvider<List<CodexNotification>>((ref) asyn
     await repository.syncTaskNotices(tasks);
   }
 
+  // Resolve entity visibility through the same Supabase RLS policies used by
+  // the destination modules. Section permission alone is not record access.
+  if (policy.allows(CodexPermission.viewClients) ||
+      policy.allows(CodexPermission.manageClients)) {
+    final rows = await db.from('clients').select('id').eq('is_archived', false);
+    visibleClientIds = rows.map((row) => row['id'] as String).toSet();
+  }
+  if (policy.allows(CodexPermission.viewProjects) ||
+      policy.allows(CodexPermission.manageProjects)) {
+    final rows = await db.from('projects').select('id');
+    visibleProjectIds = rows.map((row) => row['id'] as String).toSet();
+  }
+  if (policy.allows(CodexPermission.viewContracts) ||
+      policy.allows(CodexPermission.manageContracts)) {
+    final rows = await db.from('client_contracts').select('id');
+    visibleContractIds = rows.map((row) => row['id'] as String).toSet();
+  }
+
   final notifications = await repository.fetchNotifications();
   return notifications.where((item) {
     if (!_canViewNotification(item, policy)) return false;
+
+    final entityId = item.relatedEntityId;
+    switch (item.relatedEntityType) {
+      case 'client':
+      case 'client_activity':
+        if (entityId == null || !visibleClientIds.contains(entityId)) return false;
+        break;
+      case 'project':
+        if (entityId == null || !visibleProjectIds.contains(entityId)) return false;
+        break;
+      case 'contract':
+        if (entityId == null || !visibleContractIds.contains(entityId)) return false;
+        break;
+    }
 
     final isTaskNotice = item.relatedEntityType == 'task' ||
         item.category == 'task' ||
