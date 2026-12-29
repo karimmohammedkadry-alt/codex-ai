@@ -186,13 +186,33 @@ class _ClientInvoicesPageState extends ConsumerState<ClientInvoicesPage>{
       policy?.allows(CodexPermission.viewFinance) != true) return;
   final db=ref.read(supabaseClientProvider);final uid=db?.auth.currentUser?.id;if(db==null||uid==null)return;
   if(d.clients.isEmpty){_message(codexText(context, 'أضف عميلًا أولًا قبل إنشاء فاتورة.'));return;}
-  final values=await showDialog<Map<String,dynamic>>(context:context,builder:(_)=>_InvoiceDialog(clients:d.clients));
+  List<Map<String,dynamic>> quotations = [];
+  List<Map<String,dynamic>> contracts = [];
+  List<Map<String,dynamic>> projects = [];
+  try {
+   final rows = await db.from('sales_quotations').select('id,client_id,quote_number,status,currency,total_amount').eq('status', 'accepted').order('created_at', ascending: false);
+   quotations = rows.map((row) => Map<String,dynamic>.from(row)).toList();
+  } catch (_) {}
+  try {
+   final rows = await db.from('client_contracts').select('id,client_id,project_id,source_quotation_id,contract_number,title,status,currency').order('created_at', ascending: false);
+   contracts = rows.map((row) => Map<String,dynamic>.from(row)).toList();
+  } catch (_) {}
+  try {
+   final rows = await db.from('projects').select('id,client_id,name,status').order('created_at', ascending: false);
+   projects = rows.map((row) => Map<String,dynamic>.from(row)).toList();
+  } catch (_) {}
+  final values=await showDialog<Map<String,dynamic>>(context:context,builder:(_)=>_InvoiceDialog(
+   clients:d.clients, quotations:quotations, contracts:contracts, projects:projects,
+  ));
   if(values==null||!mounted)return;
   final items=(values.remove('items') as List).map((item)=>Map<String,dynamic>.from(item as Map)).toList();
   try{
    await db.rpc('create_codex_invoice',params:{
     'p_invoice':{
      'client_id':values['client_id'],
+     'quotation_id':values['quotation_id'],
+     'contract_id':values['contract_id'],
+     'project_id':values['project_id'],
      'invoice_number':values['invoice_number'],
      'currency':values['currency']??'EGP',
      'issue_date':values['issue_date'],
@@ -753,8 +773,16 @@ class _InvoiceLineDraft {
 }
 
 class _InvoiceDialog extends StatefulWidget {
-  const _InvoiceDialog({required this.clients});
+  const _InvoiceDialog({
+    required this.clients,
+    required this.quotations,
+    required this.contracts,
+    required this.projects,
+  });
   final List<Map<String,dynamic>> clients;
+  final List<Map<String,dynamic>> quotations;
+  final List<Map<String,dynamic>> contracts;
+  final List<Map<String,dynamic>> projects;
   @override
   State<_InvoiceDialog> createState() => _InvoiceDialogState();
 }
@@ -766,7 +794,52 @@ class _InvoiceDialogState extends State<_InvoiceDialog> {
   final List<_InvoiceLineDraft> _lines = [_InvoiceLineDraft()];
   late String _client;
   String _currency = 'EGP';
+  String _quotationId = '';
+  String _contractId = '';
+  String _projectId = '';
   DateTime _due = DateTime.now().add(const Duration(days: 14));
+
+  Map<String,dynamic>? get _selectedContract {
+    for (final row in widget.contracts) {
+      if (row['id'] == _contractId) return row;
+    }
+    return null;
+  }
+
+  List<Map<String,dynamic>> get _availableQuotations => widget.quotations.where((row) {
+    if (row['client_id'] != _client || row['currency'] != _currency) return false;
+    final sourceQuote = _selectedContract?['source_quotation_id'];
+    return sourceQuote == null || sourceQuote == row['id'];
+  }).toList();
+
+  List<Map<String,dynamic>> get _availableContracts => widget.contracts.where((row) =>
+    row['client_id'] == _client && row['currency'] == _currency
+  ).toList();
+
+  List<Map<String,dynamic>> get _availableProjects {
+    final contractProject = _selectedContract?['project_id'];
+    if (contractProject != null) {
+      final matches = widget.projects.where((row) => row['id'] == contractProject).toList();
+      if (matches.isNotEmpty) return matches;
+      return [{'id': contractProject, 'name': codexText(context, 'المشروع المرتبط بالعقد')}];
+    }
+    return widget.projects.where((row) => row['client_id'] == _client).toList();
+  }
+
+  String _rowLabel(Map<String,dynamic> row, String primary, [String? secondary]) {
+    final first = (row[primary]?.toString() ?? '').trim();
+    final second = (secondary == null ? '' : (row[secondary]?.toString() ?? '').trim());
+    return [first, second].where((value) => value.isNotEmpty).join(' • ');
+  }
+
+  void _changeContract(String? value) {
+    setState(() {
+      _contractId = value ?? '';
+      final contract = _selectedContract;
+      _projectId = contract?['project_id']?.toString() ?? '';
+      _quotationId = contract?['source_quotation_id']?.toString() ?? '';
+    });
+  }
 
   @override
   void initState() {
@@ -808,8 +881,59 @@ class _InvoiceDialogState extends State<_InvoiceDialog> {
                     ? c['company_name'] as String
                     : c['full_name'] as String? ?? codexText(context, 'عميل')),
                 )).toList(),
-                onChanged: (v) => setState(() => _client = v ?? _client),
+                onChanged: (v) => setState(() {
+                  _client = v ?? _client;
+                  _quotationId = '';
+                  _contractId = '';
+                  _projectId = '';
+                }),
               ),
+              const SizedBox(height: 8),
+              DropdownButtonFormField<String>(
+                initialValue: _quotationId,
+                decoration: InputDecoration(labelText: codexText(context, 'عرض سعر مقبول (اختياري)')),
+                items: [
+                  DropdownMenuItem(value: '', child: Text(codexText(context, 'بدون ربط بعرض سعر'))),
+                  ..._availableQuotations.map((row) => DropdownMenuItem(
+                    value: row['id'] as String,
+                    child: Text(_rowLabel(row, 'quote_number', 'currency'), overflow: TextOverflow.ellipsis),
+                  )),
+                ],
+                onChanged: (value) => setState(() => _quotationId = value ?? ''),
+              ),
+              const SizedBox(height: 8),
+              DropdownButtonFormField<String>(
+                initialValue: _contractId,
+                decoration: InputDecoration(labelText: codexText(context, 'العقد (اختياري)')),
+                items: [
+                  DropdownMenuItem(value: '', child: Text(codexText(context, 'بدون ربط بعقد'))),
+                  ..._availableContracts.map((row) => DropdownMenuItem(
+                    value: row['id'] as String,
+                    child: Text(_rowLabel(row, 'contract_number', 'title'), overflow: TextOverflow.ellipsis),
+                  )),
+                ],
+                onChanged: _changeContract,
+              ),
+              const SizedBox(height: 8),
+              DropdownButtonFormField<String>(
+                initialValue: _projectId,
+                decoration: InputDecoration(labelText: codexText(context, 'المشروع (اختياري)')),
+                items: [
+                  DropdownMenuItem(value: '', child: Text(codexText(context, 'بدون ربط بمشروع'))),
+                  ..._availableProjects.map((row) => DropdownMenuItem(
+                    value: row['id'] as String,
+                    child: Text(row['name']?.toString() ?? codexText(context, 'مشروع'), overflow: TextOverflow.ellipsis),
+                  )),
+                ],
+                onChanged: _selectedContract?['project_id'] != null
+                    ? null
+                    : (value) => setState(() => _projectId = value ?? ''),
+              ),
+              if (_selectedContract?['project_id'] != null)
+                Align(
+                  alignment: AlignmentDirectional.centerStart,
+                  child: Text(codexText(context, 'المشروع مرتبط بالعقد وسيتم ربطه تلقائيًا.'), style: Theme.of(context).textTheme.bodySmall),
+                ),
               const SizedBox(height: 14),
               Row(children: [
                 Expanded(child: Text(codexText(context, 'بنود الفاتورة'), style: const TextStyle(fontWeight: FontWeight.w900))),
@@ -883,7 +1007,14 @@ class _InvoiceDialogState extends State<_InvoiceDialog> {
                   DropdownMenuItem(value: 'USD', child: Text('USD')),
                   DropdownMenuItem(value: 'SAR', child: Text('SAR')),
                 ],
-                onChanged: (v) => setState(() => _currency = v ?? 'EGP'),
+                onChanged: (v) => setState(() {
+                  _currency = v ?? 'EGP';
+                  if (!_availableQuotations.any((row) => row['id'] == _quotationId)) _quotationId = '';
+                  if (!_availableContracts.any((row) => row['id'] == _contractId)) {
+                    _contractId = '';
+                    _projectId = '';
+                  }
+                }),
               ),
               const SizedBox(height: 8),
               ListTile(
@@ -936,6 +1067,9 @@ class _InvoiceDialogState extends State<_InvoiceDialog> {
             final total = subtotal - discount + tax;
             Navigator.pop(context, <String,dynamic>{
               'client_id': _client,
+              'quotation_id': _quotationId.isEmpty ? null : _quotationId,
+              'contract_id': _contractId.isEmpty ? null : _contractId,
+              'project_id': _projectId.isEmpty ? null : _projectId,
               'invoice_number': _number.text.trim(),
               'status': 'draft',
               'currency': _currency,
