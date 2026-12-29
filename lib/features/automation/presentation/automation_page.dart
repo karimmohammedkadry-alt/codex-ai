@@ -69,7 +69,13 @@ class _AutomationPageState extends ConsumerState<AutomationPage> with SingleTick
     final db=ref.read(supabaseClientProvider);
     final uid=db?.auth.currentUser?.id;
     if(db==null||uid==null)return;
-    final values=await showDialog<Map<String,dynamic>>(context:context,builder:(_)=>const _AutomationRuleDialog());
+    final policy = ref.read(accessPolicyProvider).valueOrNull;
+    final values=await showDialog<Map<String,dynamic>>(
+      context:context,
+      builder:(_)=>_AutomationRuleDialog(
+        allowCreateTask: policy?.role == CodexRole.owner,
+      ),
+    );
     if(values==null||!mounted)return;
     try{
       await db.from('automation_rules').insert({...values,'created_by_uid':uid});
@@ -240,7 +246,8 @@ class _AutomationData{
   final List<Map<String,dynamic>> rules,runs;
 }
 class _AutomationRuleDialog extends StatefulWidget{
-  const _AutomationRuleDialog();
+  const _AutomationRuleDialog({required this.allowCreateTask});
+  final bool allowCreateTask;
   @override
   State<_AutomationRuleDialog> createState()=>_AutomationRuleDialogState();
 }
@@ -267,7 +274,8 @@ class _AutomationRuleDialogState extends State<_AutomationRuleDialog>{
       DropdownButtonFormField<String>(initialValue:_action,decoration:const InputDecoration(labelText:'نفّذ الإجراء'),items:const[
         DropdownMenuItem(value:'notify_owner',child:Text('إشعار المالك')),
         DropdownMenuItem(value:'notify_user',child:Text('إشعار منفذ الحدث')),
-        DropdownMenuItem(value:'create_task',child:Text('إنشاء مهمة تلقائيًا')),
+        if(widget.allowCreateTask)
+          DropdownMenuItem(value:'create_task',child:Text('إنشاء مهمة تلقائيًا')),
       ],onChanged:(v)=>setState(()=>_action=v??_action)),
       const SizedBox(height:8),
       TextField(controller:_actionTitle,decoration:InputDecoration(labelText:_action=='create_task'?'عنوان المهمة *':'عنوان الإشعار')),
