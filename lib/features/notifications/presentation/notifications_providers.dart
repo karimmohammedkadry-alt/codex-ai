@@ -20,8 +20,10 @@ bool _canViewNotification(CodexNotification item, AccessPolicy policy) {
       return policy.allows(CodexPermission.viewTasks) ||
           policy.allows(CodexPermission.manageTasks);
     case 'client':
-    case 'client_activity':
       return policy.allows(CodexPermission.viewClients);
+    case 'client_activity':
+      return policy.allows(CodexPermission.viewClients) &&
+          policy.allows(CodexPermission.viewCrm);
     case 'project':
       return policy.allows(CodexPermission.viewProjects);
     case 'contract':
@@ -83,6 +85,7 @@ final notificationsProvider = FutureProvider<List<CodexNotification>>((ref) asyn
 
   Set<String> visibleTaskIds = <String>{};
   Set<String> visibleClientIds = <String>{};
+  Set<String> visibleClientActivityIds = <String>{};
   Set<String> visibleProjectIds = <String>{};
   Set<String> visibleContractIds = <String>{};
   if (canViewTasks) {
@@ -99,6 +102,11 @@ final notificationsProvider = FutureProvider<List<CodexNotification>>((ref) asyn
       policy.allows(CodexPermission.manageClients)) {
     final rows = await db.from('clients').select('id').eq('is_archived', false);
     visibleClientIds = rows.map((row) => row['id'] as String).toSet();
+  }
+  if (policy.allows(CodexPermission.viewClients) &&
+      policy.allows(CodexPermission.viewCrm)) {
+    final rows = await db.from('client_activities').select('id');
+    visibleClientActivityIds = rows.map((row) => row['id'] as String).toSet();
   }
   if (policy.allows(CodexPermission.viewProjects) ||
       policy.allows(CodexPermission.manageProjects)) {
@@ -118,8 +126,10 @@ final notificationsProvider = FutureProvider<List<CodexNotification>>((ref) asyn
     final entityId = item.relatedEntityId;
     switch (item.relatedEntityType) {
       case 'client':
-      case 'client_activity':
         if (entityId == null || !visibleClientIds.contains(entityId)) return false;
+        break;
+      case 'client_activity':
+        if (entityId == null || !visibleClientActivityIds.contains(entityId)) return false;
         break;
       case 'project':
         if (entityId == null || !visibleProjectIds.contains(entityId)) return false;
