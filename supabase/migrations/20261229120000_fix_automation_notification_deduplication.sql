@@ -160,9 +160,17 @@ begin
           if v_target_uid is null then
             select u.firebase_uid into v_target_uid
             from public.app_users u
-            where u.firebase_uid = nullif(v_run.event_payload->>'actor_uid','')
+            where u.firebase_uid in (
+                nullif(v_run.event_payload->>'actor_uid',''),
+                v_run.rule_created_by_uid
+              )
               and u.is_active = true
-              and u.deleted_at is null;
+              and u.deleted_at is null
+            order by case
+              when u.firebase_uid = nullif(v_run.event_payload->>'actor_uid','') then 0
+              else 1
+            end
+            limit 1;
           end if;
 
           v_due_at := coalesce(nullif(v_action->>'due_at','')::timestamptz,
