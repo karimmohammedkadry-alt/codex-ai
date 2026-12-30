@@ -1528,8 +1528,24 @@ async function executeTool(
         ? Math.round((group.actual_total / group.target_total) * 10000) / 100
         : null,
     }));
+    const { data: employeePerformance, error: employeePerformanceError } = await userClient.rpc(
+      "codex_ai_team_employee_performance",
+      {
+        p_period_type: periodType,
+        p_limit: Math.min(Math.max(limit, 1), 500),
+      },
+    );
+    if (employeePerformanceError || !isObject(employeePerformance)) {
+      throw new Error("Individual employee target performance could not be loaded.");
+    }
     return {
       period_type: periodType,
+      employee_performance: Array.isArray(employeePerformance.employee_performance)
+        ? employeePerformance.employee_performance
+        : [],
+      employee_rows_returned: Number(employeePerformance.rows_returned ?? 0),
+      employee_rows_total: Number(employeePerformance.rows_total ?? 0),
+      employee_rows_may_be_truncated: employeePerformance.may_be_truncated === true,
       active_period_rows: rows.length,
       requested_limit: limit,
       may_be_truncated: rows.length === limit,
