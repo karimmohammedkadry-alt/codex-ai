@@ -1,213 +1,546 @@
+import 'dart:convert';
+
 import 'package:flutter/material.dart';
-import '../../../core/widgets/codex_loading_skeleton.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+
 import '../../../core/providers/core_providers.dart';
 import '../../../core/security/access_policy.dart';
+import '../../../core/widgets/codex_loading_skeleton.dart';
 import '../../../core/widgets/codex_page_header.dart';
+import '../data/ai_agent_repository.dart';
 
+class AiAssistantPage extends ConsumerStatefulWidget {
+  const AiAssistantPage({super.key});
 
-class AiAssistantPage extends ConsumerStatefulWidget{
- const AiAssistantPage({super.key});
- @override ConsumerState<AiAssistantPage> createState()=>_AiAssistantPageState();
+  @override
+  ConsumerState<AiAssistantPage> createState() => _AiAssistantPageState();
 }
-class _AiAssistantPageState extends ConsumerState<AiAssistantPage>{
- late Future<_AiSnapshot> _future;
- final _prompt = TextEditingController();
- bool _asking = false;
- String? _lastAnswer;
- @override void initState(){super.initState();_future=_load();}
- @override void dispose(){_prompt.dispose();super.dispose();}
- Future<_AiSnapshot> _load()async{
-  final db=ref.read(supabaseClientProvider);if(db==null)throw StateError('Supabase غير متصل');
-  final r=await Future.wait([
-   db.from('tasks').select('id,status,due_at,priority').limit(1000),
-   db.from('projects').select('id,status,due_date').limit(500),
-   db.from('sales_opportunities').select('id,stage,amount,currency,probability,expected_close_date').limit(500),
-   db.from('ai_action_logs').select().order('created_at',ascending:false).limit(100),
-   db.from('client_payments').select('id,amount,currency,status,paid_at,due_date').limit(2000),
-   db.from('operational_expenses').select('id,amount,currency,expense_date').limit(2000),
-   db.from('client_subscriptions').select('id,amount,currency,billing_interval,status,next_billing_date').limit(1000),
-   db.from('employee_targets').select('id,metric_label,target_value,actual_value,period_start,period_end,department_key').limit(1500),
-  ]);
-  return _AiSnapshot(
-   (r[0] as List).map((e)=>Map<String,dynamic>.from(e)).toList(),
-   (r[1] as List).map((e)=>Map<String,dynamic>.from(e)).toList(),
-   (r[2] as List).map((e)=>Map<String,dynamic>.from(e)).toList(),
-   (r[3] as List).map((e)=>Map<String,dynamic>.from(e)).toList(),
-   (r[4] as List).map((e)=>Map<String,dynamic>.from(e)).toList(),
-   (r[5] as List).map((e)=>Map<String,dynamic>.from(e)).toList(),
-   (r[6] as List).map((e)=>Map<String,dynamic>.from(e)).toList(),
-   (r[7] as List).map((e)=>Map<String,dynamic>.from(e)).toList(),
-  );
- }
- void _refresh()=>setState(()=>_future=_load());
- Future<void> _ask() async{
-  final prompt=_prompt.text.trim();
-  if(prompt.length<3||_asking)return;
-  final db=ref.read(supabaseClientProvider);if(db==null)return;
-  setState(()=>_asking=true);
-  try{
-   final result=await db.functions.invoke('codex-ai-assistant',body:{'prompt':prompt});
-   if(result.status<200||result.status>=300)throw StateError('HTTP ${result.status}: ${result.data}');
-   final data=Map<String,dynamic>.from(result.data as Map);
-   if(mounted){
-    setState(()=>_lastAnswer=data['response'] as String? ?? 'لم يصل رد من المساعد.');
-    _prompt.clear();
-    _refresh();
-   }
-  }catch(e){
-   if(mounted)setState(()=>_lastAnswer='تعذر تشغيل المساعد: $e');
-  }finally{
-   if(mounted)setState(()=>_asking=false);
+
+class _AiAssistantPageState extends ConsumerState<AiAssistantPage> {
+  final _prompt = TextEditingController();
+  late Future<Map<String, dynamic>> _agentFuture;
+  bool _working = false;
+  String? _answer;
+  String? _error;
+  Map<String, dynamic>? _pendingRun;
+
+  static const _suggestions = <String>[
+    'لخص حالة الشركة وحدد أهم 3 أولويات لليوم.',
+    'حلل فرص البيع المفتوحة وحدد الصفقات الأقرب للإغلاق.',
+    'راجع المهام المتأخرة واقترح خطوات إزالة التعطيل.',
+    'حلل تقدم المشروعات والمخاطر الحالية.',
+    'حدد العملاء الذين يحتاجون متابعة واقترح الخطوة التالية.',
+    'حلل ضغط العمل واقترح توزيعًا أفضل للمهام.',
+    'جهز خطة أسبوعية عملية للفريق.',
+    'اقترح تقسيم مشروع إلى مهام واضحة ومترابطة.',
+  ];
+
+  @override
+  void initState() {
+    super.initState();
+    _agentFuture = _loadAgent();
   }
- }
- Future<void> _execute(Map<String,dynamic> item) async{
-  final db=ref.read(supabaseClientProvider);if(db==null)return;
-  try{
-   await db.rpc('execute_codex_ai_actions',params:{'p_log_id':item['id']});
-   _refresh();
-   if(mounted)ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('تم تنفيذ الإجراء المعتمد.')));
-  }catch(e){
-   if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text('تعذر تنفيذ الإجراء: $e')));
+
+  @override
+  void dispose() {
+    _prompt.dispose();
+    super.dispose();
   }
- }
- Future<void> _review(Map<String,dynamic> item,String status)async{
-  final db=ref.read(supabaseClientProvider);final uid=db?.auth.currentUser?.id;if(db==null||uid==null)return;
-  try{await db.from('ai_action_logs').update({'approval_status':status,'reviewed_by_uid':uid,'reviewed_at':DateTime.now().toUtc().toIso8601String()}).eq('id',item['id']);_refresh();}
-  catch(e){if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text('تعذر تحديث القرار: $e')));}
- }
- @override Widget build(BuildContext context){
-  final canManage=ref.watch(accessPolicyProvider).valueOrNull?.allows(CodexPermission.manageAi)??false;
-  return Directionality(textDirection:TextDirection.rtl,child:Scaffold(
-   appBar:AppBar(title:const Text('مساعد CODEX والتحليلات الذكية'),actions:[IconButton(onPressed:_refresh,icon:const Icon(Icons.refresh),tooltip:'تحديث')]),
-   body:FutureBuilder<_AiSnapshot>(future:_future,builder:(context,snap){
-    if(snap.connectionState==ConnectionState.waiting)return const CodexLoadingSkeleton();
-    if(snap.hasError)return Center(child:Text('تعذر تحميل التحليلات: ${snap.error}'));
-    final d=snap.data!;final now=DateTime.now();
-    final overdue=d.tasks.where((t)=>!['done','cancelled'].contains(t['status'])&&(DateTime.tryParse(t['due_at']?.toString()??'')?.isBefore(now)??false)).length;
-    final blocked=d.tasks.where((t)=>t['status']=='blocked').length;
-    final activeProjects=d.projects.where((p)=>p['status']=='active').length;
-    final lateProjects=d.projects.where((p)=>!['completed','cancelled'].contains(p['status'])&&(DateTime.tryParse(p['due_date']?.toString()??'')?.isBefore(now)??false)).length;
-    final open=d.opportunities.where((o)=>!['won','lost'].contains(o['stage']));
-    final weightedByCurrency=_sumByCurrency(open.toList(),(o)=>((o['amount'] as num?)?.toDouble()??0)*((o['probability'] as num?)?.toDouble()??0)/100);
-    final forecast90ByCurrency=_sumByCurrency(open.where((o){
-      final close=DateTime.tryParse(o['expected_close_date']?.toString()??'');
-      return close!=null&&!close.isBefore(now)&&close.isBefore(now.add(const Duration(days:90)));
-    }).toList(),(o)=>((o['amount'] as num?)?.toDouble()??0)*((o['probability'] as num?)?.toDouble()??0)/100);
-    final since30=now.subtract(const Duration(days:30));
-    final cashReceived=_sumByCurrency(d.payments.where((p)=>p['status']=='paid'&&(DateTime.tryParse(p['paid_at']?.toString()??'')?.isAfter(since30)??false)).toList(),(p)=>(p['amount'] as num?)?.toDouble()??0);
-    final expenses30=_sumByCurrency(d.expenses.where((e)=>DateTime.tryParse(e['expense_date']?.toString()??'')?.isAfter(since30)??false).toList(),(e)=>(e['amount'] as num?)?.toDouble()??0);
-    final netCash=<String,double>{};
-    for(final currency in {...cashReceived.keys,...expenses30.keys}){netCash[currency]=(cashReceived[currency]??0)-(expenses30[currency]??0);}
-    final recurring=_sumByCurrency(d.subscriptions.where((s)=>s['status']=='active').toList(),(s){
-      final amount=(s['amount'] as num?)?.toDouble()??0;
-      return switch(s['billing_interval']){'quarterly'=>amount/3,'yearly'=>amount/12,_=>amount};
+
+  Future<Map<String, dynamic>> _loadAgent() async {
+    final client = ref.read(supabaseClientProvider);
+    if (client == null) {
+      throw const AiAgentException('اتصال CODEX بقاعدة البيانات غير متاح.');
+    }
+    return AiAgentRepository(client).loadOperationsAgent();
+  }
+
+  AiAgentRepository? _repository() {
+    final client = ref.read(supabaseClientProvider);
+    return client == null ? null : AiAgentRepository(client);
+  }
+
+  Future<void> _ask(String agentId, [String? suggestion]) async {
+    final prompt = (suggestion ?? _prompt.text).trim();
+    if (prompt.length < 3 || _working) return;
+
+    setState(() {
+      _working = true;
+      _error = null;
+      _pendingRun = null;
     });
-    final overduePayments=d.payments.where((p)=>p['status']=='pending'&&(DateTime.tryParse(p['due_date']?.toString()??'')?.isBefore(now)??false)).toList();
-    final overduePaymentAmounts=_sumByCurrency(overduePayments,(p)=>(p['amount'] as num?)?.toDouble()??0);
-    final todayKey='${now.year}-${now.month.toString().padLeft(2,'0')}-${now.day.toString().padLeft(2,'0')}';
-    final currentTargets=d.targets.where((t)=>(t['period_start'] as String? ?? '9999-99-99').compareTo(todayKey)<=0&&(t['period_end'] as String? ?? '0000-00-00').compareTo(todayKey)>=0).toList();
-    final targetAverage=currentTargets.isEmpty?0.0:currentTargets.map((t){
-      final goal=(t['target_value'] as num?)?.toDouble()??0;final actual=(t['actual_value'] as num?)?.toDouble()??0;
-      return goal<=0?0.0:(actual/goal*100).clamp(0.0,100.0);
-    }).fold<double>(0,(sum,v)=>sum+v)/currentTargets.length;
-    final pending=d.actions.where((a)=>a['approval_status']=='pending' || (a['approval_status']=='approved' && (a['proposed_actions'] as List? ?? []).isNotEmpty)).toList();
-    return ListView(padding:const EdgeInsets.all(16),children:[
-     const CodexPageHeader(
-      icon: Icons.auto_awesome_outlined,
-      title: 'مساعد CODEX والتحليلات الذكية',
-      subtitle: 'رؤى تشغيلية ومؤشرات تساعدك على اتخاذ قرارات مبنية على بيانات النظام.',
-     ),
-     const SizedBox(height:12),
-     Card(child:Padding(padding:const EdgeInsets.all(16),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
-      const Row(children:[Icon(Icons.auto_awesome,size:28),SizedBox(width:10),Expanded(child:Text('مركز الرؤى واتخاذ القرار',style:TextStyle(fontSize:17,fontWeight:FontWeight.w900)))]),
-      const SizedBox(height:8),
-      const Text('الملخصات الحالية محسوبة من بيانات CODEX الفعلية بقواعد واضحة. المساعد التوليدي يعمل عبر Gemini عند ضبط GEMINI_API_KEY في Supabase. الخطة المجانية قد تستخدم بيانات الطلبات لتحسين خدمات Google؛ لا ترسل بيانات سرية قبل مراجعة شروط الخصوصية.'),
-     ]))),
-     const SizedBox(height:12),
-     Card(child:Padding(padding:const EdgeInsets.all(14),child:Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
-      const Text('اسأل مساعد CODEX',style:TextStyle(fontWeight:FontWeight.w900)),
-      const SizedBox(height:8),
-      TextField(controller:_prompt,minLines:2,maxLines:5,maxLength:3000,decoration:const InputDecoration(hintText:'مثال: حلل أسباب تأخر المهام واقترح خطوات عملية...',border:OutlineInputBorder())),
-      const SizedBox(height:8),
-      Align(alignment:AlignmentDirectional.centerEnd,child:FilledButton.icon(onPressed:_asking?null:_ask,icon:_asking?const SizedBox(width:16,height:16,child:CircularProgressIndicator(strokeWidth:2)):const Icon(Icons.send),label:Text(_asking?'جاري التحليل':'إرسال السؤال'))),
-      if(_lastAnswer!=null)Padding(padding:const EdgeInsets.only(top:12),child:Container(padding:const EdgeInsets.all(12),decoration:BoxDecoration(color:Theme.of(context).colorScheme.surfaceContainerHighest,borderRadius:BorderRadius.circular(12)),child:SelectableText(_lastAnswer!))),
-     ]))),
-     const SizedBox(height:10),
-     Wrap(spacing:8,runSpacing:8,children:[
-      _Metric('مهام متأخرة',overdue,Icons.warning_amber_outlined),
-      _Metric('مهام متوقفة',blocked,Icons.pause_circle_outline),
-      _Metric('مشروعات نشطة',activeProjects,Icons.account_tree_outlined),
-      _Metric('مشروعات متأخرة',lateProjects,Icons.event_busy_outlined),
-      _Metric('دفعات متأخرة',overduePayments.length,Icons.payment_outlined),
-      _Metric('أهداف الأسبوع',currentTargets.length,Icons.track_changes_outlined),
-     ]),
-     Card(child:Padding(padding:const EdgeInsets.all(16),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
-      const Text('المؤشرات المالية',style:TextStyle(fontWeight:FontWeight.w900,fontSize:16)),
-      const SizedBox(height:10),
-      _FinanceLine('تحصيلات آخر 30 يوم',_formatMoneyMap(cashReceived)),
-      _FinanceLine('مصروفات آخر 30 يوم',_formatMoneyMap(expenses30)),
-      _FinanceLine('صافي الحركة النقدية المسجلة',_formatMoneyMap(netCash)),
-      _FinanceLine('الاشتراكات الشهرية المكافئة',_formatMoneyMap(recurring)),
-      _FinanceLine('القيمة المرجحة لفرص البيع المفتوحة',_formatMoneyMap(weightedByCurrency)),
-      _FinanceLine('توقع الفرص المرجحة خلال 90 يومًا',_formatMoneyMap(forecast90ByCurrency)),
-      _FinanceLine('مدفوعات متأخرة',_formatMoneyMap(overduePaymentAmounts)),
-      const SizedBox(height:5),
-      const Text('كل عملة منفصلة؛ لا نجمع عملات مختلفة. صافي الحركة النقدية ليس صافي ربح محاسبي.',style:TextStyle(fontSize:11,color:Colors.grey)),
-     ]))),
-     Card(child:Padding(padding:const EdgeInsets.all(16),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
-      const Text('مؤشرات أداء الفريق',style:TextStyle(fontWeight:FontWeight.w900,fontSize:16)),
-      const SizedBox(height:10),
-      _FinanceLine('أهداف الأسبوع الجاري','${currentTargets.length}'),
-      _FinanceLine('متوسط تحقيق الأهداف','${targetAverage.toStringAsFixed(1)}%'),
-      _FinanceLine('فرص البيع المفتوحة','${open.length}'),
-     ]))),
-     Card(child:Padding(padding:const EdgeInsets.all(16),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
-      const Text('توصيات تشغيلية',style:TextStyle(fontWeight:FontWeight.w900,fontSize:16)),
-      const SizedBox(height:10),
-      _Insight(icon:Icons.task_alt,text:overdue>0?'يوجد $overdue مهمة متأخرة؛ راجع المسؤول وموعد التسليم لكل مهمة.':'لا توجد مهام متأخرة حسب البيانات الظاهرة.'),
-      _Insight(icon:Icons.block,text:blocked>0?'يوجد $blocked مهمة متوقفة؛ حدد سبب التعطيل وخطوة الإزالة.':'لا توجد مهام بحالة متوقفة.'),
-      _Insight(icon:Icons.trending_up,text:'القيمة المرجحة لفرص البيع المفتوحة حسب العملة: ${_formatMoneyMap(weightedByCurrency)}.'),
-      _Insight(icon:Icons.payments_outlined,text:overduePayments.isNotEmpty?'هناك ${overduePayments.length} دفعة متأخرة تحتاج متابعة.':'لا توجد دفعات متأخرة مسجلة.'),
-      _Insight(icon:Icons.track_changes_outlined,text:currentTargets.isEmpty?'لم يتم تعيين أهداف للأسبوع الجاري.':'متوسط تحقيق الأهداف الحالية ${targetAverage.toStringAsFixed(1)}%.'),
-      _Insight(icon:Icons.account_tree,text:lateProjects>0?'يوجد $lateProjects مشروع متأخر من المشروعات غير المكتملة.':'لا توجد مشروعات متأخرة وفق المواعيد المسجلة.'),
-     ]))),
-     const SizedBox(height:14),
-     Row(children:[const Expanded(child:Text('مراجعة إجراءات AI المقترحة',style:TextStyle(fontWeight:FontWeight.w900,fontSize:16))),Text('معلقة: ${pending.length}')]),
-     const SizedBox(height:8),
-     if(pending.isEmpty)const Card(child:Padding(padding:EdgeInsets.all(18),child:Text('لا توجد إجراءات تنتظر المراجعة.'))),
-     for(final item in pending)Card(child:Padding(padding:const EdgeInsets.all(14),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
-      Text(item['request_text'] as String? ?? 'طلب بدون عنوان',style:const TextStyle(fontWeight:FontWeight.w800)),
-      if(item['response_summary']!=null)Padding(padding:const EdgeInsets.only(top:6),child:Text(item['response_summary'] as String)),
-      const SizedBox(height:8),
-      if(item['approval_status']=='pending' && canManage)Wrap(spacing:8,children:[
-       OutlinedButton.icon(onPressed:()=>_review(item,'rejected'),icon:const Icon(Icons.close),label:const Text('رفض')),
-       FilledButton.icon(onPressed:()=>_review(item,'approved'),icon:const Icon(Icons.check),label:const Text('موافقة على المقترح')),
-      ]),
-      if(item['approval_status']=='approved' && canManage)FilledButton.tonalIcon(onPressed:()=>_execute(item),icon:const Icon(Icons.play_arrow),label:const Text('تنفيذ الإجراء المعتمد')),
-      Text('الحالة: ${item['approval_status']}',style:Theme.of(context).textTheme.bodySmall),
-     ]))),
-     const SizedBox(height:20),
-     Text('سجل الإجراءات: ${d.actions.length}',style:Theme.of(context).textTheme.bodySmall),
-    ]);
-   }),
-  ));
- }
+
+    try {
+      final result = await _repository()!.plan(agentId: agentId, prompt: prompt);
+      if (!mounted) return;
+      final status = result['status']?.toString() ?? 'unknown';
+      setState(() {
+        _answer = (result['summary'] as String?) ?? 'تم استلام نتيجة المساعد.';
+        _pendingRun = status == 'awaiting_approval' ? result : null;
+        _prompt.clear();
+      });
+    } catch (error) {
+      if (mounted) setState(() => _error = _friendlyError(error));
+    } finally {
+      if (mounted) setState(() => _working = false);
+    }
+  }
+
+  Future<void> _approveAndExecute() async {
+    final runId = _pendingRun?['run_id']?.toString();
+    if (runId == null || runId.isEmpty || _working) return;
+    setState(() {
+      _working = true;
+      _error = null;
+    });
+    try {
+      final repository = _repository()!;
+      await repository.review(runId: runId, decision: 'approved');
+      final result = await repository.execute(runId);
+      if (!mounted) return;
+      setState(() {
+        _answer = _resultSummary(result);
+        _pendingRun = null;
+      });
+    } catch (error) {
+      if (mounted) setState(() => _error = _friendlyError(error));
+    } finally {
+      if (mounted) setState(() => _working = false);
+    }
+  }
+
+  Future<void> _rejectRun() async {
+    final runId = _pendingRun?['run_id']?.toString();
+    if (runId == null || runId.isEmpty || _working) return;
+    setState(() {
+      _working = true;
+      _error = null;
+    });
+    try {
+      await _repository()!.review(runId: runId, decision: 'rejected');
+      if (!mounted) return;
+      setState(() {
+        _answer = 'تم رفض الخطة. لم يتم تنفيذ أي إجراء مقترح.';
+        _pendingRun = null;
+      });
+    } catch (error) {
+      if (mounted) setState(() => _error = _friendlyError(error));
+    } finally {
+      if (mounted) setState(() => _working = false);
+    }
+  }
+
+  Future<void> _cancelRun() async {
+    final runId = _pendingRun?['run_id']?.toString();
+    if (runId == null || runId.isEmpty || _working) return;
+    setState(() {
+      _working = true;
+      _error = null;
+    });
+    try {
+      await _repository()!.cancel(runId);
+      if (!mounted) return;
+      setState(() {
+        _answer = 'تم إلغاء الطلب. لم يتم تنفيذ الإجراءات المعلقة.';
+        _pendingRun = null;
+      });
+    } catch (error) {
+      if (mounted) setState(() => _error = _friendlyError(error));
+    } finally {
+      if (mounted) setState(() => _working = false);
+    }
+  }
+
+  String _friendlyError(Object error) {
+    if (error is AiAgentException) return error.message;
+    return 'حصلت مشكلة أثناء الاتصال بالمساعد. حاول تاني بعد شوية.';
+  }
+
+  String _resultSummary(Map<String, dynamic> result) {
+    final summary = result['summary']?.toString();
+    final results = result['results'] ?? result['tool_results'];
+    if (results is! List || results.isEmpty) {
+      return summary ?? 'تمت معالجة الطلب بنجاح.';
+    }
+    final details = results.map((item) {
+      if (item is! Map) return item.toString();
+      final tool = item['tool_key']?.toString() ?? 'نتيجة';
+      final output = item['output'];
+      return '$tool\n${const JsonEncoder.withIndent('  ').convert(output ?? item)}';
+    }).join('\n\n');
+    return [if (summary != null && summary.isNotEmpty) summary, details].join('\n\n');
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final canManage = ref.watch(accessPolicyProvider)
+            .valueOrNull
+            ?.allows(CodexPermission.manageAi) ??
+        false;
+
+    return Directionality(
+      textDirection: TextDirection.rtl,
+      child: Scaffold(
+        appBar: AppBar(
+          title: const Text('مساعد CODEX'),
+          actions: [
+            IconButton(
+              tooltip: 'إعادة تحميل المساعد',
+              onPressed: _working
+                  ? null
+                  : () => setState(() {
+                        _agentFuture = _loadAgent();
+                        _answer = null;
+                        _error = null;
+                        _pendingRun = null;
+                      }),
+              icon: const Icon(Icons.refresh_rounded),
+            ),
+          ],
+        ),
+        body: FutureBuilder<Map<String, dynamic>>(
+          future: _agentFuture,
+          builder: (context, snapshot) {
+            if (snapshot.connectionState == ConnectionState.waiting) {
+              return const CodexLoadingSkeleton();
+            }
+            if (snapshot.hasError || !snapshot.hasData) {
+              return _AgentUnavailable(
+                message: snapshot.error?.toString() ?? 'مساعد العمليات غير متاح.',
+                onRetry: () => setState(() => _agentFuture = _loadAgent()),
+              );
+            }
+
+            final agent = snapshot.data!;
+            final agentId = agent['id']?.toString() ?? '';
+            return ListView(
+              padding: const EdgeInsets.all(16),
+              children: [
+                const CodexPageHeader(
+                  icon: Icons.auto_awesome_rounded,
+                  title: 'مساعد CODEX الذكي',
+                  subtitle:
+                      'مساعد تشغيلي يفهم بيانات العمل المتاحة لحسابك ويحوّلها لتحليل وخطوات قابلة للتنفيذ.',
+                ),
+                const SizedBox(height: 12),
+                Card(
+                  child: Padding(
+                    padding: const EdgeInsets.all(16),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          children: [
+                            const Icon(Icons.verified_user_outlined, size: 22),
+                            const SizedBox(width: 9),
+                            Expanded(
+                              child: Text(
+                                agent['name']?.toString() ?? 'CODEX Operations Assistant',
+                                style: const TextStyle(
+                                  fontWeight: FontWeight.w900,
+                                  fontSize: 16,
+                                ),
+                              ),
+                            ),
+                            _StatusPill(
+                              label: agent['enabled'] == true ? 'متاح' : 'غير متاح',
+                              active: agent['enabled'] == true,
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 9),
+                        const Text(
+                          'البيانات اللي يقدر المساعد يشوفها بتتحدد حسب صلاحيات حسابك. التحليل للقراءة فقط، وأي إجراء يغيّر بيانات النظام محتاج موافقة بشرية قبل التنفيذ.',
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 12),
+                Card(
+                  child: Padding(
+                    padding: const EdgeInsets.all(16),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        const Text(
+                          'اسأل مساعد CODEX',
+                          style: TextStyle(fontWeight: FontWeight.w900, fontSize: 16),
+                        ),
+                        const SizedBox(height: 10),
+                        TextField(
+                          controller: _prompt,
+                          minLines: 3,
+                          maxLines: 6,
+                          maxLength: 3000,
+                          textInputAction: TextInputAction.newline,
+                          decoration: const InputDecoration(
+                            hintText: 'اكتب سؤالك أو المهمة اللي عايز المساعد يساعدك فيها...',
+                            border: OutlineInputBorder(),
+                            alignLabelWithHint: true,
+                          ),
+                        ),
+                        const SizedBox(height: 8),
+                        FilledButton.icon(
+                          onPressed: _working || agentId.isEmpty
+                              ? null
+                              : () => _ask(agentId),
+                          icon: _working
+                              ? const SizedBox(
+                                  width: 17,
+                                  height: 17,
+                                  child: CircularProgressIndicator(strokeWidth: 2),
+                                )
+                              : const Icon(Icons.send_rounded),
+                          label: Text(_working ? 'جاري التحليل...' : 'إرسال للمساعد'),
+                        ),
+                        const SizedBox(height: 16),
+                        const Text(
+                          'ابدأ بطلب جاهز',
+                          style: TextStyle(fontWeight: FontWeight.w800),
+                        ),
+                        const SizedBox(height: 8),
+                        Wrap(
+                          spacing: 8,
+                          runSpacing: 8,
+                          children: [
+                            for (final suggestion in _suggestions)
+                              ActionChip(
+                                label: Text(suggestion),
+                                onPressed: _working
+                                    ? null
+                                    : () => _ask(agentId, suggestion),
+                              ),
+                          ],
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+                if (_error != null) ...[
+                  const SizedBox(height: 12),
+                  _MessageCard(
+                    icon: Icons.error_outline_rounded,
+                    color: Theme.of(context).colorScheme.error,
+                    title: 'تعذر إكمال الطلب',
+                    message: _error!,
+                  ),
+                ],
+                if (_answer != null) ...[
+                  const SizedBox(height: 12),
+                  _MessageCard(
+                    icon: Icons.auto_awesome_outlined,
+                    color: Theme.of(context).colorScheme.primary,
+                    title: 'نتيجة المساعد',
+                    message: _answer!,
+                  ),
+                ],
+                if (_pendingRun != null) ...[
+                  const SizedBox(height: 12),
+                  _ApprovalCard(
+                    run: _pendingRun!,
+                    canManage: canManage,
+                    working: _working,
+                    onApprove: _approveAndExecute,
+                    onReject: _rejectRun,
+                    onCancel: _cancelRun,
+                  ),
+                ],
+                const SizedBox(height: 20),
+              ],
+            );
+          },
+        ),
+      ),
+    );
+  }
 }
-class _AiSnapshot{const _AiSnapshot(this.tasks,this.projects,this.opportunities,this.actions,this.payments,this.expenses,this.subscriptions,this.targets);final List<Map<String,dynamic>> tasks,projects,opportunities,actions,payments,expenses,subscriptions,targets;}
-Map<String,double> _sumByCurrency(List<Map<String,dynamic>> rows,double Function(Map<String,dynamic>) amount){
- final totals=<String,double>{};
- for(final row in rows){final currency=(row['currency'] as String? ?? 'غير محدد').toUpperCase();totals[currency]=(totals[currency]??0)+amount(row);}
- return totals;
+
+class _AgentUnavailable extends StatelessWidget {
+  const _AgentUnavailable({required this.message, required this.onRetry});
+  final String message;
+  final VoidCallback onRetry;
+
+  @override
+  Widget build(BuildContext context) {
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.all(24),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Icon(Icons.cloud_off_outlined, size: 42),
+            const SizedBox(height: 12),
+            const Text(
+              'مساعد CODEX غير جاهز',
+              style: TextStyle(fontWeight: FontWeight.w900, fontSize: 18),
+            ),
+            const SizedBox(height: 8),
+            Text(message, textAlign: TextAlign.center),
+            const SizedBox(height: 16),
+            OutlinedButton.icon(
+              onPressed: onRetry,
+              icon: const Icon(Icons.refresh_rounded),
+              label: const Text('إعادة المحاولة'),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
 }
-String _formatMoneyMap(Map<String,double> values){
- if(values.isEmpty)return 'لا توجد بيانات';
- final entries=values.entries.toList()..sort((a,b)=>a.key.compareTo(b.key));
- return entries.map((e)=>'${e.key} ${e.value.toStringAsFixed(0)}').join(' • ');
+
+class _StatusPill extends StatelessWidget {
+  const _StatusPill({required this.label, required this.active});
+  final String label;
+  final bool active;
+
+  @override
+  Widget build(BuildContext context) {
+    final color = active ? Colors.green.shade700 : Colors.orange.shade800;
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+      decoration: BoxDecoration(
+        color: color.withOpacity(.09),
+        borderRadius: BorderRadius.circular(30),
+      ),
+      child: Text(
+        label,
+        style: TextStyle(color: color, fontSize: 11, fontWeight: FontWeight.w800),
+      ),
+    );
+  }
 }
-class _FinanceLine extends StatelessWidget{
- const _FinanceLine(this.label,this.value);final String label,value;
- @override Widget build(BuildContext context)=>Padding(padding:const EdgeInsets.symmetric(vertical:6),child:Row(crossAxisAlignment:CrossAxisAlignment.start,children:[Expanded(flex:5,child:Text(label)),const SizedBox(width:10),Expanded(flex:6,child:Text(value,style:const TextStyle(fontWeight:FontWeight.w800)))]));
+
+class _MessageCard extends StatelessWidget {
+  const _MessageCard({
+    required this.icon,
+    required this.color,
+    required this.title,
+    required this.message,
+  });
+
+  final IconData icon;
+  final Color color;
+  final String title;
+  final String message;
+
+  @override
+  Widget build(BuildContext context) {
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Icon(icon, color: color),
+                const SizedBox(width: 9),
+                Expanded(
+                  child: Text(title, style: const TextStyle(fontWeight: FontWeight.w900)),
+                ),
+              ],
+            ),
+            const SizedBox(height: 10),
+            SelectableText(message),
+          ],
+        ),
+      ),
+    );
+  }
 }
-class _Metric extends StatelessWidget{const _Metric(this.label,this.value,this.icon);final String label;final int value;final IconData icon;@override Widget build(BuildContext context)=>SizedBox(width:MediaQuery.sizeOf(context).width>600?180:155,child:Card(child:Padding(padding:const EdgeInsets.all(13),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Icon(icon,color:Theme.of(context).colorScheme.primary),const SizedBox(height:8),Text('$value',style:Theme.of(context).textTheme.headlineSmall?.copyWith(fontWeight:FontWeight.w900)),Text(label,style:Theme.of(context).textTheme.bodySmall)]))));}
-class _Insight extends StatelessWidget{const _Insight({required this.icon,required this.text});final IconData icon;final String text;@override Widget build(BuildContext context)=>Padding(padding:const EdgeInsets.only(top:9),child:Row(crossAxisAlignment:CrossAxisAlignment.start,children:[Icon(icon,size:18),const SizedBox(width:9),Expanded(child:Text(text))]));}
+
+class _ApprovalCard extends StatelessWidget {
+  const _ApprovalCard({
+    required this.run,
+    required this.canManage,
+    required this.working,
+    required this.onApprove,
+    required this.onReject,
+    required this.onCancel,
+  });
+
+  final Map<String, dynamic> run;
+  final bool canManage;
+  final bool working;
+  final VoidCallback onApprove;
+  final VoidCallback onReject;
+  final VoidCallback onCancel;
+
+  @override
+  Widget build(BuildContext context) {
+    final proposed = (run['proposed_tools'] as List? ?? const [])
+        .map((item) => item.toString())
+        .toList();
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Row(
+              children: [
+                Icon(Icons.pending_actions_outlined),
+                SizedBox(width: 9),
+                Expanded(
+                  child: Text(
+                    'الخطة محتاجة موافقة',
+                    style: TextStyle(fontWeight: FontWeight.w900, fontSize: 16),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 8),
+            const Text('المساعد اقترح إجراء أو أكتر ممكن يغيّر بيانات النظام. راجع الخطة قبل السماح بالتنفيذ.'),
+            if (proposed.isNotEmpty) ...[
+              const SizedBox(height: 10),
+              for (final tool in proposed)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 5),
+                  child: Row(
+                    children: [
+                      const Icon(Icons.arrow_back_ios_new_rounded, size: 12),
+                      const SizedBox(width: 7),
+                      Expanded(child: Text(tool)),
+                    ],
+                  ),
+                ),
+            ],
+            const SizedBox(height: 12),
+            if (canManage)
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  FilledButton.icon(
+                    onPressed: working ? null : onApprove,
+                    icon: const Icon(Icons.check_circle_outline),
+                    label: const Text('موافقة وتنفيذ'),
+                  ),
+                  OutlinedButton.icon(
+                    onPressed: working ? null : onReject,
+                    icon: const Icon(Icons.close_rounded),
+                    label: const Text('رفض'),
+                  ),
+                ],
+              )
+            else
+              const Text(
+                'الطلب مستني موافقة Owner أو Manager عنده صلاحية إدارة AI.',
+                style: TextStyle(fontWeight: FontWeight.w700),
+              ),
+            if (!canManage) ...[
+              const SizedBox(height: 10),
+              OutlinedButton.icon(
+                onPressed: working ? null : onCancel,
+                icon: const Icon(Icons.cancel_outlined),
+                label: const Text('إلغاء طلبي'),
+              ),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+}
