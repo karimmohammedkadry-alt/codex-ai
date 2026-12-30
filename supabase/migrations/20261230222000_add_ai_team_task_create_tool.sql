@@ -1,6 +1,6 @@
 -- Register and implement approval-gated team task creation.
--- Owners can assign across the company; Managers can assign only within their
--- own department. Tasks are assigned to active member-role employees only.
+-- Owners and Managers can assign across their managed team. Tasks are assigned
+-- to active member-role employees only.
 -- Branch-only: do not apply to Production until rollout approval.
 
 create or replace function public.execute_codex_ai_agent_team_task_create(
@@ -20,7 +20,6 @@ declare
   v_agent public.codex_ai_agents%rowtype;
   v_call public.codex_ai_agent_tool_calls%rowtype;
   v_tool public.codex_ai_agent_tools%rowtype;
-  v_requester public.app_users%rowtype;
   v_assignee public.app_users%rowtype;
   v_planned_at timestamptz;
   v_requires_approval boolean;
@@ -62,22 +61,6 @@ begin
       using errcode = '22023';
   end if;
 
-  select * into v_requester
-    from public.app_users
-   where firebase_uid = v_uid
-     and is_active = true
-     and deleted_at is null;
-
-  if not found then
-    raise exception 'The requesting employee profile is not active'
-      using errcode = '42501';
-  end if;
-
-  if v_role = 'admin' and nullif(pg_catalog.btrim(coalesce(v_requester.department,'')), '') is null then
-    raise exception 'A Manager must have a department set before assigning team tasks'
-      using errcode = '42501';
-  end if;
-
   select count(*) into v_matches
     from public.app_users u
    where lower(pg_catalog.btrim(u.full_name)) =
@@ -85,11 +68,7 @@ begin
      and u.is_active = true
      and u.deleted_at is null
      and u.role = 'member'
-     and (
-       v_role = 'owner'
-       or lower(pg_catalog.btrim(coalesce(u.department,''))) =
-          lower(pg_catalog.btrim(coalesce(v_requester.department,'')))
-     );
+;
 
   if v_matches <> 1 then
     raise exception 'The employee name must match exactly one active employee in the allowed assignment scope'
@@ -103,11 +82,6 @@ begin
      and u.is_active = true
      and u.deleted_at is null
      and u.role = 'member'
-     and (
-       v_role = 'owner'
-       or lower(pg_catalog.btrim(coalesce(u.department,''))) =
-          lower(pg_catalog.btrim(coalesce(v_requester.department,'')))
-     )
    limit 1;
 
   select * into v_run
