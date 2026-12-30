@@ -54,14 +54,14 @@ The feature branch now adds fifteen read-only tools plus three approval-gated wr
 - `sales.close_plan` — stage-aware suggested next steps for a visible opportunity; it never changes the deal or contacts the client.
 - `tasks.blockers` — detects incomplete task dependencies and overdue blocked tasks using only dependency edges and tasks visible under current RLS.
 
-Eighteen corresponding migrations are staged in this feature branch. They have **not** been applied to Production, so these tools are not yet available to users there. They require the existing `tasks.view`, `projects.view`, and `sales.view` permissions for the first three tools, plus `tasks.manage_team` and `reports.view_all` for team workload and performance respectively. Team workload additionally rechecks `tasks.view` at execution. The nineteen read-only analysis and lookup tools are low-risk; task creation for self, team task assignment, project task breakdown, and quotation drafting are high-risk write tools and require independent human approval.
+Nineteen corresponding migrations are staged in this feature branch. They have **not** been applied to Production, so these tools are not yet available to users there. They require the existing `tasks.view`, `projects.view`, and `sales.view` permissions for the first three tools, plus `tasks.manage_team` and `reports.view_all` for team workload and performance respectively. Team workload additionally rechecks `tasks.view` at execution. The nineteen read-only analysis and lookup tools are low-risk; task creation for self, team task assignment, project task breakdown, and quotation drafting are high-risk write tools and require independent human approval.
 
 The `finance.cash.summary` database row remains disabled. The code-owned registry does not expose it. The AI screen no longer loads Finance tables or reads/writes legacy `ai_action_logs`.
 
 ## Current capability boundaries
 
 - Tool execution currently returns structured data to the Flutter screen; a second provider pass that turns tool results into a narrative analysis has not been added.
-- If one or more tool calls succeed and a later call fails, the run is marked `partial` and stores the completed results; successful writes are not rolled back. This state requires the matching branch migration before rollout.
+- If one or more tool calls succeed and a later call fails, the run is marked `partial` and stores the completed results; successful writes are not rolled back. This state requires the matching branch migration before rollout. The `partial` status is included in the staged run-status constraint migration.
 - Client follow-up lookup returns RLS-visible names and dates, and `followups.suggest` now includes Arabic and English message drafts. Drafts are never sent; scheduled reminders and notifications are still not created.
 - Reports are generated on demand only. Weekly/daily scheduling remains unavailable while the AI worker and Cron jobs are paused.
 - Team performance and productivity are current-period/current-snapshot views; historical trend analysis and period-over-period comparisons are not yet implemented.
