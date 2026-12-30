@@ -1000,8 +1000,8 @@ async function executeTool(
     const summary = await executeTool(userClient, "clients.summary", { days, limit });
     const followUps = isObject(summary.follow_ups) ? summary.follow_ups : {};
     const overdue = Number(followUps.overdue ?? 0);
-    const upcoming = Number(followUps.upcoming_within_days ?? 0);
-    const unscheduled = Number(followUps.without_scheduled_follow_up ?? 0);
+    const upcoming = Number(followUps.upcoming ?? 0);
+    const unscheduled = Number(followUps.without_scheduled_date ?? 0);
     const suggestions: string[] = [];
     if (overdue > 0) suggestions.push("ابدأ بالمتابعات المتأخرة، ورتّبها حسب أقدم موعد متابعة.");
     if (unscheduled > 0) suggestions.push("راجع العملاء النشطين بدون موعد متابعة وحدد لكل حالة خطوة وموعدًا واضحًا.");
