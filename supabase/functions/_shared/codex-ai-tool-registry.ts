@@ -196,7 +196,7 @@ const definitions: Record<string, CodexToolDefinition> = {
   },
   "team.workload": {
     key: "team.workload",
-    description: "Analyze team-wide task workload for users authorized to manage team tasks. Return aggregate counts by status and priority, overdue tasks, unassigned tasks, and estimated versus actual minutes. Never return employee identities or task content.",
+    description: "Analyze team-wide task workload for authorized Managers and Owners. Return employee names with department, job title, open-task counts, overdue and due-soon counts, urgent-task counts, and estimated minutes, plus team-level status/priority totals and unassigned workload. Never return employee IDs, task titles, descriptions, or contact details.",
     permissionKey: "tasks.manage_team",
     risk: "low",
     approvalRequired: false,
