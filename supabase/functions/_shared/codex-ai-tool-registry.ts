@@ -298,6 +298,22 @@ const definitions: Record<string, CodexToolDefinition> = {
       },
     },
   },
+  "tasks.reassign_for_team": {
+    key: "tasks.reassign_for_team",
+    description: "Reassign one uniquely matched open task to an active employee after independent human approval. Owners and Managers can reassign tasks across their managed team. Never modify task title, description, priority, or due date.",
+    permissionKey: "tasks.manage_team",
+    risk: "high",
+    approvalRequired: true,
+    inputSchema: {
+      type: "object",
+      additionalProperties: false,
+      required: ["task_title", "assignee_name"],
+      properties: {
+        task_title: { type: "string", minLength: 2, maxLength: 180 },
+        assignee_name: { type: "string", minLength: 2, maxLength: 160 },
+      },
+    },
+  },
   "tasks.create_for_team": {
     key: "tasks.create_for_team",
     description: "Create one task for an active employee after independent human approval. Owners and Managers may assign to active employee team members across departments; Employees cannot use this tool.",
