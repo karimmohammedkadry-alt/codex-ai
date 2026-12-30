@@ -103,9 +103,11 @@ class _AiAssistantPageState extends ConsumerState<AiAssistantPage> {
       final result = await _repository()!.plan(agentId: agentId, prompt: prompt);
       if (!mounted) return;
       final status = result['status']?.toString() ?? 'unknown';
+      final needsApproval = result['approval_required'] == true ||
+          status == 'awaiting_approval';
       setState(() {
-        _answer = (result['summary'] as String?) ?? 'تم استلام نتيجة المساعد.';
-        _pendingRun = status == 'awaiting_approval' ? result : null;
+        _answer = _resultSummary(result);
+        _pendingRun = needsApproval ? result : null;
         _runsFuture = _loadRecentRuns();
         _prompt.clear();
       });
