@@ -125,9 +125,11 @@ class _AiAssistantPageState extends ConsumerState<AiAssistantPage> {
       _working = true;
       _error = null;
     });
+    var reviewRecorded = false;
     try {
       final repository = _repository()!;
       await repository.review(runId: runId, decision: 'approved');
+      reviewRecorded = true;
       final currentUserId = ref.read(supabaseClientProvider)?.auth.currentUser?.id;
       if (requestedByUid != null && requestedByUid != currentUserId) {
         if (!mounted) return;
@@ -146,7 +148,15 @@ class _AiAssistantPageState extends ConsumerState<AiAssistantPage> {
         _runsFuture = _loadRecentRuns();
       });
     } catch (error) {
-      if (mounted) setState(() => _error = _friendlyError(error));
+      if (mounted) {
+        setState(() {
+          _error = _friendlyError(error);
+          if (reviewRecorded && _pendingRun?['run_id']?.toString() == runId) {
+            _pendingRun = null;
+          }
+          if (reviewRecorded) _runsFuture = _loadRecentRuns();
+        });
+      }
     } finally {
       if (mounted) setState(() => _working = false);
     }
