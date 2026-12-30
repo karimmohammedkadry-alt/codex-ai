@@ -26,6 +26,7 @@ class _AiAssistantPageState extends ConsumerState<AiAssistantPage> {
   Map<String, dynamic>? _pendingRun;
 
   static const _suggestions = <String>[
+    'حلل المهام المتاحة لي، وحدد المتأخر والقريب من موعده.',
     'لخص المهام المتاحة لي حسب الحالة.',
     'لخص المشروعات المتاحة لي حسب الحالة.',
     'لخص حالة العملاء والمتابعات المستحقة والقادمة.',
