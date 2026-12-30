@@ -19,9 +19,9 @@ The runtime is configured with JWT verification enabled. The Flutter client obta
 3. The provider returns a plan. The runtime validates every proposed tool and its input schema.
 4. Read-only plans execute through the runtime. Plans containing a write action move to `awaiting_approval`.
 5. A user with `ai.manage` can approve or reject the finalized plan through the `review` action.
-6. Approved plans are executed through `execute`. The run owner can cancel an eligible run through `cancel`.
+6. Approved plans are executed through `execute` by the original requester only. A Manager/Owner can approve another employee's finalized plan, but cannot execute it under their own broader data scope; the requester executes it from their account. The run owner can cancel an eligible run through `cancel`.
 
-The Flutter repository does not query or mutate business tables directly. Server-side permissions and scope checks remain authoritative.
+The Flutter repository does not query or mutate business tables directly, apart from reading the RLS-scoped Agent run history. Server-side permissions and scope checks remain authoritative. The UI restores pending approvals and queued, approved runs from this history after navigation or refresh.
 
 ## Enabled tool surface currently present in Production
 
