@@ -1710,6 +1710,9 @@ async function executeRun(
       }
 
       if (call.tool_key === "quotes.draft") {
+        if (run.approved_by_uid === userId) {
+          throw new Error("A different authorized user must approve this quotation draft.");
+        }
         const quoteInput = validation.value;
         const clientName = boundedText(quoteInput.client_name, 160);
         const validUntil = typeof quoteInput.valid_until === "string"
@@ -1772,6 +1775,9 @@ async function executeRun(
             .eq("created_by_uid", userId)
             .maybeSingle();
           if (existingQuoteError) throw new Error("Unable to check for an existing quotation draft.");
+          if (existingQuote && existingQuote.status !== "draft") {
+            throw new Error("The matching quotation already exists and is no longer a draft.");
+          }
           let quotationId = existingQuote?.id as string | undefined;
           if (!quotationId) {
             const { data: createdId, error: quoteError } = await userClient.rpc(
