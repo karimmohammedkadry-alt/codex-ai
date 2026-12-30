@@ -75,6 +75,21 @@ const definitions: Record<string, CodexToolDefinition> = {
       },
     },
   },
+  "tasks.analysis": {
+    key: "tasks.analysis",
+    description: "Analyze tasks visible to the signed-in employee. Return aggregate counts by status and priority, overdue open tasks, and tasks due soon. Never return task titles, descriptions, or assignee identities.",
+    permissionKey: "tasks.view",
+    risk: "low",
+    approvalRequired: false,
+    inputSchema: {
+      type: "object",
+      additionalProperties: false,
+      properties: {
+        due_within_days: { type: "integer", minimum: 1, maximum: 90 },
+        limit: { type: "integer", minimum: 1, maximum: 500 },
+      },
+    },
+  },
   "tasks.create": {
     key: "tasks.create",
     description: "Create one task assigned to the requesting employee.",
