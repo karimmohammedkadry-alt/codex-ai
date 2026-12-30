@@ -1085,6 +1085,61 @@ async function executeTool(
       privacy: "Aggregate counts only. No client names or contact details are returned.",
     };
   }
+  if (key === "sales.pipeline.analysis") {
+    const days = Number(input.close_within_days ?? 30);
+    const limit = Number(input.limit ?? 150);
+    const { data, error } = await userClient
+      .from("sales_opportunities")
+      .select("stage,amount,currency,probability,expected_close_date")
+      .not("stage", "in", "(won,lost)")
+      .limit(limit)
+      .abortSignal(AbortSignal.timeout(TOOL_QUERY_TIMEOUT_MS));
+    if (error) throw new Error("Sales pipeline analysis could not be loaded.");
+    const rows = data ?? [];
+    const byStage: Record<string, number> = {};
+    const byCurrency: Record<string, { opportunities: number; pipeline_value: number; weighted_value: number }> = {};
+    const now = Date.now();
+    const closeUntil = now + days * 86400000;
+    let overdueExpectedClose = 0;
+    let upcomingExpectedClose = 0;
+    let withoutExpectedClose = 0;
+    for (const row of rows) {
+      const stage = String(row.stage ?? "unknown");
+      const currency = String(row.currency ?? "غير محدد").toUpperCase();
+      const amount = Number(row.amount ?? 0);
+      const probability = Math.max(0, Math.min(100, Number(row.probability ?? 0)));
+      byStage[stage] = (byStage[stage] ?? 0) + 1;
+      byCurrency[currency] ??= { opportunities: 0, pipeline_value: 0, weighted_value: 0 };
+      byCurrency[currency].opportunities++;
+      byCurrency[currency].pipeline_value += amount;
+      byCurrency[currency].weighted_value += amount * probability / 100;
+      const closeAt = row.expected_close_date
+        ? Date.parse(String(row.expected_close_date) + "T23:59:59Z")
+        : Number.NaN;
+      if (!Number.isFinite(closeAt)) {
+        withoutExpectedClose++;
+      } else if (closeAt < now) {
+        overdueExpectedClose++;
+      } else if (closeAt <= closeUntil) {
+        upcomingExpectedClose++;
+      }
+    }
+    return {
+      count: rows.length,
+      requested_limit: limit,
+      may_be_truncated: rows.length === limit,
+      by_stage: byStage,
+      by_currency: byCurrency,
+      expected_closing: {
+        overdue: overdueExpectedClose,
+        upcoming_within_days: days,
+        upcoming: upcomingExpectedClose,
+        without_expected_date: withoutExpectedClose,
+      },
+      methodology: "Weighted value is amount multiplied by probability percentage. Currency totals are kept separate and are not combined.",
+      privacy: "Aggregate counts and monetary totals only. No opportunity titles, notes, client identities, or owner identities are returned.",
+    };
+  }
   if (key === "sales.pipeline.summary") {
     // A pipeline forecast must exclude terminal outcomes. The schema only
     // accepts open stages; this server-side predicate remains authoritative
