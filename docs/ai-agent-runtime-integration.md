@@ -33,11 +33,11 @@ Production currently enables these five tool keys:
 - `sales.pipeline.summary`
 - `tasks.create`
 
-The feature branch now adds seventeen read-only tools plus four approval-gated write tools to the code-owned registry and runtime:
+The feature branch now adds eighteen read-only tools plus four approval-gated write tools to the code-owned registry and runtime:
 
 - `tasks.analysis` — counts by status and priority, overdue open tasks, and upcoming due dates. It returns aggregates only, without task titles, descriptions, or assignee identities.
 - `projects.analysis` — counts by status and priority, overdue open projects, and upcoming due dates. It returns aggregates only, without project names, descriptions, or client identities.
-- `sales.pipeline.analysis` — counts by stage, pipeline value and probability-weighted value by currency, and expected closing-date aggregates. Won/lost opportunities are excluded; currencies are never combined.\n- `sales.opportunities.discover` — identifies recent, non-archived clients without a currently open RLS-visible sales opportunity; it returns review candidates only and never creates deals.\n- `performance.compare_periods` — compares timestamped task creation/completion, project creation, opportunity creation, and sales activity across two equal consecutive periods. It does not reconstruct historical status snapshots.
+- `sales.pipeline.analysis` — counts by stage, pipeline value and probability-weighted value by currency, and expected closing-date aggregates. Won/lost opportunities are excluded; currencies are never combined.\n- `sales.opportunities.discover` — identifies recent, non-archived clients without a currently open RLS-visible sales opportunity; it returns review candidates only and never creates deals.\n- `performance.compare_periods` — compares timestamped task creation/completion, project creation, opportunity creation, and sales activity across two equal consecutive periods. It does not reconstruct historical status snapshots.\n- `sales.team_performance` — gives authorized Owners/Managers per-rep opportunity counts, new opportunities, current open pipeline by currency, and recent activity counts; it does not mix currencies or expose contact details.
 - `team.workload` — team-wide task counts by status and priority, overdue and unassigned open tasks, and estimated versus actual minutes. Requires both `tasks.view` and `tasks.manage_team`; returns aggregate data only.
 - `team.performance` — current-period target and actual totals grouped by department and metric, with achievement percentages. Requires `reports.view_all`; no employee identities or notes are returned.
 - `company.overview` — combines aggregate task, project, client, and sales summaries only for modules the caller can view. Finance and Social Media are explicitly excluded.
@@ -55,7 +55,7 @@ The feature branch now adds seventeen read-only tools plus four approval-gated w
 - `sales.close_plan` — stage-aware suggested next steps for a visible opportunity; it never changes the deal or contacts the client.
 - `tasks.blockers` — detects incomplete task dependencies and overdue blocked tasks using only dependency edges and tasks visible under current RLS.
 
-Twenty-four corresponding AI migrations are staged in this feature branch. They have **not** been applied to Production, so these tools are not yet available to users there. They require the existing `tasks.view`, `projects.view`, and `sales.view` permissions for the first three tools, plus `tasks.manage_team` and `reports.view_all` for team workload and performance respectively. Team workload additionally rechecks `tasks.view` at execution. The twenty-one read-only analysis and lookup tools are low-risk; task creation for self, team task assignment, team task reassignment, project task breakdown, and quotation drafting are high-risk write tools and require independent human approval.
+Twenty-five corresponding AI migrations are staged in this feature branch. They have **not** been applied to Production, so these tools are not yet available to users there. They require the existing `tasks.view`, `projects.view`, and `sales.view` permissions for the first three tools, plus `tasks.manage_team` and `reports.view_all` for team workload and performance respectively. Team workload additionally rechecks `tasks.view` at execution. The twenty-one read-only analysis and lookup tools are low-risk; task creation for self, team task assignment, team task reassignment, project task breakdown, and quotation drafting are high-risk write tools and require independent human approval.
 
 The `finance.cash.summary` database row remains disabled. The code-owned registry does not expose it. The AI screen no longer loads Finance tables or reads/writes legacy `ai_action_logs`.
 
@@ -76,7 +76,7 @@ The `finance.cash.summary` database row remains disabled. The code-owned registr
 
 ## Remaining operational gaps
 
-The current code-owned registry contains 26 tool keys: 21 read-only tools and five approval-gated write tools. The current tool surface does not yet complete every one of the 33 requested user-facing workflows. The following need separate implementation before claiming full operational coverage:
+The current code-owned registry contains 27 tool keys: 22 read-only tools and five approval-gated write tools. The current tool surface does not yet complete every one of the 33 requested user-facing workflows. The following need separate implementation before claiming full operational coverage:
 
 - Scheduled client reminders/notifications and delivery scheduling; Arabic/English follow-up message drafts are available but remain manual.
 - Automatic workload balancing and batch reassignment remain unavailable; a single uniquely matched task can now be reassigned after independent approval.
