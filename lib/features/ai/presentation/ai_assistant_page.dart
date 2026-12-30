@@ -25,14 +25,14 @@ class _AiAssistantPageState extends ConsumerState<AiAssistantPage> {
   Map<String, dynamic>? _pendingRun;
 
   static const _suggestions = <String>[
-    'لخص حالة الشركة وحدد أهم 3 أولويات لليوم.',
-    'حلل فرص البيع المفتوحة وحدد الصفقات الأقرب للإغلاق.',
-    'راجع المهام المتأخرة واقترح خطوات إزالة التعطيل.',
-    'حلل تقدم المشروعات والمخاطر الحالية.',
-    'حدد العملاء الذين يحتاجون متابعة واقترح الخطوة التالية.',
-    'حلل ضغط العمل واقترح توزيعًا أفضل للمهام.',
-    'جهز خطة أسبوعية عملية للفريق.',
-    'اقترح تقسيم مشروع إلى مهام واضحة ومترابطة.',
+    'لخص المهام المتاحة لي حسب الحالة.',
+    'لخص المشروعات المتاحة لي حسب الحالة.',
+    'لخص حالة العملاء والمتابعات المستحقة والقادمة.',
+    'حلل فرص البيع المفتوحة حسب المرحلة والعملة.',
+    'اعمل ملخصًا تشغيليًا من المهام والمشروعات والعملاء والمبيعات المتاحة لي.',
+    'اقترح أولويات عملية بناءً على ملخص المهام والمشروعات.',
+    'اقترح خطوات عامة لتحسين متابعة العملاء بناءً على البيانات المتاحة.',
+    'أنشئ مهمة لنفسي بعنوان: مراجعة أولويات الأسبوع.',
   ];
 
   @override
@@ -68,6 +68,7 @@ class _AiAssistantPageState extends ConsumerState<AiAssistantPage> {
       _working = true;
       _error = null;
       _pendingRun = null;
+      _answer = null;
     });
 
     try {
@@ -206,7 +207,7 @@ class _AiAssistantPageState extends ConsumerState<AiAssistantPage> {
             }
             if (snapshot.hasError || !snapshot.hasData) {
               return _AgentUnavailable(
-                message: snapshot.error?.toString() ?? 'مساعد العمليات غير متاح.',
+                message: snapshot.hasError ? 'تعذر تحميل إعدادات المساعد. راجع اتصال النظام وصلاحيات الحساب.' : 'مساعد العمليات غير متاح.',
                 onRetry: () => setState(() => _agentFuture = _loadAgent()),
               );
             }
