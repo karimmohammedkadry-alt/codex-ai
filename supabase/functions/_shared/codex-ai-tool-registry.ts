@@ -120,6 +120,36 @@ const definitions: Record<string, CodexToolDefinition> = {
       },
     },
   },
+  "performance.compare_periods": {
+    key: "performance.compare_periods",
+    description: "Compare timestamped operational activity across two equal consecutive periods. Returns aggregate task creation/completion, project creation, sales opportunity creation, and sales activity counts only; it does not reconstruct historical status snapshots.",
+    permissionKey: "ai.view",
+    risk: "low",
+    approvalRequired: false,
+    inputSchema: {
+      type: "object",
+      additionalProperties: false,
+      properties: {
+        period_days: { type: "integer", minimum: 7, maximum: 90 },
+        limit: { type: "integer", minimum: 1, maximum: 500 },
+      },
+    },
+  },
+  "sales.opportunities.discover": {
+    key: "sales.opportunities.discover",
+    description: "Find recent non-archived clients with no currently open sales opportunity visible under RLS. Returns a review list only and never creates opportunities or contacts clients.",
+    permissionKey: "sales.view",
+    risk: "low",
+    approvalRequired: false,
+    inputSchema: {
+      type: "object",
+      additionalProperties: false,
+      properties: {
+        recent_client_days: { type: "integer", minimum: 1, maximum: 365 },
+        limit: { type: "integer", minimum: 1, maximum: 100 },
+      },
+    },
+  },
   "goals.review": {
     key: "goals.review",
     description: "Review targets visible to the signed-in user under employee_targets RLS. Return achievement aggregates by department, metric, and unit without employee identities or notes.",
