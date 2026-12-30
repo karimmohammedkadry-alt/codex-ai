@@ -271,7 +271,7 @@ const definitions: Record<string, CodexToolDefinition> = {
   },
   "tasks.create_for_team": {
     key: "tasks.create_for_team",
-    description: "Create one task for an active employee after independent human approval. Owners may assign across the company; Managers may assign only to active employees in their own department. Employees cannot use this tool.",
+    description: "Create one task for an active employee after independent human approval. Owners and Managers may assign to active employee team members across departments; Employees cannot use this tool. Employees cannot use this tool.",
     permissionKey: "tasks.manage_team",
     risk: "high",
     approvalRequired: true,
