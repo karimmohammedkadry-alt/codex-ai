@@ -91,18 +91,18 @@ class AiAgentRepository {
       );
 
       final raw = response.data;
-    final Map<String, dynamic> data;
-    if (raw is Map) {
-      data = Map<String, dynamic>.from(raw);
-    } else if (raw is String) {
-      final decoded = jsonDecode(raw);
-      if (decoded is! Map) {
-        throw const AiAgentException('استجابة المساعد غير مفهومة.');
+      final Map<String, dynamic> data;
+      if (raw is Map) {
+        data = Map<String, dynamic>.from(raw);
+      } else if (raw is String) {
+        final decoded = jsonDecode(raw);
+        if (decoded is! Map) {
+          throw const AiAgentException('استجابة المساعد غير مفهومة.');
+        }
+        data = Map<String, dynamic>.from(decoded);
+      } else {
+        data = <String, dynamic>{};
       }
-      data = Map<String, dynamic>.from(decoded);
-    } else {
-      data = <String, dynamic>{};
-    }
 
       if (response.status < 200 || response.status >= 300) {
         throw AiAgentException(
@@ -119,9 +119,8 @@ class AiAgentRepository {
           code: details['code']?.toString(),
         );
       }
-      throw AiAgentException(
-        'تعذر تنفيذ طلب المساعد (${error.status}).',
-      );
+      throw AiAgentException('تعذر تنفيذ طلب المساعد (${error.status}).');
     }
   }
+}
 }
