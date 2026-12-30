@@ -224,6 +224,37 @@ const definitions: Record<string, CodexToolDefinition> = {
       },
     },
   },
+  "project.task_breakdown": {
+    key: "project.task_breakdown",
+    description: "Create an approved task breakdown for one project the requester owns or belongs to. Tasks are assigned to the requester only and linked to the selected project. Requires tasks.manage and projects.view plus a different human approver.",
+    permissionKey: "tasks.manage",
+    risk: "high",
+    approvalRequired: true,
+    inputSchema: {
+      type: "object",
+      additionalProperties: false,
+      required: ["project_name", "tasks"],
+      properties: {
+        project_name: { type: "string", minLength: 2, maxLength: 180 },
+        tasks: {
+          type: "array",
+          minItems: 1,
+          maxItems: 20,
+          items: {
+            type: "object",
+            additionalProperties: false,
+            required: ["title"],
+            properties: {
+              title: { type: "string", minLength: 2, maxLength: 180 },
+              description: { type: "string", maxLength: 1000 },
+              priority: { type: "string", enum: ["low", "medium", "high", "urgent"] },
+              due_at: { type: "string", format: "date-time" },
+            },
+          },
+        },
+      },
+    },
+  },
   "quotes.draft": {
     key: "quotes.draft",
     description: "Create a draft-only sales quotation for one uniquely matched client using the existing atomic quotation RPC. Never send, accept, or issue the quotation. Requires sales.manage or sales.create_own plus clients.view and always requires human approval.",
@@ -378,6 +409,17 @@ export function validateCodexToolInput(
               }
               if (typeof entryRule.maxLength === "number" && entryValue.length > entryRule.maxLength) {
                 return { ok: false, error: `${key} item ${entryKey} is too long.` };
+              }
+              if (Array.isArray(entryRule.enum) && !entryRule.enum.includes(entryValue)) {
+                return { ok: false, error: `${key} item ${entryKey} has an unsupported value.` };
+              }
+              if (entryRule.format === "date-time") {
+                const validDateTime =
+                  /^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(?:\\.\\d+)?(?:Z|[+-]\\d{2}:\\d{2})$/.test(entryValue) &&
+                  !Number.isNaN(Date.parse(entryValue));
+                if (!validDateTime) {
+                  return { ok: false, error: `${key} item ${entryKey} must be an ISO date-time with an explicit timezone.` };
+                }
               }
             } else if (entryRule.type === "number") {
               if (typeof entryValue !== "number" || !Number.isFinite(entryValue)) {
