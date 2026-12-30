@@ -1708,16 +1708,28 @@ async function executeRun(
         const validUntil = typeof quoteInput.valid_until === "string"
           ? quoteInput.valid_until.trim()
           : "";
-        if (validUntil && (!/^\\d{4}-\\d{2}-\\d{2}$/.test(validUntil) ||
-            Number.isNaN(Date.parse(validUntil + "T00:00:00Z")))) {
-          throw new Error("Quotation validity date must use YYYY-MM-DD.");
+        if (validUntil) {
+          const parsedValidity = new Date(validUntil + "T00:00:00Z");
+          const today = new Date().toISOString().slice(0, 10);
+          if (!/^\d{4}-\d{2}-\d{2}$/.test(validUntil) ||
+              Number.isNaN(parsedValidity.getTime()) ||
+              parsedValidity.toISOString().slice(0, 10) !== validUntil ||
+              validUntil < today) {
+            throw new Error("Quotation validity date must be a real date in YYYY-MM-DD format that is today or later.");
+          }
         }
         const items = Array.isArray(quoteInput.items) ? quoteInput.items as JsonObject[] : [];
         const currency = typeof quoteInput.currency === "string" ? quoteInput.currency : "EGP";
         const discount = Number(quoteInput.discount_amount ?? 0);
         const tax = Number(quoteInput.tax_amount ?? 0);
+        const maxAmount = 999999999999.99;
+        if (tax > maxAmount || discount > maxAmount ||
+            items.some((item) => Number(item.quantity) * Number(item.unit_price) > maxAmount)) {
+          throw new Error("Quotation amounts exceed the supported currency precision.");
+        }
         const subtotal = items.reduce((sum, item) =>
           sum + Math.round(Number(item.quantity) * Number(item.unit_price) * 100) / 100, 0);
+        if (subtotal > maxAmount) throw new Error("Quotation subtotal exceeds the supported currency precision.");
         if (discount > subtotal) throw new Error("Quotation discount cannot exceed its subtotal.");
         const quoteNumber = "CODEX-AI-" + String(call.id).toUpperCase();
         const { data: matchingClients, error: clientLookupError } = await userClient
