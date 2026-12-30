@@ -16,8 +16,8 @@ select
     "properties": {
       "client_name": { "type": "string", "minLength": 2, "maxLength": 160 },
       "currency": { "type": "string", "enum": ["EGP", "USD", "SAR"] },
-      "discount_amount": { "type": "number", "minimum": 0 },
-      "tax_amount": { "type": "number", "minimum": 0 },
+      "discount_amount": { "type": "number", "minimum": 0, "maximum": 999999999999.99 },
+      "tax_amount": { "type": "number", "minimum": 0, "maximum": 999999999999.99 },
       "valid_until": { "type": "string", "maxLength": 10 },
       "notes": { "type": "string", "maxLength": 1000 },
       "items": {
@@ -30,8 +30,8 @@ select
           "required": ["description", "quantity", "unit_price"],
           "properties": {
             "description": { "type": "string", "minLength": 2, "maxLength": 300 },
-            "quantity": { "type": "number", "minimum": 0.01 },
-            "unit_price": { "type": "number", "minimum": 0 }
+            "quantity": { "type": "number", "minimum": 0.01, "maximum": 1000000 },
+            "unit_price": { "type": "number", "minimum": 0, "maximum": 999999999999.99 }
           }
         }
       }
