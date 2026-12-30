@@ -224,6 +224,51 @@ const definitions: Record<string, CodexToolDefinition> = {
       },
     },
   },
+  "clients.followups": {
+    key: "clients.followups",
+    description: "List active clients visible to the signed-in user who have overdue or upcoming follow-ups, plus clients with no scheduled follow-up. Return names and dates only, never contact details or notes.",
+    permissionKey: "clients.view",
+    risk: "low",
+    approvalRequired: false,
+    inputSchema: {
+      type: "object",
+      additionalProperties: false,
+      properties: {
+        days: { type: "integer", minimum: 1, maximum: 90 },
+        limit: { type: "integer", minimum: 1, maximum: 100 },
+      },
+    },
+  },
+  "clients.detail": {
+    key: "clients.detail",
+    description: "Load a minimal RLS-scoped profile for one uniquely matched active client. Return business status, source, company name, and follow-up dates only; never return phone, email, address, or notes.",
+    permissionKey: "clients.view",
+    risk: "low",
+    approvalRequired: false,
+    inputSchema: {
+      type: "object",
+      additionalProperties: false,
+      required: ["client_name"],
+      properties: {
+        client_name: { type: "string", minLength: 2, maxLength: 160 },
+      },
+    },
+  },
+  "sales.opportunity.detail": {
+    key: "sales.opportunity.detail",
+    description: "Load a minimal RLS-scoped summary for one uniquely matched sales opportunity. Return stage, amount, currency, probability, and expected close date only; never return notes, client identifiers, or employee identities.",
+    permissionKey: "sales.view",
+    risk: "low",
+    approvalRequired: false,
+    inputSchema: {
+      type: "object",
+      additionalProperties: false,
+      required: ["opportunity_title"],
+      properties: {
+        opportunity_title: { type: "string", minLength: 2, maxLength: 180 },
+      },
+    },
+  },
   "tasks.create_for_team": {
     key: "tasks.create_for_team",
     description: "Create one task for an active employee after independent human approval. Owners may assign across the company; Managers may assign only to active employees in their own department. Employees cannot use this tool.",
