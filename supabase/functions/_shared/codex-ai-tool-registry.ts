@@ -90,6 +90,21 @@ const definitions: Record<string, CodexToolDefinition> = {
       },
     },
   },
+  "projects.analysis": {
+    key: "projects.analysis",
+    description: "Analyze projects visible to the signed-in employee. Return aggregate counts by status and priority, overdue open projects, and projects due soon. Never return project names, descriptions, or client identities.",
+    permissionKey: "projects.view",
+    risk: "low",
+    approvalRequired: false,
+    inputSchema: {
+      type: "object",
+      additionalProperties: false,
+      properties: {
+        due_within_days: { type: "integer", minimum: 1, maximum: 180 },
+        limit: { type: "integer", minimum: 1, maximum: 300 },
+      },
+    },
+  },
   "tasks.create": {
     key: "tasks.create",
     description: "Create one task assigned to the requesting employee.",
