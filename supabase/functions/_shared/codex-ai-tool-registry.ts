@@ -415,7 +415,7 @@ export function validateCodexToolInput(
               }
               if (entryRule.format === "date-time") {
                 const validDateTime =
-                  /^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(?:\\.\\d+)?(?:Z|[+-]\\d{2}:\\d{2})$/.test(entryValue) &&
+                  /^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}([.][0-9]+)?(Z|[+-][0-9]{2}:[0-9]{2})$/.test(entryValue) &&
                   !Number.isNaN(Date.parse(entryValue));
                 if (!validDateTime) {
                   return { ok: false, error: `${key} item ${entryKey} must be an ISO date-time with an explicit timezone.` };
