@@ -529,6 +529,85 @@ class _StatusPill extends StatelessWidget {
   }
 }
 
+
+class _RunHistoryCard extends StatelessWidget {
+  const _RunHistoryCard({required this.run});
+
+  final Map<String, dynamic> run;
+
+  @override
+  Widget build(BuildContext context) {
+    final status = run['status']?.toString() ?? 'unknown';
+    final prompt = run['input_summary']?.toString() ?? 'طلب بدون وصف';
+    final result = run['output_summary']?.toString();
+    final error = run['error_message']?.toString();
+    final timestamp = DateTime.tryParse(run['created_at']?.toString() ?? '')?.toLocal();
+    final dateLabel = timestamp == null
+        ? ''
+        : '${timestamp.day.toString().padLeft(2, '0')}/${timestamp.month.toString().padLeft(2, '0')}/${timestamp.year}  ${timestamp.hour.toString().padLeft(2, '0')}:${timestamp.minute.toString().padLeft(2, '0')}';
+    final statusLabel = switch (status) {
+      'succeeded' => 'اكتمل',
+      'failed' => 'فشل',
+      'cancelled' => 'اتلغى',
+      'queued' => 'في الانتظار',
+      'running' => 'جاري التنفيذ',
+      'awaiting_approval' => 'محتاج موافقة',
+      _ => status,
+    };
+    final statusColor = switch (status) {
+      'succeeded' => Colors.green.shade700,
+      'failed' => Theme.of(context).colorScheme.error,
+      'cancelled' => Colors.grey.shade700,
+      'awaiting_approval' => Colors.orange.shade800,
+      _ => Theme.of(context).colorScheme.primary,
+    };
+    return Card(
+      child: ExpansionTile(
+        leading: Icon(Icons.history_rounded, color: statusColor),
+        title: Text(
+          prompt,
+          maxLines: 2,
+          overflow: TextOverflow.ellipsis,
+          style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 13),
+        ),
+        subtitle: Padding(
+          padding: const EdgeInsets.only(top: 5),
+          child: Text(
+            [statusLabel, if (dateLabel.isNotEmpty) dateLabel].join(' • '),
+            style: TextStyle(color: statusColor, fontSize: 11, fontWeight: FontWeight.w700),
+          ),
+        ),
+        children: [
+          if (result != null && result.isNotEmpty)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 0, 16, 14),
+              child: Align(
+                alignment: AlignmentDirectional.centerStart,
+                child: SelectableText(result),
+              ),
+            ),
+          if (error != null && error.isNotEmpty)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 0, 16, 14),
+              child: Align(
+                alignment: AlignmentDirectional.centerStart,
+                child: Text(error, style: TextStyle(color: Theme.of(context).colorScheme.error)),
+              ),
+            ),
+          if ((result == null || result.isEmpty) && (error == null || error.isEmpty))
+            const Padding(
+              padding: EdgeInsets.fromLTRB(16, 0, 16, 14),
+              child: Align(
+                alignment: AlignmentDirectional.centerStart,
+                child: Text('مفيش تفاصيل إضافية محفوظة للطلب ده.'),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
 class _MessageCard extends StatelessWidget {
   const _MessageCard({
     required this.icon,
