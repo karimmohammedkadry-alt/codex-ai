@@ -56,6 +56,15 @@ Sixteen corresponding migrations are staged in this feature branch. They have **
 
 The `finance.cash.summary` database row remains disabled. The code-owned registry does not expose it. The AI screen no longer loads Finance tables or reads/writes legacy `ai_action_logs`.
 
+## Current capability boundaries
+
+- Tool execution currently returns structured data to the Flutter screen; a second provider pass that turns tool results into a narrative analysis has not been added.
+- Client follow-up lookup returns RLS-visible names and dates, but does not create scheduled reminders, notifications, WhatsApp messages, or emails.
+- Reports are generated on demand only. Weekly/daily scheduling remains unavailable while the AI worker and Cron jobs are paused.
+- Team performance and productivity are current-period/current-snapshot views; historical trend analysis and period-over-period comparisons are not yet implemented.
+- Client and opportunity detail tools intentionally omit contact details, notes, and employee identities.
+- Employee task assignment is limited to Owners company-wide and Managers within their own department. Employees can create tasks for themselves; project breakdown tasks are assigned to the requester.
+
 ## Remaining planned work
 
 The broader approved product scope contains 33 operational tasks plus general chat. All 14 logical tool groups now have an implementation path represented in the feature-branch registry and runtime; final validation and capability reconciliation remain in the QA stage. Some existing summary tools already cover parts of the requested workflows; do not create duplicate tools where a safe existing capability can be extended.
