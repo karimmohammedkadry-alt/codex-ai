@@ -120,6 +120,36 @@ const definitions: Record<string, CodexToolDefinition> = {
       },
     },
   },
+  "team.workload": {
+    key: "team.workload",
+    description: "Analyze team-wide task workload for users authorized to manage team tasks. Return aggregate counts by status and priority, overdue tasks, unassigned tasks, and estimated versus actual minutes. Never return employee identities or task content.",
+    permissionKey: "tasks.manage_team",
+    risk: "low",
+    approvalRequired: false,
+    inputSchema: {
+      type: "object",
+      additionalProperties: false,
+      properties: {
+        due_within_days: { type: "integer", minimum: 1, maximum: 90 },
+        limit: { type: "integer", minimum: 1, maximum: 500 },
+      },
+    },
+  },
+  "team.performance": {
+    key: "team.performance",
+    description: "Analyze employee target achievement for the current period, grouped only by department and metric. Requires reports.view_all and returns aggregate totals without employee identities or notes.",
+    permissionKey: "reports.view_all",
+    risk: "low",
+    approvalRequired: false,
+    inputSchema: {
+      type: "object",
+      additionalProperties: false,
+      properties: {
+        period_type: { type: "string", minLength: 1, maxLength: 30 },
+        limit: { type: "integer", minimum: 1, maximum: 500 },
+      },
+    },
+  },
   "tasks.create": {
     key: "tasks.create",
     description: "Create one task assigned to the requesting employee.",
