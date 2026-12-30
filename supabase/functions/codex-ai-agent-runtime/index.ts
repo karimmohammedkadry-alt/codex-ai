@@ -921,6 +921,54 @@ async function executeTool(
       }, {}),
     };
   }
+  if (key === "tasks.analysis") {
+    const days = Number(input.due_within_days ?? 7);
+    const limit = Number(input.limit ?? 250);
+    const { data, error } = await userClient
+      .from("tasks")
+      .select("status,priority,due_at")
+      .limit(limit)
+      .abortSignal(AbortSignal.timeout(TOOL_QUERY_TIMEOUT_MS));
+    if (error) throw new Error("Task analysis could not be loaded.");
+    const rows = data ?? [];
+    const now = Date.now();
+    const dueSoonUntil = now + days * 86400000;
+    const byStatus: Record<string, number> = {};
+    const byPriority: Record<string, number> = {};
+    let overdueOpen = 0;
+    let dueSoonOpen = 0;
+    let withoutDueDate = 0;
+    for (const row of rows) {
+      const status = String(row.status ?? "unknown");
+      const priority = String(row.priority ?? "unknown");
+      byStatus[status] = (byStatus[status] ?? 0) + 1;
+      byPriority[priority] = (byPriority[priority] ?? 0) + 1;
+      const dueAt = row.due_at ? Date.parse(String(row.due_at)) : Number.NaN;
+      const isOpen = !["done", "completed", "cancelled"].includes(status.toLowerCase());
+      if (!isOpen) continue;
+      if (!Number.isFinite(dueAt)) {
+        withoutDueDate++;
+      } else if (dueAt < now) {
+        overdueOpen++;
+      } else if (dueAt <= dueSoonUntil) {
+        dueSoonOpen++;
+      }
+    }
+    return {
+      count: rows.length,
+      requested_limit: limit,
+      may_be_truncated: rows.length === limit,
+      by_status: byStatus,
+      by_priority: byPriority,
+      due_dates: {
+        overdue_open: overdueOpen,
+        due_soon_within_days: days,
+        due_soon_open: dueSoonOpen,
+        open_without_due_date: withoutDueDate,
+      },
+      privacy: "Aggregate counts only. No task titles, descriptions, or assignee identities are returned.",
+    };
+  }
   if (key === "projects.summary") {
     let query = userClient.from("projects").select("id,status,due_date")
       .limit(Number(input.limit ?? 50))
