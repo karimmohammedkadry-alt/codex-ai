@@ -69,7 +69,7 @@ The `finance.cash.summary` database row remains disabled. The code-owned registr
 - Task blocker analysis detects unresolved dependency links only; it cannot infer the real-world reason for a delay when that reason is not stored in structured data.
 - Sales close plans are stage-aware operational templates, not a second AI-generated analysis pass.
 - Individual Sales-rep performance, automatic opportunity discovery, and workload-balancing recommendations are not yet implemented; current Sales analysis covers existing RLS-visible opportunities and aggregate pipeline data. Arabic/English follow-up message drafts are available.
-- Employee performance is represented by target achievement aggregates, not a full individual performance scorecard.
+- Employee target performance now includes individual metric achievement for authorized Owners and Managers, alongside department aggregates. It is not a full performance scorecard and does not include private notes.
 - Client and opportunity detail tools intentionally omit contact details, notes, and employee identities.
 - Employee task assignment is limited to Owners and Managers assigning to active employees within their managed team across departments. Employees can create tasks for themselves; project breakdown tasks are assigned to the requester.
 
