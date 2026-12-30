@@ -69,7 +69,7 @@ The `finance.cash.summary` database row remains disabled. The code-owned registr
 - Individual Sales-rep performance, automatic opportunity discovery, follow-up message drafting, and workload-balancing recommendations are not yet implemented; current Sales analysis covers existing RLS-visible opportunities and aggregate pipeline data.
 - Employee performance is represented by target achievement aggregates, not a full individual performance scorecard.
 - Client and opportunity detail tools intentionally omit contact details, notes, and employee identities.
-- Employee task assignment is limited to Owners company-wide and Managers within their own department. Employees can create tasks for themselves; project breakdown tasks are assigned to the requester.
+- Employee task assignment is limited to Owners and Managers assigning to active employees within their managed team across departments. Employees can create tasks for themselves; project breakdown tasks are assigned to the requester.
 
 ## Remaining operational gaps
 
