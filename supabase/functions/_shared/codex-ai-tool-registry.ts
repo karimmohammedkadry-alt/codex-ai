@@ -120,6 +120,51 @@ const definitions: Record<string, CodexToolDefinition> = {
       },
     },
   },
+  "goals.review": {
+    key: "goals.review",
+    description: "Review targets visible to the signed-in user under employee_targets RLS. Return achievement aggregates by department, metric, and unit without employee identities or notes.",
+    permissionKey: "targets.view",
+    risk: "low",
+    approvalRequired: false,
+    inputSchema: {
+      type: "object",
+      additionalProperties: false,
+      properties: {
+        period_type: { type: "string", minLength: 1, maxLength: 30 },
+        limit: { type: "integer", minimum: 1, maximum: 500 },
+      },
+    },
+  },
+  "reports.generate": {
+    key: "reports.generate",
+    description: "Generate an on-demand operational report from the user's permitted aggregate company overview and task productivity snapshot. Does not persist or send the report.",
+    permissionKey: "reports.view",
+    risk: "low",
+    approvalRequired: false,
+    inputSchema: {
+      type: "object",
+      additionalProperties: false,
+      properties: {
+        due_within_days: { type: "integer", minimum: 1, maximum: 90 },
+        limit: { type: "integer", minimum: 1, maximum: 300 },
+      },
+    },
+  },
+  "followups.suggest": {
+    key: "followups.suggest",
+    description: "Suggest follow-up priorities using aggregate client follow-up counts visible to the signed-in user. Never return client names, contact details, or notes and never contact clients.",
+    permissionKey: "clients.view",
+    risk: "low",
+    approvalRequired: false,
+    inputSchema: {
+      type: "object",
+      additionalProperties: false,
+      properties: {
+        days: { type: "integer", minimum: 1, maximum: 90 },
+        limit: { type: "integer", minimum: 1, maximum: 1000 },
+      },
+    },
+  },
   "company.overview": {
     key: "company.overview",
     description: "Create an operational overview using only business modules the signed-in user is authorized to view. Excludes Finance and Social Media. Return only the permitted modules' existing aggregate summaries.",
