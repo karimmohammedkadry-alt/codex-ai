@@ -61,7 +61,7 @@ The `finance.cash.summary` database row remains disabled. The code-owned registr
 ## Current capability boundaries
 
 - Tool execution currently returns structured data to the Flutter screen; a second provider pass that turns tool results into a narrative analysis has not been added.
-- Client follow-up lookup returns RLS-visible names and dates, but does not create scheduled reminders, notifications, WhatsApp messages, or emails.
+- Client follow-up lookup returns RLS-visible names and dates, and `followups.suggest` now includes Arabic and English message drafts. Drafts are never sent; scheduled reminders and notifications are still not created.
 - Reports are generated on demand only. Weekly/daily scheduling remains unavailable while the AI worker and Cron jobs are paused.
 - Team performance and productivity are current-period/current-snapshot views; historical trend analysis and period-over-period comparisons are not yet implemented.
 - Task blocker analysis detects unresolved dependency links only; it cannot infer the real-world reason for a delay when that reason is not stored in structured data.
@@ -75,7 +75,7 @@ The `finance.cash.summary` database row remains disabled. The code-owned registr
 
 The current tool surface does not yet complete every one of the 33 requested user-facing workflows. The following need separate implementation before claiming full operational coverage:
 
-- Scheduled client reminders/notifications and follow-up message drafts.
+- Scheduled client reminders/notifications and delivery scheduling; Arabic/English follow-up message drafts are available but remain manual.
 - Automatic workload balancing and reassignment of existing tasks (the current team tool creates a new task for a named employee).
 - Individual Sales-rep performance and automatic discovery/scoring of new sales opportunities.
 - Historical trend detection and period-over-period comparisons for tasks, projects, sales, and targets.
