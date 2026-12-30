@@ -47,7 +47,7 @@ begin
    where u.is_active = true
      and u.deleted_at is null
      and u.role = 'member'
-     and pg_catalog.position('sales' in pg_catalog.lower(coalesce(u.department,''))) > 0;
+     and pg_catalog.strpos(pg_catalog.lower(coalesce(u.department,'')), 'sales') > 0;
 
   for v_employee in
     select u.firebase_uid, u.full_name, u.department, u.job_title
@@ -55,7 +55,7 @@ begin
      where u.is_active = true
        and u.deleted_at is null
        and u.role = 'member'
-       and pg_catalog.position('sales' in pg_catalog.lower(coalesce(u.department,''))) > 0
+       and pg_catalog.strpos(pg_catalog.lower(coalesce(u.department,'')), 'sales') > 0
      order by u.full_name
      limit p_limit
   loop
