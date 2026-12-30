@@ -71,6 +71,18 @@ The `finance.cash.summary` database row remains disabled. The code-owned registr
 - Client and opportunity detail tools intentionally omit contact details, notes, and employee identities.
 - Employee task assignment is limited to Owners company-wide and Managers within their own department. Employees can create tasks for themselves; project breakdown tasks are assigned to the requester.
 
+## Remaining operational gaps
+
+The current tool surface does not yet complete every one of the 33 requested user-facing workflows. The following need separate implementation before claiming full operational coverage:
+
+- Scheduled client reminders/notifications and follow-up message drafts.
+- Automatic workload balancing and reassignment of existing tasks (the current team tool creates a new task for a named employee).
+- Individual Sales-rep performance and automatic discovery/scoring of new sales opportunities.
+- Historical trend detection and period-over-period comparisons for tasks, projects, sales, and targets.
+- Root-cause analysis for delays beyond detecting unresolved task dependencies.
+- Scheduled daily/weekly report delivery; current reports are on-demand only.
+- A post-execution model pass that turns structured tool results into a natural-language analysis.
+
 ## Remaining planned work
 
 The broader approved product scope contains 33 operational tasks plus general chat. All 14 logical tool groups now have an implementation path represented in the feature-branch registry and runtime; final validation and capability reconciliation remain in the QA stage. Some existing summary tools already cover parts of the requested workflows; do not create duplicate tools where a safe existing capability can be extended.
