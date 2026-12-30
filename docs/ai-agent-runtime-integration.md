@@ -54,7 +54,7 @@ The feature branch now adds fifteen read-only tools plus three approval-gated wr
 - `sales.close_plan` — stage-aware suggested next steps for a visible opportunity; it never changes the deal or contacts the client.
 - `tasks.blockers` — detects incomplete task dependencies and overdue blocked tasks using only dependency edges and tasks visible under current RLS.
 
-Eighteen corresponding migrations are staged in this feature branch. They have **not** been applied to Production, so these tools are not yet available to users there. They require the existing `tasks.view`, `projects.view`, and `sales.view` permissions for the first three tools, plus `tasks.manage_team` and `reports.view_all` for team workload and performance respectively. Team workload additionally rechecks `tasks.view` at execution. The fifteen read-only analysis and lookup tools are low-risk; quotation drafting, project task breakdown, and team task assignment are high-risk write tools and require independent human approval.
+Eighteen corresponding migrations are staged in this feature branch. They have **not** been applied to Production, so these tools are not yet available to users there. They require the existing `tasks.view`, `projects.view`, and `sales.view` permissions for the first three tools, plus `tasks.manage_team` and `reports.view_all` for team workload and performance respectively. Team workload additionally rechecks `tasks.view` at execution. The nineteen read-only analysis and lookup tools are low-risk; task creation for self, team task assignment, project task breakdown, and quotation drafting are high-risk write tools and require independent human approval.
 
 The `finance.cash.summary` database row remains disabled. The code-owned registry does not expose it. The AI screen no longer loads Finance tables or reads/writes legacy `ai_action_logs`.
 
@@ -66,7 +66,7 @@ The `finance.cash.summary` database row remains disabled. The code-owned registr
 - Team performance and productivity are current-period/current-snapshot views; historical trend analysis and period-over-period comparisons are not yet implemented.
 - Task blocker analysis detects unresolved dependency links only; it cannot infer the real-world reason for a delay when that reason is not stored in structured data.
 - Sales close plans are stage-aware operational templates, not a second AI-generated analysis pass.
-- Individual Sales-rep performance, automatic opportunity discovery, follow-up message drafting, and workload-balancing recommendations are not yet implemented; current Sales analysis covers existing RLS-visible opportunities and aggregate pipeline data.
+- Individual Sales-rep performance, automatic opportunity discovery, and workload-balancing recommendations are not yet implemented; current Sales analysis covers existing RLS-visible opportunities and aggregate pipeline data. Arabic/English follow-up message drafts are available.
 - Employee performance is represented by target achievement aggregates, not a full individual performance scorecard.
 - Client and opportunity detail tools intentionally omit contact details, notes, and employee identities.
 - Employee task assignment is limited to Owners and Managers assigning to active employees within their managed team across departments. Employees can create tasks for themselves; project breakdown tasks are assigned to the requester.
