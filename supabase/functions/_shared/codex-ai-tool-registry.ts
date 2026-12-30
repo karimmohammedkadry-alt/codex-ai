@@ -120,6 +120,21 @@ const definitions: Record<string, CodexToolDefinition> = {
       },
     },
   },
+  "sales.team_performance": {
+    key: "sales.team_performance",
+    description: "Analyze current sales-rep performance for authorized Sales Managers and Owners. Returns per-rep opportunity counts, current open pipeline totals by currency, new opportunities, and recent sales activity counts without contact details or private notes.",
+    permissionKey: "sales.manage",
+    risk: "low",
+    approvalRequired: false,
+    inputSchema: {
+      type: "object",
+      additionalProperties: false,
+      properties: {
+        period_days: { type: "integer", minimum: 7, maximum: 90 },
+        limit: { type: "integer", minimum: 1, maximum: 100 },
+      },
+    },
+  },
   "performance.compare_periods": {
     key: "performance.compare_periods",
     description: "Compare timestamped operational activity across two equal consecutive periods. Returns aggregate task creation/completion, project creation, sales opportunity creation, and sales activity counts only; it does not reconstruct historical status snapshots.",
