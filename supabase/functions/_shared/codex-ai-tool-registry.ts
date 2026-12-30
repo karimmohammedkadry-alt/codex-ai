@@ -224,6 +224,25 @@ const definitions: Record<string, CodexToolDefinition> = {
       },
     },
   },
+  "tasks.create_for_team": {
+    key: "tasks.create_for_team",
+    description: "Create one task for an active employee after independent human approval. Owners may assign across the company; Managers may assign only to active employees in their own department. Employees cannot use this tool.",
+    permissionKey: "tasks.manage_team",
+    risk: "high",
+    approvalRequired: true,
+    inputSchema: {
+      type: "object",
+      additionalProperties: false,
+      required: ["assignee_name", "title"],
+      properties: {
+        assignee_name: { type: "string", minLength: 2, maxLength: 160 },
+        title: { type: "string", minLength: 2, maxLength: 180 },
+        description: { type: "string", maxLength: 1000 },
+        priority: { type: "string", enum: ["low", "medium", "high", "urgent"] },
+        due_at: { type: "string", format: "date-time" },
+      },
+    },
+  },
   "project.task_breakdown": {
     key: "project.task_breakdown",
     description: "Create an approved task breakdown for one project the requester owns or belongs to. Tasks are assigned to the requester only and linked to the selected project. Requires tasks.manage and projects.view plus a different human approver.",
