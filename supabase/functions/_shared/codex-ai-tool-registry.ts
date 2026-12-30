@@ -224,6 +224,41 @@ const definitions: Record<string, CodexToolDefinition> = {
       },
     },
   },
+  "quotes.draft": {
+    key: "quotes.draft",
+    description: "Create a draft-only sales quotation for one uniquely matched client using the existing atomic quotation RPC. Never send, accept, or issue the quotation. Requires sales.manage or sales.create_own plus clients.view and always requires human approval.",
+    permissionKey: "sales.manage",
+    risk: "high",
+    approvalRequired: true,
+    inputSchema: {
+      type: "object",
+      additionalProperties: false,
+      required: ["client_name", "items"],
+      properties: {
+        client_name: { type: "string", minLength: 2, maxLength: 160 },
+        currency: { type: "string", enum: ["EGP", "USD", "SAR"] },
+        discount_amount: { type: "number", minimum: 0 },
+        tax_amount: { type: "number", minimum: 0 },
+        valid_until: { type: "string", maxLength: 10 },
+        notes: { type: "string", maxLength: 1000 },
+        items: {
+          type: "array",
+          minItems: 1,
+          maxItems: 30,
+          items: {
+            type: "object",
+            additionalProperties: false,
+            required: ["description", "quantity", "unit_price"],
+            properties: {
+              description: { type: "string", minLength: 2, maxLength: 300 },
+              quantity: { type: "number", minimum: 0.01 },
+              unit_price: { type: "number", minimum: 0 },
+            },
+          },
+        },
+      },
+    },
+  },
   "tasks.create": {
     key: "tasks.create",
     description: "Create one task assigned to the requesting employee.",
@@ -297,15 +332,63 @@ export function validateCodexToolInput(
           return { ok: false, error: `${key} must be an ISO date-time with an explicit timezone.` };
         }
       }
-    } else if (rule.type === "integer") {
-      if (typeof item !== "number" || !Number.isInteger(item)) {
-        return { ok: false, error: `${key} must be an integer.` };
+    } else if (rule.type === "integer" || rule.type === "number") {
+      if (typeof item !== "number" || !Number.isFinite(item) ||
+          (rule.type === "integer" && !Number.isInteger(item))) {
+        return { ok: false, error: `${key} must be a valid ${rule.type}.` };
       }
       if (typeof rule.minimum === "number" && item < rule.minimum) {
         return { ok: false, error: `${key} is below its minimum.` };
       }
       if (typeof rule.maximum === "number" && item > rule.maximum) {
         return { ok: false, error: `${key} exceeds its maximum.` };
+      }
+    } else if (rule.type === "array") {
+      if (!Array.isArray(item)) return { ok: false, error: `${key} must be an array.` };
+      if (typeof rule.minItems === "number" && item.length < rule.minItems) {
+        return { ok: false, error: `${key} has too few items.` };
+      }
+      if (typeof rule.maxItems === "number" && item.length > rule.maxItems) {
+        return { ok: false, error: `${key} has too many items.` };
+      }
+      const itemRule = rule.items as Record<string, unknown> | undefined;
+      if (itemRule?.type === "object") {
+        const itemProperties = (itemRule.properties ?? {}) as Record<string, Record<string, unknown>>;
+        const itemRequired = (itemRule.required ?? []) as string[];
+        for (let index = 0; index < item.length; index++) {
+          const entry = item[index];
+          if (!isRecord(entry)) return { ok: false, error: `${key}[${index}] must be an object.` };
+          if (itemRule.additionalProperties === false) {
+            const unknownItemKey = Object.keys(entry).find((entryKey) =>
+              !Object.prototype.hasOwnProperty.call(itemProperties, entryKey));
+            if (unknownItemKey) return { ok: false, error: `Unsupported ${key} item field: ${unknownItemKey}.` };
+          }
+          for (const requiredItemKey of itemRequired) {
+            if (!Object.prototype.hasOwnProperty.call(entry, requiredItemKey)) {
+              return { ok: false, error: `Missing ${key} item field: ${requiredItemKey}.` };
+            }
+          }
+          for (const [entryKey, entryValue] of Object.entries(entry)) {
+            const entryRule = itemProperties[entryKey];
+            if (!entryRule) continue;
+            if (entryRule.type === "string") {
+              if (typeof entryValue !== "string") return { ok: false, error: `${key} item ${entryKey} must be a string.` };
+              if (typeof entryRule.minLength === "number" && entryValue.length < entryRule.minLength) {
+                return { ok: false, error: `${key} item ${entryKey} is too short.` };
+              }
+              if (typeof entryRule.maxLength === "number" && entryValue.length > entryRule.maxLength) {
+                return { ok: false, error: `${key} item ${entryKey} is too long.` };
+              }
+            } else if (entryRule.type === "number") {
+              if (typeof entryValue !== "number" || !Number.isFinite(entryValue)) {
+                return { ok: false, error: `${key} item ${entryKey} must be a valid number.` };
+              }
+              if (typeof entryRule.minimum === "number" && entryValue < entryRule.minimum) {
+                return { ok: false, error: `${key} item ${entryKey} is below its minimum.` };
+              }
+            }
+          }
+        }
       }
     }
   }
