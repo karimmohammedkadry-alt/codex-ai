@@ -8,7 +8,7 @@ insert into public.codex_ai_agent_tools (
 select
   agent.id,
   'quotes.draft',
-  'sales.manage',
+  'ai.view',
   '{
     "type": "object",
     "additionalProperties": false,
