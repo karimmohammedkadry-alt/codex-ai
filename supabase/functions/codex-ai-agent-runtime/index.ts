@@ -2207,10 +2207,24 @@ async function executeRun(
     if (finishRunError || !finishedRun) throw new Error("Unable to finalize Agent run because its state changed.");
     return { status: "succeeded", results };
   } catch (error) {
+    const partial = results.length > 0;
+    const partialSummary = partial
+      ? JSON.stringify({
+        partial_execution: true,
+        completed_tool_calls: results.map((result) => ({
+          tool_key: result.tool_key,
+          status: result.status,
+          output: result.output,
+        })),
+        warning: "Some tool calls succeeded before a later call failed. Successful writes are not rolled back.",
+      }).slice(0, 8000)
+      : null;
     await adminClient.from("codex_ai_agent_runs").update({
-      status: "failed",
+      status: partial ? "partial" : "failed",
+      output_summary: partialSummary,
       error_message: safeStoredError(error),
       finished_at: new Date().toISOString(),
+      worker_lease_expires_at: null,
     }).eq("id", runId).eq("status", "running");
     throw error;
   }
