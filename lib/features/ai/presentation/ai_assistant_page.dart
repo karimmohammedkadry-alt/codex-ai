@@ -290,7 +290,7 @@ class _AiAssistantPageState extends ConsumerState<AiAssistantPage> {
                   padding: const EdgeInsets.only(bottom: 8),
                   child: _ApprovalCard(
                     run: _approvalRun(row),
-                    canManage: canManage,
+                    canManage: canManage && row['requested_by_uid'] != currentUserId,
                     working: _working,
                     onApprove: () => _approveAndExecute(row['id']?.toString(), row['requested_by_uid']?.toString()),
                     onReject: () => _rejectRun(row['id']?.toString()),
@@ -503,7 +503,7 @@ class _AiAssistantPageState extends ConsumerState<AiAssistantPage> {
                   const SizedBox(height: 12),
                   _ApprovalCard(
                     run: _pendingRun!,
-                    canManage: canManage,
+                    canManage: false,
                     working: _working,
                     onApprove: () => _approveAndExecute(),
                     onReject: () => _rejectRun(),
@@ -790,7 +790,7 @@ class _ApprovalCard extends StatelessWidget {
               )
             else
               const Text(
-                'الطلب مستني موافقة Owner أو Manager عنده صلاحية إدارة AI.',
+                'الطلب مستني موافقة شخص تاني عنده صلاحية إدارة AI. صاحب الطلب مينفعش يوافق على طلبه بنفسه.',
                 style: TextStyle(fontWeight: FontWeight.w700),
               ),
             if (!canManage) ...[
