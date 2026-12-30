@@ -44,7 +44,7 @@ The feature branch now adds thirteen read-only tools plus three approval-gated w
 - `productivity.analysis` — task completion and time-tracking snapshot under existing task RLS, with no task content or employee identities.
 - `goals.review` — current-period target achievement aggregates under existing employee-target RLS, with no employee identities.
 - `reports.generate` — on-demand operational snapshot combining permitted overview, productivity, and goals data; it is not saved or sent.
-- `followups.suggest` — follow-up priorities based on aggregate client follow-up counts; it never contacts clients or returns their identities.
+- `followups.suggest` — prioritizes RLS-visible overdue, upcoming, and unscheduled client follow-ups using names and dates only; it never contacts clients or sends messages.
 - `quotes.draft` — creates a draft-only quotation through the existing atomic `create_codex_sales_quotation` RPC after human approval. The client must uniquely match a name visible under RLS, and approval must come from a different authorized user; it never sends or accepts a quote.
 - `project.task_breakdown` — creates up to 20 tasks linked to one accessible project through a dedicated atomic, approval-gated RPC. Tasks are assigned to the requester only, and approval must come from a different authorized user.
 - `tasks.create_for_team` — creates a task assigned to an active employee through a dedicated atomic RPC. Owners can assign company-wide; Managers are restricted to their own department; Employees cannot use it. A different authorized user must approve.
