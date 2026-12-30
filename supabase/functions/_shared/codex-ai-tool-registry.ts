@@ -254,6 +254,21 @@ const definitions: Record<string, CodexToolDefinition> = {
       },
     },
   },
+  "sales.close_plan": {
+    key: "sales.close_plan",
+    description: "Provide stage-aware, non-executing next-step recommendations for one RLS-visible sales opportunity. Never send messages, change stages, or update the opportunity.",
+    permissionKey: "sales.view",
+    risk: "low",
+    approvalRequired: false,
+    inputSchema: {
+      type: "object",
+      additionalProperties: false,
+      required: ["opportunity_title"],
+      properties: {
+        opportunity_title: { type: "string", minLength: 2, maxLength: 180 },
+      },
+    },
+  },
   "sales.opportunity.detail": {
     key: "sales.opportunity.detail",
     description: "Load a minimal RLS-scoped summary for one uniquely matched sales opportunity. Return stage, amount, currency, probability, and expected close date only; never return notes, client identifiers, or employee identities.",
