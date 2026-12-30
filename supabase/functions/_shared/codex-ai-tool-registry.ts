@@ -264,7 +264,7 @@ const definitions: Record<string, CodexToolDefinition> = {
       type: "object",
       additionalProperties: false,
       properties: {
-        limit: { type: "integer", minimum: 1, maximum: 500 },
+        limit: { type: "integer", minimum: 1, maximum: 100 },
       },
     },
   },
