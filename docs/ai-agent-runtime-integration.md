@@ -48,13 +48,14 @@ The feature branch now adds fifteen read-only tools plus three approval-gated wr
 - `quotes.draft` — creates a draft-only quotation through the existing atomic `create_codex_sales_quotation` RPC after human approval. The client must uniquely match a name visible under RLS, and approval must come from a different authorized user; it never sends or accepts a quote.
 - `project.task_breakdown` — creates up to 20 tasks linked to one accessible project through a dedicated atomic, approval-gated RPC. Tasks are assigned to the requester only, and approval must come from a different authorized user.
 - `tasks.create_for_team` — creates a task assigned to an active employee through a dedicated atomic RPC. Owners can assign company-wide; Managers can assign across the departments they manage; Employees cannot use it. A different authorized user must approve.
+- `tasks.reassign_for_team` — reassigns one uniquely matched open task to an active employee through an atomic RPC; title, description, priority, and due date are preserved, and a different authorized user must approve.
 - `clients.followups` — lists overdue, upcoming, and unscheduled clients visible under client RLS, with names and dates only.
 - `clients.detail` — minimal individual client profile under RLS, excluding contact details and notes.
 - `sales.opportunity.detail` — minimal opportunity detail under sales RLS, excluding client identifiers, notes, and employee identities.
 - `sales.close_plan` — stage-aware suggested next steps for a visible opportunity; it never changes the deal or contacts the client.
 - `tasks.blockers` — detects incomplete task dependencies and overdue blocked tasks using only dependency edges and tasks visible under current RLS.
 
-Twenty-one corresponding migrations are staged in this feature branch. They have **not** been applied to Production, so these tools are not yet available to users there. They require the existing `tasks.view`, `projects.view`, and `sales.view` permissions for the first three tools, plus `tasks.manage_team` and `reports.view_all` for team workload and performance respectively. Team workload additionally rechecks `tasks.view` at execution. The nineteen read-only analysis and lookup tools are low-risk; task creation for self, team task assignment, project task breakdown, and quotation drafting are high-risk write tools and require independent human approval.
+Twenty-two corresponding migrations are staged in this feature branch. They have **not** been applied to Production, so these tools are not yet available to users there. They require the existing `tasks.view`, `projects.view`, and `sales.view` permissions for the first three tools, plus `tasks.manage_team` and `reports.view_all` for team workload and performance respectively. Team workload additionally rechecks `tasks.view` at execution. The nineteen read-only analysis and lookup tools are low-risk; task creation for self, team task assignment, team task reassignment, project task breakdown, and quotation drafting are high-risk write tools and require independent human approval.
 
 The `finance.cash.summary` database row remains disabled. The code-owned registry does not expose it. The AI screen no longer loads Finance tables or reads/writes legacy `ai_action_logs`.
 
@@ -78,7 +79,7 @@ The `finance.cash.summary` database row remains disabled. The code-owned registr
 The current tool surface does not yet complete every one of the 33 requested user-facing workflows. The following need separate implementation before claiming full operational coverage:
 
 - Scheduled client reminders/notifications and delivery scheduling; Arabic/English follow-up message drafts are available but remain manual.
-- Automatic workload balancing and reassignment of existing tasks (the current team tool creates a new task for a named employee).
+- Automatic workload balancing and batch reassignment remain unavailable; a single uniquely matched task can now be reassigned after independent approval.
 - Individual Sales-rep performance and automatic discovery/scoring of new sales opportunities.
 - Historical trend detection and period-over-period comparisons for tasks, projects, sales, and targets.
 - Root-cause analysis for delays beyond detecting unresolved task dependencies.
