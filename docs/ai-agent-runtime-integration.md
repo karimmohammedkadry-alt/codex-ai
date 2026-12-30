@@ -47,7 +47,7 @@ The feature branch now adds thirteen read-only tools plus three approval-gated w
 - `followups.suggest` — prioritizes RLS-visible overdue, upcoming, and unscheduled client follow-ups using names and dates only; it never contacts clients or sends messages.
 - `quotes.draft` — creates a draft-only quotation through the existing atomic `create_codex_sales_quotation` RPC after human approval. The client must uniquely match a name visible under RLS, and approval must come from a different authorized user; it never sends or accepts a quote.
 - `project.task_breakdown` — creates up to 20 tasks linked to one accessible project through a dedicated atomic, approval-gated RPC. Tasks are assigned to the requester only, and approval must come from a different authorized user.
-- `tasks.create_for_team` — creates a task assigned to an active employee through a dedicated atomic RPC. Owners can assign company-wide; Managers are restricted to their own department; Employees cannot use it. A different authorized user must approve.
+- `tasks.create_for_team` — creates a task assigned to an active employee through a dedicated atomic RPC. Owners can assign company-wide; Managers can assign across the departments they manage; Employees cannot use it. A different authorized user must approve.
 - `clients.followups` — lists overdue, upcoming, and unscheduled clients visible under client RLS, with names and dates only.
 - `clients.detail` — minimal individual client profile under RLS, excluding contact details and notes.
 - `sales.opportunity.detail` — minimal opportunity detail under sales RLS, excluding client identifiers, notes, and employee identities.
