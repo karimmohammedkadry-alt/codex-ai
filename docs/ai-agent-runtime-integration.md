@@ -33,19 +33,21 @@ Production currently enables these five tool keys:
 - `sales.pipeline.summary`
 - `tasks.create`
 
-The feature branch now adds two aggregate-only, read-only tools to the code-owned registry and runtime:
+The feature branch now adds five aggregate-only, read-only tools to the code-owned registry and runtime:
 
 - `tasks.analysis` — counts by status and priority, overdue open tasks, and upcoming due dates. It returns aggregates only, without task titles, descriptions, or assignee identities.
 - `projects.analysis` — counts by status and priority, overdue open projects, and upcoming due dates. It returns aggregates only, without project names, descriptions, or client identities.
 - `sales.pipeline.analysis` — counts by stage, pipeline value and probability-weighted value by currency, and expected closing-date aggregates. Won/lost opportunities are excluded; currencies are never combined.
+- `team.workload` — team-wide task counts by status and priority, overdue and unassigned open tasks, and estimated versus actual minutes. Requires both `tasks.view` and `tasks.manage_team`; returns aggregate data only.
+- `team.performance` — current-period target and actual totals grouped by department and metric, with achievement percentages. Requires `reports.view_all`; no employee identities or notes are returned.
 
-Three corresponding migrations are staged in this feature branch. They have **not** been applied to Production, so these tools are not yet available to users there. They require the existing `tasks.view`, `projects.view`, and `sales.view` permissions respectively and are classified as low-risk, read-only tools.
+Five corresponding migrations are staged in this feature branch. They have **not** been applied to Production, so these tools are not yet available to users there. They require the existing `tasks.view`, `projects.view`, and `sales.view` permissions for the first three tools, plus `tasks.manage_team` and `reports.view_all` for team workload and performance respectively. Team workload additionally rechecks `tasks.view` at execution. All five are low-risk, read-only tools.
 
 The `finance.cash.summary` database row remains disabled. The code-owned registry does not expose it. The AI screen no longer loads Finance tables or reads/writes legacy `ai_action_logs`.
 
 ## Remaining planned work
 
-The broader approved product scope contains 33 operational tasks plus general chat. Nine of the 14 logical tool groups still need implementation or consolidation, with exact permission and data-scope contracts, server-side handlers, and database configuration. Some existing summary tools already cover parts of the requested workflows; do not create duplicate tools where a safe existing capability can be extended.
+The broader approved product scope contains 33 operational tasks plus general chat. Seven of the 14 logical tool groups still need implementation or consolidation: company overview, goals review, report generation, productivity analysis, follow-up suggestions, quotation drafting, and project task breakdown. Some existing summary tools already cover parts of the requested workflows; do not create duplicate tools where a safe existing capability can be extended.
 
 Quotation data already has dedicated `sales_quotations` and `sales_quotation_items` tables. Future quotation drafting must reuse that schema rather than create a parallel quotation system.
 
