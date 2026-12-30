@@ -66,6 +66,8 @@ The `finance.cash.summary` database row remains disabled. The code-owned registr
 - Team performance and productivity are current-period/current-snapshot views; historical trend analysis and period-over-period comparisons are not yet implemented.
 - Task blocker analysis detects unresolved dependency links only; it cannot infer the real-world reason for a delay when that reason is not stored in structured data.
 - Sales close plans are stage-aware operational templates, not a second AI-generated analysis pass.
+- Individual Sales-rep performance, automatic opportunity discovery, follow-up message drafting, and workload-balancing recommendations are not yet implemented; current Sales analysis covers existing RLS-visible opportunities and aggregate pipeline data.
+- Employee performance is represented by target achievement aggregates, not a full individual performance scorecard.
 - Client and opportunity detail tools intentionally omit contact details, notes, and employee identities.
 - Employee task assignment is limited to Owners company-wide and Managers within their own department. Employees can create tasks for themselves; project breakdown tasks are assigned to the requester.
 
