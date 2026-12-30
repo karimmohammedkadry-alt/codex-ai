@@ -1730,16 +1730,22 @@ async function executeRun(
         }
         const items = Array.isArray(quoteInput.items) ? quoteInput.items as JsonObject[] : [];
         const currency = typeof quoteInput.currency === "string" ? quoteInput.currency : "EGP";
-        const discount = Number(quoteInput.discount_amount ?? 0);
-        const tax = Number(quoteInput.tax_amount ?? 0);
         const maxAmount = 999999999999.99;
+        const discount = Math.round(Number(quoteInput.discount_amount ?? 0) * 100) / 100;
+        const tax = Math.round(Number(quoteInput.tax_amount ?? 0) * 100) / 100;
         if (tax > maxAmount || discount > maxAmount ||
             items.some((item) => Number(item.quantity) * Number(item.unit_price) > maxAmount)) {
           throw new Error("Quotation amounts exceed the supported currency precision.");
         }
-        const subtotal = items.reduce((sum, item) =>
-          sum + Math.round(Number(item.quantity) * Number(item.unit_price) * 100) / 100, 0);
-        if (subtotal > maxAmount) throw new Error("Quotation subtotal exceeds the supported currency precision.");
+        const subtotal = items.reduce((sum, item) => {
+          const quantity = Math.round(Number(item.quantity) * 100) / 100;
+          const unitPrice = Math.round(Number(item.unit_price) * 100) / 100;
+          return sum + Math.round(quantity * unitPrice * 100) / 100;
+        }, 0);
+        const totalAmount = Math.round((subtotal - discount + tax) * 100) / 100;
+        if (subtotal > maxAmount || totalAmount > maxAmount) {
+          throw new Error("Quotation total exceeds the supported currency precision.");
+        }
         if (discount > subtotal) throw new Error("Quotation discount cannot exceed its subtotal.");
         const quoteNumber = "CODEX-AI-" + String(call.id).toUpperCase();
         const { data: matchingClients, error: clientLookupError } = await userClient
@@ -1808,7 +1814,7 @@ async function executeRun(
             subtotal: Math.round(subtotal * 100) / 100,
             discount_amount: discount,
             tax_amount: tax,
-            total_amount: Math.round((subtotal - discount + tax) * 100) / 100,
+            total_amount: totalAmount,
             client_name: clientName,
             item_count: items.length,
             sent: false,
