@@ -182,7 +182,7 @@ const definitions: Record<string, CodexToolDefinition> = {
   },
   "followups.suggest": {
     key: "followups.suggest",
-    description: "Suggest follow-up priorities using aggregate client follow-up counts visible to the signed-in user. Never return client names, contact details, or notes and never contact clients.",
+    description: "Suggest follow-up priorities using RLS-visible client names and dates, and provide Arabic and English message drafts only. Never return contact details or notes and never send messages or contact clients.",
     permissionKey: "clients.view",
     risk: "low",
     approvalRequired: false,
