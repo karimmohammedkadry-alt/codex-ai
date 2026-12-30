@@ -904,6 +904,95 @@ async function executeTool(
   key: string,
   input: JsonObject,
 ): Promise<JsonObject> {
+  if (key === "company.overview") {
+    await requirePermission(userClient, "ai.view");
+    const days = Number(input.due_within_days ?? 14);
+    const limit = Number(input.limit ?? 150);
+    const sections: JsonObject[] = [];
+    const modules = [
+      { key: "tasks.view", label: "tasks", tool: "tasks.analysis", input: { due_within_days: days, limit } },
+      { key: "projects.view", label: "projects", tool: "projects.analysis", input: { due_within_days: days, limit } },
+      { key: "clients.view", label: "clients", tool: "clients.summary", input: { days, limit } },
+      { key: "sales.view", label: "sales", tool: "sales.pipeline.analysis", input: { close_within_days: 30, limit } },
+    ];
+    for (const module of modules) {
+      if (!await permission(userClient, module.key)) continue;
+      const output = await executeTool(userClient, module.tool, module.input);
+      sections.push({ module: module.label, output });
+    }
+    return {
+      generated_at: new Date().toISOString(),
+      visible_sections: sections.map((section) => section.module),
+      sections,
+      excluded_modules: ["finance", "social_media"],
+      scope: "Only modules allowed by the signed-in user's current permissions and row-level security are included.",
+      privacy: "This overview reuses aggregate-only module summaries. It does not return personal contact data, employee identities, or financial accounting records.",
+    };
+  }
+  if (key === "productivity.analysis") {
+    await requirePermission(userClient, "tasks.view");
+    const limit = Number(input.limit ?? 300);
+    const { data, error } = await userClient
+      .from("tasks")
+      .select("status,created_at,completed_at,due_at,estimated_minutes,actual_minutes")
+      .limit(limit)
+      .abortSignal(AbortSignal.timeout(TOOL_QUERY_TIMEOUT_MS));
+    if (error) throw new Error("Productivity analysis could not be loaded.");
+    const rows = data ?? [];
+    const byStatus: Record<string, number> = {};
+    let completed = 0;
+    let completedOnTime = 0;
+    let completedLate = 0;
+    let completedWithoutDueDate = 0;
+    let estimatedMinutes = 0;
+    let actualMinutes = 0;
+    let estimatedCount = 0;
+    let actualCount = 0;
+    for (const row of rows) {
+      const status = String(row.status ?? "unknown").toLowerCase();
+      byStatus[status] = (byStatus[status] ?? 0) + 1;
+      if (["done", "completed"].includes(status)) {
+        completed++;
+        const completedAt = row.completed_at ? Date.parse(String(row.completed_at)) : Number.NaN;
+        const dueAt = row.due_at ? Date.parse(String(row.due_at)) : Number.NaN;
+        if (!Number.isFinite(dueAt)) completedWithoutDueDate++;
+        else if (Number.isFinite(completedAt) && completedAt <= dueAt) completedOnTime++;
+        else if (Number.isFinite(completedAt) && completedAt > dueAt) completedLate++;
+      }
+      if (typeof row.estimated_minutes === "number" && row.estimated_minutes >= 0) {
+        estimatedMinutes += row.estimated_minutes;
+        estimatedCount++;
+      }
+      if (typeof row.actual_minutes === "number" && row.actual_minutes >= 0) {
+        actualMinutes += row.actual_minutes;
+        actualCount++;
+      }
+    }
+    return {
+      task_count: rows.length,
+      requested_limit: limit,
+      may_be_truncated: rows.length === limit,
+      by_status: byStatus,
+      completion: {
+        completed_tasks: completed,
+        completion_snapshot_percent: rows.length > 0 ? Math.round((completed / rows.length) * 10000) / 100 : null,
+        completed_on_time: completedOnTime,
+        completed_late: completedLate,
+        completed_without_due_date: completedWithoutDueDate,
+      },
+      time_tracking: {
+        estimated_minutes: estimatedMinutes,
+        actual_minutes: actualMinutes,
+        tasks_with_estimates: estimatedCount,
+        tasks_with_actual_time: actualCount,
+        actual_to_estimated_percent: estimatedMinutes > 0
+          ? Math.round((actualMinutes / estimatedMinutes) * 10000) / 100
+          : null,
+      },
+      scope: "Snapshot of tasks visible to the signed-in user under current task RLS; it is not a time-cohort productivity score.",
+      privacy: "Aggregate counts and time totals only. No task titles, descriptions, or employee identities are returned.",
+    };
+  }
   if (key === "team.workload") {
     await requirePermission(userClient, "tasks.view");
     await requirePermission(userClient, "tasks.manage_team");
