@@ -120,6 +120,35 @@ const definitions: Record<string, CodexToolDefinition> = {
       },
     },
   },
+  "company.overview": {
+    key: "company.overview",
+    description: "Create an operational overview using only business modules the signed-in user is authorized to view. Excludes Finance and Social Media. Return only the permitted modules' existing aggregate summaries.",
+    permissionKey: "ai.view",
+    risk: "low",
+    approvalRequired: false,
+    inputSchema: {
+      type: "object",
+      additionalProperties: false,
+      properties: {
+        due_within_days: { type: "integer", minimum: 1, maximum: 90 },
+        limit: { type: "integer", minimum: 1, maximum: 300 },
+      },
+    },
+  },
+  "productivity.analysis": {
+    key: "productivity.analysis",
+    description: "Analyze the completion and time-tracking snapshot of tasks visible to the signed-in user under existing task RLS. Return aggregate counts and durations only, never task content or employee identities.",
+    permissionKey: "tasks.view",
+    risk: "low",
+    approvalRequired: false,
+    inputSchema: {
+      type: "object",
+      additionalProperties: false,
+      properties: {
+        limit: { type: "integer", minimum: 1, maximum: 500 },
+      },
+    },
+  },
   "team.workload": {
     key: "team.workload",
     description: "Analyze team-wide task workload for users authorized to manage team tasks. Return aggregate counts by status and priority, overdue tasks, unassigned tasks, and estimated versus actual minutes. Never return employee identities or task content.",
