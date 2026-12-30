@@ -1430,8 +1430,27 @@ async function executeTool(
         tasksWithActual++;
       }
     }
+    const { data: employeeBreakdown, error: employeeBreakdownError } = await userClient.rpc(
+      "codex_ai_team_workload_breakdown",
+      {
+        p_due_within_days: days,
+        p_limit: Math.min(Math.max(limit, 1), 500),
+      },
+    );
+    if (employeeBreakdownError || !isObject(employeeBreakdown)) {
+      throw new Error("Employee workload breakdown could not be loaded.");
+    }
     return {
       count: rows.length,
+      employee_workloads: Array.isArray(employeeBreakdown.employee_workloads)
+        ? employeeBreakdown.employee_workloads
+        : [],
+      employees_returned: Number(employeeBreakdown.employees_returned ?? 0),
+      employees_total: Number(employeeBreakdown.employees_total ?? 0),
+      employees_may_be_truncated: employeeBreakdown.may_be_truncated === true,
+      unassigned_workload: isObject(employeeBreakdown.unassigned_workload)
+        ? employeeBreakdown.unassigned_workload
+        : {},
       requested_limit: limit,
       may_be_truncated: rows.length === limit,
       by_status: byStatus,
