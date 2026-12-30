@@ -33,7 +33,7 @@ Production currently enables these five tool keys:
 - `sales.pipeline.summary`
 - `tasks.create`
 
-The feature branch now adds ten aggregate-only, read-only tools to the code-owned registry and runtime:
+The feature branch now adds ten read-only tools plus one approval-gated quotation draft tool to the code-owned registry and runtime:
 
 - `tasks.analysis` — counts by status and priority, overdue open tasks, and upcoming due dates. It returns aggregates only, without task titles, descriptions, or assignee identities.
 - `projects.analysis` — counts by status and priority, overdue open projects, and upcoming due dates. It returns aggregates only, without project names, descriptions, or client identities.
@@ -45,14 +45,15 @@ The feature branch now adds ten aggregate-only, read-only tools to the code-owne
 - `goals.review` — current-period target achievement aggregates under existing employee-target RLS, with no employee identities.
 - `reports.generate` — on-demand operational snapshot combining permitted overview, productivity, and goals data; it is not saved or sent.
 - `followups.suggest` — follow-up priorities based on aggregate client follow-up counts; it never contacts clients or returns their identities.
+- `quotes.draft` — creates a draft-only quotation through the existing atomic `create_codex_sales_quotation` RPC after human approval. The client must uniquely match a name visible under RLS; it never sends or accepts a quote.
 
-Ten corresponding migrations are staged in this feature branch. They have **not** been applied to Production, so these tools are not yet available to users there. They require the existing `tasks.view`, `projects.view`, and `sales.view` permissions for the first three tools, plus `tasks.manage_team` and `reports.view_all` for team workload and performance respectively. Team workload additionally rechecks `tasks.view` at execution. All ten are low-risk, read-only tools.
+Eleven corresponding migrations are staged in this feature branch. They have **not** been applied to Production, so these tools are not yet available to users there. They require the existing `tasks.view`, `projects.view`, and `sales.view` permissions for the first three tools, plus `tasks.manage_team` and `reports.view_all` for team workload and performance respectively. Team workload additionally rechecks `tasks.view` at execution. The ten analytics tools are low-risk and read-only; quotation drafting is high-risk, draft-only, and requires human approval.
 
 The `finance.cash.summary` database row remains disabled. The code-owned registry does not expose it. The AI screen no longer loads Finance tables or reads/writes legacy `ai_action_logs`.
 
 ## Remaining planned work
 
-The broader approved product scope contains 33 operational tasks plus general chat. Two of the 14 logical tool groups still need implementation or consolidation: quotation drafting and project task breakdown. Some existing summary tools already cover parts of the requested workflows; do not create duplicate tools where a safe existing capability can be extended.
+The broader approved product scope contains 33 operational tasks plus general chat. One of the 14 logical tool groups still needs implementation or consolidation: project task breakdown. Some existing summary tools already cover parts of the requested workflows; do not create duplicate tools where a safe existing capability can be extended.
 
 Quotation data already has dedicated `sales_quotations` and `sales_quotation_items` tables. Future quotation drafting must reuse that schema rather than create a parallel quotation system.
 
