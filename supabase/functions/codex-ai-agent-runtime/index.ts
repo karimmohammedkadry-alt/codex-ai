@@ -130,6 +130,11 @@ async function requireToolPermission(
     }
     return;
   }
+  if (toolKey === "project.task_breakdown") {
+    await requirePermission(userClient, "tasks.manage");
+    await requirePermission(userClient, "projects.view");
+    return;
+  }
   await requirePermission(userClient, permissionKey);
 }
 
@@ -216,6 +221,8 @@ async function loadAgentAndTools(
       if ((!canManageSales && !canCreateOwnSales) ||
           !await permission(userClient, "clients.view")) continue;
     } else if (!await permission(userClient, definition.permissionKey)) continue;
+    if (tool.tool_key === "project.task_breakdown" &&
+        !await permission(userClient, "projects.view")) continue;
     if (tool.tool_key === "team.workload" &&
         !await permission(userClient, "tasks.view")) continue;
     tools.push(tool);
@@ -1822,6 +1829,37 @@ async function executeRun(
           }).eq("id", call.id).eq("status", "running");
           throw quoteError;
         }
+        continue;
+      }
+
+      if (call.tool_key === "project.task_breakdown") {
+        const projectName = boundedText(validation.value.project_name, 180);
+        const { data: matchingProjects, error: projectLookupError } = await userClient
+          .from("projects")
+          .select("id,name")
+          .eq("name", projectName)
+          .limit(2);
+        if (projectLookupError) throw new Error("The selected project could not be verified.");
+        if (!matchingProjects || matchingProjects.length !== 1) {
+          throw new Error(matchingProjects && matchingProjects.length > 1
+            ? "More than one visible project has this exact name. Use a more specific project name."
+            : "No accessible project matches this exact name.");
+        }
+        const { data: output, error: breakdownError } = await userClient.rpc(
+          "execute_codex_ai_agent_project_task_breakdown",
+          {
+            p_run_id: runId,
+            p_tool_call_id: call.id,
+            p_project_id: matchingProjects[0].id,
+            p_project_name: projectName,
+            p_tasks: validation.value.tasks,
+          },
+        );
+        if (breakdownError || !isObject(output)) {
+          throw new Error(breakdownError?.message ?? "The project task breakdown could not be created.");
+        }
+        await heartbeatRun(adminClient, runId);
+        results.push({ tool_key: call.tool_key, status: "succeeded", output });
         continue;
       }
 
