@@ -1550,7 +1550,7 @@ async function executeTool(
       requested_limit: limit,
       may_be_truncated: rows.length === limit,
       by_department_and_metric: aggregates,
-      privacy: "Aggregated by department and metric only. No employee identities, individual target rows, or notes are returned.",
+      privacy: "Individual employee target metrics are returned only after reports.view_all permission is checked by the runtime and the database RPC. No employee IDs, contact details, or private target notes are returned.",
     };
   }
   if (key === "tasks.summary") {
