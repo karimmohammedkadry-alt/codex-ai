@@ -36,7 +36,7 @@ begin
      or not private.has_codex_permission('ai.view')
      or not private.has_codex_permission('tasks.manage')
      or not private.has_codex_permission('tasks.manage_team')
-     or v_role not in ('owner','admin') then
+     or coalesce(v_role,'') not in ('owner','admin') then
     raise exception 'Only authorized Managers and Owners may assign AI-created team tasks'
       using errcode = '42501';
   end if;
@@ -70,6 +70,11 @@ begin
 
   if not found then
     raise exception 'The requesting employee profile is not active'
+      using errcode = '42501';
+  end if;
+
+  if v_role = 'admin' and nullif(pg_catalog.btrim(coalesce(v_requester.department,'')), '') is null then
+    raise exception 'A Manager must have a department set before assigning team tasks'
       using errcode = '42501';
   end if;
 
