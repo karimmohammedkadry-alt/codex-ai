@@ -105,6 +105,21 @@ const definitions: Record<string, CodexToolDefinition> = {
       },
     },
   },
+  "sales.pipeline.analysis": {
+    key: "sales.pipeline.analysis",
+    description: "Analyze open sales opportunities visible to the signed-in employee. Return counts by stage, unweighted and probability-weighted pipeline totals by currency, and expected closing dates. Exclude won and lost opportunities and never return titles, notes, client identities, or owner identities.",
+    permissionKey: "sales.view",
+    risk: "low",
+    approvalRequired: false,
+    inputSchema: {
+      type: "object",
+      additionalProperties: false,
+      properties: {
+        close_within_days: { type: "integer", minimum: 1, maximum: 180 },
+        limit: { type: "integer", minimum: 1, maximum: 300 },
+      },
+    },
+  },
   "tasks.create": {
     key: "tasks.create",
     description: "Create one task assigned to the requesting employee.",
