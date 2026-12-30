@@ -254,6 +254,20 @@ const definitions: Record<string, CodexToolDefinition> = {
       },
     },
   },
+  "tasks.blockers": {
+    key: "tasks.blockers",
+    description: "Detect blocked tasks from dependency edges whose dependent and prerequisite tasks are both visible under current task RLS. Return aggregate counts only, never task titles or employee identities.",
+    permissionKey: "tasks.view",
+    risk: "low",
+    approvalRequired: false,
+    inputSchema: {
+      type: "object",
+      additionalProperties: false,
+      properties: {
+        limit: { type: "integer", minimum: 1, maximum: 500 },
+      },
+    },
+  },
   "sales.close_plan": {
     key: "sales.close_plan",
     description: "Provide stage-aware, non-executing next-step recommendations for one RLS-visible sales opportunity. Never send messages, change stages, or update the opportunity.",
