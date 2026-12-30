@@ -55,7 +55,7 @@ The `finance.cash.summary` database row remains disabled. The code-owned registr
 
 The broader approved product scope contains 33 operational tasks plus general chat. One of the 14 logical tool groups still needs implementation or consolidation: project task breakdown. Some existing summary tools already cover parts of the requested workflows; do not create duplicate tools where a safe existing capability can be extended.
 
-Quotation data already has dedicated `sales_quotations` and `sales_quotation_items` tables. Future quotation drafting must reuse that schema rather than create a parallel quotation system.
+Quotation data uses the existing `sales_quotations` and `sales_quotation_items` tables. The AI draft tool calls the existing atomic `create_codex_sales_quotation` RPC; no parallel quotation schema was introduced.
 
 ## Safety and rollout boundaries
 
