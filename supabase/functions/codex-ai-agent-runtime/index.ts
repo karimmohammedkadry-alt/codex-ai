@@ -194,6 +194,8 @@ async function loadAgentAndTools(
       throw new Error(`Tool permission mismatch: ${tool.tool_key}`);
     }
     if (!await permission(userClient, definition.permissionKey)) continue;
+    if (tool.tool_key === "team.workload" &&
+        !await permission(userClient, "tasks.view")) continue;
     tools.push(tool);
     definitions.push(definition);
   }
@@ -995,12 +997,13 @@ async function executeTool(
     for (const row of rows) {
       const department = String(row.department_key ?? "general");
       const metricKey = String(row.metric_key ?? "unknown");
-      const groupKey = department + "::" + metricKey;
+      const unit = String(row.unit ?? "");
+      const groupKey = department + "::" + metricKey + "::" + unit;
       const existing = groups.get(groupKey) ?? {
         department,
         metric_key: metricKey,
         metric_label: String(row.metric_label ?? metricKey),
-        unit: String(row.unit ?? ""),
+        unit,
         target_total: 0,
         actual_total: 0,
         target_count: 0,
