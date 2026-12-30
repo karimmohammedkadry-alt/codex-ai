@@ -46,6 +46,7 @@ The feature branch now adds ten read-only tools plus one approval-gated quotatio
 - `reports.generate` — on-demand operational snapshot combining permitted overview, productivity, and goals data; it is not saved or sent.
 - `followups.suggest` — follow-up priorities based on aggregate client follow-up counts; it never contacts clients or returns their identities.
 - `quotes.draft` — creates a draft-only quotation through the existing atomic `create_codex_sales_quotation` RPC after human approval. The client must uniquely match a name visible under RLS; it never sends or accepts a quote.
+- `project.task_breakdown` — creates up to 20 tasks linked to one accessible project through a dedicated atomic, approval-gated RPC. Tasks are assigned to the requester only, and approval must come from a different authorized user.
 
 Eleven corresponding migrations are staged in this feature branch. They have **not** been applied to Production, so these tools are not yet available to users there. They require the existing `tasks.view`, `projects.view`, and `sales.view` permissions for the first three tools, plus `tasks.manage_team` and `reports.view_all` for team workload and performance respectively. Team workload additionally rechecks `tasks.view` at execution. The ten analytics tools are low-risk and read-only; quotation drafting is high-risk, draft-only, and requires human approval.
 
@@ -53,7 +54,7 @@ The `finance.cash.summary` database row remains disabled. The code-owned registr
 
 ## Remaining planned work
 
-The broader approved product scope contains 33 operational tasks plus general chat. One of the 14 logical tool groups still needs implementation or consolidation: project task breakdown. Some existing summary tools already cover parts of the requested workflows; do not create duplicate tools where a safe existing capability can be extended.
+The broader approved product scope contains 33 operational tasks plus general chat. All 14 logical tool groups now have an implementation path represented in the feature-branch registry and runtime; final validation and capability reconciliation remain in the QA stage. Some existing summary tools already cover parts of the requested workflows; do not create duplicate tools where a safe existing capability can be extended.
 
 Quotation data uses the existing `sales_quotations` and `sales_quotation_items` tables. The AI draft tool calls the existing atomic `create_codex_sales_quotation` RPC; no parallel quotation schema was introduced.
 
