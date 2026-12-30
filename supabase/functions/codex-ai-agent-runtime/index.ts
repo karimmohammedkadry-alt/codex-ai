@@ -902,6 +902,129 @@ async function executeTool(
   key: string,
   input: JsonObject,
 ): Promise<JsonObject> {
+  if (key === "team.workload") {
+    await requirePermission(userClient, "tasks.view");
+    await requirePermission(userClient, "tasks.manage_team");
+    const days = Number(input.due_within_days ?? 7);
+    const limit = Number(input.limit ?? 300);
+    const { data, error } = await userClient
+      .from("tasks")
+      .select("status,priority,assigned_to_uid,due_at,estimated_minutes,actual_minutes")
+      .limit(limit)
+      .abortSignal(AbortSignal.timeout(TOOL_QUERY_TIMEOUT_MS));
+    if (error) throw new Error("Team workload analysis could not be loaded.");
+    const rows = data ?? [];
+    const now = Date.now();
+    const dueSoonUntil = now + days * 86400000;
+    const byStatus: Record<string, number> = {};
+    const byPriority: Record<string, number> = {};
+    let overdueOpen = 0;
+    let dueSoonOpen = 0;
+    let unassignedOpen = 0;
+    let estimatedMinutes = 0;
+    let actualMinutes = 0;
+    let tasksWithEstimate = 0;
+    let tasksWithActual = 0;
+    for (const row of rows) {
+      const status = String(row.status ?? "unknown");
+      const priority = String(row.priority ?? "unknown");
+      const isOpen = !["done", "completed", "cancelled"].includes(status.toLowerCase());
+      byStatus[status] = (byStatus[status] ?? 0) + 1;
+      byPriority[priority] = (byPriority[priority] ?? 0) + 1;
+      if (isOpen && !row.assigned_to_uid) unassignedOpen++;
+      const dueAt = row.due_at ? Date.parse(String(row.due_at)) : Number.NaN;
+      if (isOpen && Number.isFinite(dueAt)) {
+        if (dueAt < now) overdueOpen++;
+        else if (dueAt <= dueSoonUntil) dueSoonOpen++;
+      }
+      if (typeof row.estimated_minutes === "number" && row.estimated_minutes >= 0) {
+        estimatedMinutes += row.estimated_minutes;
+        tasksWithEstimate++;
+      }
+      if (typeof row.actual_minutes === "number" && row.actual_minutes >= 0) {
+        actualMinutes += row.actual_minutes;
+        tasksWithActual++;
+      }
+    }
+    return {
+      count: rows.length,
+      requested_limit: limit,
+      may_be_truncated: rows.length === limit,
+      by_status: byStatus,
+      by_priority: byPriority,
+      due_dates: {
+        overdue_open: overdueOpen,
+        due_soon_within_days: days,
+        due_soon_open: dueSoonOpen,
+        unassigned_open: unassignedOpen,
+      },
+      time_tracking: {
+        estimated_minutes: estimatedMinutes,
+        actual_minutes: actualMinutes,
+        tasks_with_estimates: tasksWithEstimate,
+        tasks_with_actual_time: tasksWithActual,
+      },
+      scope: "Team-wide task data is available only when the caller has both tasks.view and tasks.manage_team.",
+      privacy: "Aggregate counts and time totals only. No employee identities, task titles, or descriptions are returned.",
+    };
+  }
+  if (key === "team.performance") {
+    await requirePermission(userClient, "reports.view_all");
+    const periodType = typeof input.period_type === "string" ? input.period_type.trim() : "monthly";
+    const limit = Number(input.limit ?? 300);
+    const today = new Date().toISOString().slice(0, 10);
+    const { data, error } = await userClient
+      .from("employee_targets")
+      .select("department_key,metric_key,metric_label,period_type,period_start,period_end,target_value,actual_value,unit")
+      .eq("period_type", periodType)
+      .lte("period_start", today)
+      .gte("period_end", today)
+      .limit(limit)
+      .abortSignal(AbortSignal.timeout(TOOL_QUERY_TIMEOUT_MS));
+    if (error) throw new Error("Team performance analysis could not be loaded.");
+    const rows = data ?? [];
+    const groups = new Map<string, {
+      department: string;
+      metric_key: string;
+      metric_label: string;
+      unit: string;
+      target_total: number;
+      actual_total: number;
+      target_count: number;
+    }>();
+    for (const row of rows) {
+      const department = String(row.department_key ?? "general");
+      const metricKey = String(row.metric_key ?? "unknown");
+      const groupKey = department + "::" + metricKey;
+      const existing = groups.get(groupKey) ?? {
+        department,
+        metric_key: metricKey,
+        metric_label: String(row.metric_label ?? metricKey),
+        unit: String(row.unit ?? ""),
+        target_total: 0,
+        actual_total: 0,
+        target_count: 0,
+      };
+      existing.target_total += Number(row.target_value ?? 0);
+      existing.actual_total += Number(row.actual_value ?? 0);
+      existing.target_count++;
+      groups.set(groupKey, existing);
+    }
+    const aggregates = Array.from(groups.values()).map((group) => ({
+      ...group,
+      achievement_percent: group.target_total > 0
+        ? Math.round((group.actual_total / group.target_total) * 10000) / 100
+        : null,
+    }));
+    return {
+      period_type: periodType,
+      active_period_rows: rows.length,
+      requested_limit: limit,
+      may_be_truncated: rows.length === limit,
+      by_department_and_metric: aggregates,
+      privacy: "Aggregated by department and metric only. No employee identities, individual target rows, or notes are returned.",
+    };
+  }
   if (key === "tasks.summary") {
     let query = userClient.from("tasks").select("id,status,priority,due_at")
       .limit(Number(input.limit ?? 50))
