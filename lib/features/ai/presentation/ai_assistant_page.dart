@@ -118,7 +118,7 @@ class _AiAssistantPageState extends ConsumerState<AiAssistantPage> {
     }
   }
 
-  Future<void> _approveAndExecute([String? selectedRunId]) async {
+  Future<void> _approveAndExecute([String? selectedRunId, String? requestedByUid]) async {
     final runId = selectedRunId ?? _pendingRun?['run_id']?.toString();
     if (runId == null || runId.isEmpty || _working) return;
     setState(() {
@@ -128,11 +128,42 @@ class _AiAssistantPageState extends ConsumerState<AiAssistantPage> {
     try {
       final repository = _repository()!;
       await repository.review(runId: runId, decision: 'approved');
+      final currentUserId = ref.read(supabaseClientProvider)?.auth.currentUser?.id;
+      if (requestedByUid != null && requestedByUid != currentUserId) {
+        if (!mounted) return;
+        setState(() {
+          _answer = 'تمت الموافقة على الخطة. صاحب الطلب هو اللي يقدر ينفّذها من حسابه.';
+          if (_pendingRun?['run_id']?.toString() == runId) _pendingRun = null;
+          _runsFuture = _loadRecentRuns();
+        });
+        return;
+      }
       final result = await repository.execute(runId);
       if (!mounted) return;
       setState(() {
         _answer = _resultSummary(result);
         if (_pendingRun?['run_id']?.toString() == runId) _pendingRun = null;
+        _runsFuture = _loadRecentRuns();
+      });
+    } catch (error) {
+      if (mounted) setState(() => _error = _friendlyError(error));
+    } finally {
+      if (mounted) setState(() => _working = false);
+    }
+  }
+
+
+  Future<void> _executeQueuedRun(String runId) async {
+    if (runId.isEmpty || _working) return;
+    setState(() {
+      _working = true;
+      _error = null;
+    });
+    try {
+      final result = await _repository()!.execute(runId);
+      if (!mounted) return;
+      setState(() {
+        _answer = _resultSummary(result);
         _runsFuture = _loadRecentRuns();
       });
     } catch (error) {
@@ -212,6 +243,7 @@ class _AiAssistantPageState extends ConsumerState<AiAssistantPage> {
           );
         }
         final rows = snapshot.data ?? const <Map<String, dynamic>>[];
+        final currentUserId = ref.read(supabaseClientProvider)?.auth.currentUser?.id;
         final visibleRows = rows
             .where((row) => row['id']?.toString() != currentRunId)
             .toList(growable: false);
@@ -250,7 +282,7 @@ class _AiAssistantPageState extends ConsumerState<AiAssistantPage> {
                     run: _approvalRun(row),
                     canManage: canManage,
                     working: _working,
-                    onApprove: () => _approveAndExecute(row['id']?.toString()),
+                    onApprove: () => _approveAndExecute(row['id']?.toString(), row['requested_by_uid']?.toString()),
                     onReject: () => _rejectRun(row['id']?.toString()),
                     onCancel: () => _cancelRun(row['id']?.toString()),
                   ),
@@ -258,7 +290,12 @@ class _AiAssistantPageState extends ConsumerState<AiAssistantPage> {
               else
                 Padding(
                   padding: const EdgeInsets.only(bottom: 8),
-                  child: _RunHistoryCard(run: row),
+                  child: _RunHistoryCard(
+                    run: row,
+                    canExecute: row['status'] == 'queued' && row['requested_by_uid'] == currentUserId,
+                    working: _working,
+                    onExecute: () => _executeQueuedRun(row['id']?.toString() ?? ''),
+                  ),
                 ),
           ],
         );
@@ -533,9 +570,12 @@ class _StatusPill extends StatelessWidget {
 
 
 class _RunHistoryCard extends StatelessWidget {
-  const _RunHistoryCard({required this.run});
+  const _RunHistoryCard({required this.run, this.canExecute = false, this.working = false, this.onExecute});
 
   final Map<String, dynamic> run;
+  final bool canExecute;
+  final bool working;
+  final VoidCallback? onExecute;
 
   @override
   Widget build(BuildContext context) {
@@ -544,9 +584,12 @@ class _RunHistoryCard extends StatelessWidget {
     final result = run['output_summary']?.toString();
     final error = run['error_message']?.toString();
     final timestamp = DateTime.tryParse(run['created_at']?.toString() ?? '')?.toLocal();
-    final dateLabel = timestamp == null
-        ? ''
-        : '${timestamp.day.toString().padLeft(2, '0')}/${timestamp.month.toString().padLeft(2, '0')}/${timestamp.year}  ${timestamp.hour.toString().padLeft(2, '0')}:${timestamp.minute.toString().padLeft(2, '0')}';
+    final day = timestamp?.day.toString().padLeft(2, '0') ?? '';
+    final month = timestamp?.month.toString().padLeft(2, '0') ?? '';
+    final year = timestamp?.year.toString() ?? '';
+    final hour = timestamp?.hour.toString().padLeft(2, '0') ?? '';
+    final minute = timestamp?.minute.toString().padLeft(2, '0') ?? '';
+    final dateLabel = timestamp == null ? '' : '$day/$month/$year  $hour:$minute';
     final statusLabel = switch (status) {
       'succeeded' => 'اكتمل',
       'failed' => 'فشل',
@@ -580,6 +623,18 @@ class _RunHistoryCard extends StatelessWidget {
           ),
         ),
         children: [
+          if (canExecute)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+              child: Align(
+                alignment: AlignmentDirectional.centerStart,
+                child: FilledButton.icon(
+                  onPressed: working ? null : onExecute,
+                  icon: const Icon(Icons.play_arrow_rounded),
+                  label: const Text('تنفيذ الخطة الموافق عليها'),
+                ),
+              ),
+            ),
           if (result != null && result.isNotEmpty)
             Padding(
               padding: const EdgeInsets.fromLTRB(16, 0, 16, 14),
