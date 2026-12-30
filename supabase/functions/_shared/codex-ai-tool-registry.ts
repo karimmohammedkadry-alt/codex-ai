@@ -211,7 +211,7 @@ const definitions: Record<string, CodexToolDefinition> = {
   },
   "team.performance": {
     key: "team.performance",
-    description: "Analyze employee target achievement for the current period, grouped only by department and metric. Requires reports.view_all and returns aggregate totals without employee identities or notes.",
+    description: "Analyze current-period employee target achievement for authorized Owners and Managers. Return employee names, department, job title, metric, target, actual, achievement percentage, and aggregate totals by department and metric. Never return employee IDs, contact details, or target notes.",
     permissionKey: "reports.view_all",
     risk: "low",
     approvalRequired: false,
