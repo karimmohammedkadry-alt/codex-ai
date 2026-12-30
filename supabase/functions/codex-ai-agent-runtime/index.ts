@@ -116,6 +116,23 @@ async function requirePermission(
   }
 }
 
+async function requireToolPermission(
+  userClient: SupabaseClient,
+  toolKey: string,
+  permissionKey: string,
+): Promise<void> {
+  if (toolKey === "quotes.draft") {
+    const canManageSales = await permission(userClient, "sales.manage");
+    const canCreateOwnSales = await permission(userClient, "sales.create_own");
+    if ((!canManageSales && !canCreateOwnSales) ||
+        !await permission(userClient, "clients.view")) {
+      throw new Error("You do not have permission to draft a quotation for this client.");
+    }
+    return;
+  }
+  await requirePermission(userClient, permissionKey);
+}
+
 async function authenticate(req: Request) {
   const url = Deno.env.get("SUPABASE_URL");
   const anonKey = Deno.env.get("SUPABASE_ANON_KEY");
@@ -193,7 +210,12 @@ async function loadAgentAndTools(
     if (tool.permission_key !== definition.permissionKey) {
       throw new Error(`Tool permission mismatch: ${tool.tool_key}`);
     }
-    if (!await permission(userClient, definition.permissionKey)) continue;
+    if (tool.tool_key === "quotes.draft") {
+      const canManageSales = await permission(userClient, "sales.manage");
+      const canCreateOwnSales = await permission(userClient, "sales.create_own");
+      if ((!canManageSales && !canCreateOwnSales) ||
+          !await permission(userClient, "clients.view")) continue;
+    } else if (!await permission(userClient, definition.permissionKey)) continue;
     if (tool.tool_key === "team.workload" &&
         !await permission(userClient, "tasks.view")) continue;
     tools.push(tool);
@@ -1631,7 +1653,7 @@ async function executeRun(
           configuredTool.permission_key !== definition.permissionKey) {
         throw new Error("Agent tool configuration changed after planning; execution denied.");
       }
-      await requirePermission(userClient, definition.permissionKey);
+      await requireToolPermission(userClient, call.tool_key, definition.permissionKey);
       const validation = validateCodexToolInput(definition, call.input_payload);
       if (!validation.ok) throw new Error("Stored tool input failed schema validation.");
       const approvedTrace = (planTrace.calls as unknown[]).find((entry) =>
@@ -1677,6 +1699,117 @@ async function executeRun(
         }
         await heartbeatRun(adminClient, runId);
         results.push({ tool_key: call.tool_key, status: "succeeded", output });
+        continue;
+      }
+
+      if (call.tool_key === "quotes.draft") {
+        const quoteInput = validation.value;
+        const clientName = boundedText(quoteInput.client_name, 160);
+        const validUntil = typeof quoteInput.valid_until === "string"
+          ? quoteInput.valid_until.trim()
+          : "";
+        if (validUntil && (!/^\\d{4}-\\d{2}-\\d{2}$/.test(validUntil) ||
+            Number.isNaN(Date.parse(validUntil + "T00:00:00Z")))) {
+          throw new Error("Quotation validity date must use YYYY-MM-DD.");
+        }
+        const items = Array.isArray(quoteInput.items) ? quoteInput.items as JsonObject[] : [];
+        const currency = typeof quoteInput.currency === "string" ? quoteInput.currency : "EGP";
+        const discount = Number(quoteInput.discount_amount ?? 0);
+        const tax = Number(quoteInput.tax_amount ?? 0);
+        const subtotal = items.reduce((sum, item) =>
+          sum + Math.round(Number(item.quantity) * Number(item.unit_price) * 100) / 100, 0);
+        if (discount > subtotal) throw new Error("Quotation discount cannot exceed its subtotal.");
+        const quoteNumber = "CODEX-AI-" + String(call.id).toUpperCase();
+        const { data: matchingClients, error: clientLookupError } = await userClient
+          .from("clients")
+          .select("id,full_name")
+          .eq("full_name", clientName)
+          .eq("is_archived", false)
+          .limit(2);
+        if (clientLookupError) throw new Error("The selected client could not be verified.");
+        if (!matchingClients || matchingClients.length !== 1) {
+          throw new Error(matchingClients && matchingClients.length > 1
+            ? "More than one visible client has this exact name. Use a more specific client name."
+            : "No accessible, active client matches this exact name.");
+        }
+        const { data: startedQuoteCall, error: quoteStartError } = await adminClient
+          .from("codex_ai_agent_tool_calls")
+          .update({
+            status: "running",
+            started_at: new Date().toISOString(),
+            approved_by_uid: run.approved_by_uid ?? null,
+            approved_at: run.approved_at ?? null,
+          })
+          .eq("id", call.id).in("status", ["proposed", "approved"])
+          .select("id").maybeSingle();
+        if (quoteStartError || !startedQuoteCall) {
+          throw new Error("Quotation draft call was already claimed or is no longer executable.");
+        }
+        try {
+          const { data: existingQuote, error: existingQuoteError } = await userClient
+            .from("sales_quotations")
+            .select("id,status")
+            .eq("quote_number", quoteNumber)
+            .eq("created_by_uid", userId)
+            .maybeSingle();
+          if (existingQuoteError) throw new Error("Unable to check for an existing quotation draft.");
+          let quotationId = existingQuote?.id as string | undefined;
+          if (!quotationId) {
+            const { data: createdId, error: quoteError } = await userClient.rpc(
+              "create_codex_sales_quotation",
+              {
+                p_quote: {
+                  client_id: matchingClients[0].id,
+                  quote_number: quoteNumber,
+                  currency,
+                  discount_amount: discount,
+                  tax_amount: tax,
+                  valid_until: validUntil || null,
+                  notes: typeof quoteInput.notes === "string" ? quoteInput.notes : null,
+                },
+                p_items: items,
+              },
+            );
+            if (quoteError || typeof createdId !== "string") {
+              throw new Error(quoteError?.message ?? "The quotation draft could not be created.");
+            }
+            quotationId = createdId;
+          }
+          const output = {
+            quotation_id: quotationId,
+            quote_number: quoteNumber,
+            status: "draft",
+            currency,
+            subtotal: Math.round(subtotal * 100) / 100,
+            discount_amount: discount,
+            tax_amount: tax,
+            total_amount: Math.round((subtotal - discount + tax) * 100) / 100,
+            client_name: clientName,
+            item_count: items.length,
+            sent: false,
+          };
+          const { data: finishedQuoteCall, error: quoteFinishError } = await adminClient
+            .from("codex_ai_agent_tool_calls")
+            .update({
+              status: "succeeded",
+              output_summary: JSON.stringify(output).slice(0, 3000),
+              finished_at: new Date().toISOString(),
+            })
+            .eq("id", call.id).eq("status", "running")
+            .select("id").maybeSingle();
+          if (quoteFinishError || !finishedQuoteCall) {
+            throw new Error("Quotation draft was created but its Agent result could not be finalized.");
+          }
+          await heartbeatRun(adminClient, runId);
+          results.push({ tool_key: call.tool_key, status: "succeeded", output });
+        } catch (quoteError) {
+          await adminClient.from("codex_ai_agent_tool_calls").update({
+            status: "failed",
+            error_message: safeStoredError(quoteError),
+            finished_at: new Date().toISOString(),
+          }).eq("id", call.id).eq("status", "running");
+          throw quoteError;
+        }
         continue;
       }
 
