@@ -19,6 +19,7 @@ class AiAssistantPage extends ConsumerStatefulWidget {
 class _AiAssistantPageState extends ConsumerState<AiAssistantPage> {
   final _prompt = TextEditingController();
   late Future<Map<String, dynamic>> _agentFuture;
+  late Future<List<Map<String, dynamic>>> _runsFuture;
   bool _working = false;
   String? _answer;
   String? _error;
@@ -39,6 +40,7 @@ class _AiAssistantPageState extends ConsumerState<AiAssistantPage> {
   void initState() {
     super.initState();
     _agentFuture = _loadAgent();
+    _runsFuture = _loadRecentRuns();
   }
 
   @override
@@ -60,6 +62,32 @@ class _AiAssistantPageState extends ConsumerState<AiAssistantPage> {
     return client == null ? null : AiAgentRepository(client);
   }
 
+  Future<List<Map<String, dynamic>>> _loadRecentRuns() async {
+    final repository = _repository();
+    if (repository == null) {
+      throw const AiAgentException('اتصال CODEX بقاعدة البيانات غير متاح.');
+    }
+    return repository.loadRecentRuns();
+  }
+
+  Map<String, dynamic> _approvalRun(Map<String, dynamic> row) {
+    final trace = row['tool_trace'];
+    final calls = trace is Map ? trace['calls'] : null;
+    final tools = calls is List
+        ? calls
+            .whereType<Map>()
+            .map((call) => call['tool_key']?.toString() ?? '')
+            .where((key) => key.isNotEmpty)
+            .toList()
+        : <String>[];
+    return {
+      ...row,
+      'run_id': row['id'],
+      'summary': row['output_summary'],
+      'proposed_tools': tools,
+    };
+  }
+
   Future<void> _ask(String agentId, [String? suggestion]) async {
     final prompt = (suggestion ?? _prompt.text).trim();
     if (prompt.length < 3 || _working) return;
@@ -78,6 +106,7 @@ class _AiAssistantPageState extends ConsumerState<AiAssistantPage> {
       setState(() {
         _answer = (result['summary'] as String?) ?? 'تم استلام نتيجة المساعد.';
         _pendingRun = status == 'awaiting_approval' ? result : null;
+        _runsFuture = _loadRecentRuns();
         _prompt.clear();
       });
     } catch (error) {
@@ -87,8 +116,8 @@ class _AiAssistantPageState extends ConsumerState<AiAssistantPage> {
     }
   }
 
-  Future<void> _approveAndExecute() async {
-    final runId = _pendingRun?['run_id']?.toString();
+  Future<void> _approveAndExecute([String? selectedRunId]) async {
+    final runId = selectedRunId ?? _pendingRun?['run_id']?.toString();
     if (runId == null || runId.isEmpty || _working) return;
     setState(() {
       _working = true;
@@ -101,7 +130,8 @@ class _AiAssistantPageState extends ConsumerState<AiAssistantPage> {
       if (!mounted) return;
       setState(() {
         _answer = _resultSummary(result);
-        _pendingRun = null;
+        if (_pendingRun?['run_id']?.toString() == runId) _pendingRun = null;
+        _runsFuture = _loadRecentRuns();
       });
     } catch (error) {
       if (mounted) setState(() => _error = _friendlyError(error));
@@ -110,8 +140,8 @@ class _AiAssistantPageState extends ConsumerState<AiAssistantPage> {
     }
   }
 
-  Future<void> _rejectRun() async {
-    final runId = _pendingRun?['run_id']?.toString();
+  Future<void> _rejectRun([String? selectedRunId]) async {
+    final runId = selectedRunId ?? _pendingRun?['run_id']?.toString();
     if (runId == null || runId.isEmpty || _working) return;
     setState(() {
       _working = true;
@@ -122,7 +152,8 @@ class _AiAssistantPageState extends ConsumerState<AiAssistantPage> {
       if (!mounted) return;
       setState(() {
         _answer = 'تم رفض الخطة. لم يتم تنفيذ أي إجراء مقترح.';
-        _pendingRun = null;
+        if (_pendingRun?['run_id']?.toString() == runId) _pendingRun = null;
+        _runsFuture = _loadRecentRuns();
       });
     } catch (error) {
       if (mounted) setState(() => _error = _friendlyError(error));
@@ -131,8 +162,8 @@ class _AiAssistantPageState extends ConsumerState<AiAssistantPage> {
     }
   }
 
-  Future<void> _cancelRun() async {
-    final runId = _pendingRun?['run_id']?.toString();
+  Future<void> _cancelRun([String? selectedRunId]) async {
+    final runId = selectedRunId ?? _pendingRun?['run_id']?.toString();
     if (runId == null || runId.isEmpty || _working) return;
     setState(() {
       _working = true;
@@ -143,13 +174,94 @@ class _AiAssistantPageState extends ConsumerState<AiAssistantPage> {
       if (!mounted) return;
       setState(() {
         _answer = 'تم إلغاء الطلب. لم يتم تنفيذ الإجراءات المعلقة.';
-        _pendingRun = null;
+        if (_pendingRun?['run_id']?.toString() == runId) _pendingRun = null;
+        _runsFuture = _loadRecentRuns();
       });
     } catch (error) {
       if (mounted) setState(() => _error = _friendlyError(error));
     } finally {
       if (mounted) setState(() => _working = false);
     }
+  }
+
+
+  Widget _buildRunHistory(bool canManage) {
+    final currentRunId = _pendingRun?['run_id']?.toString();
+    return FutureBuilder<List<Map<String, dynamic>>>(
+      future: _runsFuture,
+      builder: (context, snapshot) {
+        if (snapshot.connectionState == ConnectionState.waiting) {
+          return const Padding(
+            padding: EdgeInsets.all(18),
+            child: Center(child: CircularProgressIndicator()),
+          );
+        }
+        if (snapshot.hasError) {
+          return Card(
+            child: ListTile(
+              leading: const Icon(Icons.history_rounded),
+              title: const Text('سجل طلبات المساعد'),
+              subtitle: const Text('تعذر تحميل السجل حسب صلاحيات الحساب الحالية.'),
+              trailing: IconButton(
+                onPressed: () => setState(() => _runsFuture = _loadRecentRuns()),
+                icon: const Icon(Icons.refresh_rounded),
+              ),
+            ),
+          );
+        }
+        final rows = snapshot.data ?? const <Map<String, dynamic>>[];
+        final visibleRows = rows
+            .where((row) => row['id']?.toString() != currentRunId)
+            .toList(growable: false);
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Row(
+              children: [
+                const Expanded(
+                  child: Text(
+                    'سجل طلبات المساعد',
+                    style: TextStyle(fontWeight: FontWeight.w900, fontSize: 16),
+                  ),
+                ),
+                TextButton.icon(
+                  onPressed: _working
+                      ? null
+                      : () => setState(() => _runsFuture = _loadRecentRuns()),
+                  icon: const Icon(Icons.refresh_rounded, size: 17),
+                  label: const Text('تحديث'),
+                ),
+              ],
+            ),
+            if (visibleRows.isEmpty)
+              const Card(
+                child: Padding(
+                  padding: EdgeInsets.all(16),
+                  child: Text('لسه مفيش طلبات سابقة ظاهرة في السجل.'),
+                ),
+              ),
+            for (final row in visibleRows)
+              if (row['status'] == 'awaiting_approval')
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 8),
+                  child: _ApprovalCard(
+                    run: _approvalRun(row),
+                    canManage: canManage,
+                    working: _working,
+                    onApprove: () => _approveAndExecute(row['id']?.toString()),
+                    onReject: () => _rejectRun(row['id']?.toString()),
+                    onCancel: () => _cancelRun(row['id']?.toString()),
+                  ),
+                )
+              else
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 8),
+                  child: _RunHistoryCard(run: row),
+                ),
+          ],
+        );
+      },
+    );
   }
 
   String _friendlyError(Object error) {
@@ -195,6 +307,7 @@ class _AiAssistantPageState extends ConsumerState<AiAssistantPage> {
                         _answer = null;
                         _error = null;
                         _pendingRun = null;
+                        _runsFuture = _loadRecentRuns();
                       }),
               icon: const Icon(Icons.refresh_rounded),
             ),
@@ -348,6 +461,8 @@ class _AiAssistantPageState extends ConsumerState<AiAssistantPage> {
                     onCancel: _cancelRun,
                   ),
                 ],
+                const SizedBox(height: 12),
+                _buildRunHistory(canManage),
                 const SizedBox(height: 20),
               ],
             );
