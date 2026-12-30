@@ -19,7 +19,6 @@ class _AutomationPageState extends ConsumerState<AutomationPage> with SingleTick
     'projects.created':'إنشاء مشروع',
     'tasks.created':'إنشاء مهمة',
     'tasks.completed':'إكمال مهمة',
-    'payments.received':'استلام دفعة',
     'contracts.activated':'تفعيل عقد',
   };
   @override
@@ -30,17 +29,53 @@ class _AutomationPageState extends ConsumerState<AutomationPage> with SingleTick
     final db=ref.read(supabaseClientProvider);
     if(db==null)throw StateError('Supabase غير متصل');
     final r=await Future.wait([
-      db.from('automation_rules').select().order('created_at',ascending:false).limit(200),
-      db.from('automation_runs').select().order('started_at',ascending:false).limit(100),
+      db.from('automation_rules').select('id,name,description,trigger_event,actions,is_active,created_at').order('created_at',ascending:false).limit(200),
+      db.from('automation_runs').select('id,trigger_event,status,attempt_count,started_at,completed_at,next_attempt_at,error_message').order('started_at',ascending:false).limit(100),
     ]);
     return _AutomationData((r[0] as List).map((e)=>Map<String,dynamic>.from(e)).toList(),(r[1] as List).map((e)=>Map<String,dynamic>.from(e)).toList());
   }
   void _refresh()=>setState(()=>_future=_load());
+  String _runStatusLabel(dynamic status)=>switch(status){
+    'queued'=>'في قائمة الانتظار',
+    'running'=>'قيد التنفيذ',
+    'succeeded'=>'اكتمل بنجاح',
+    'failed'=>'فشل نهائي',
+    _=>'حالة غير معروفة',
+  };
+  String _formatRunTime(dynamic value){
+    if(value==null)return '—';
+    final parsed=DateTime.tryParse(value.toString());
+    if(parsed==null)return '—';
+    final local=parsed.toLocal();
+    final date='${local.year}-${local.month.toString().padLeft(2,'0')}-${local.day.toString().padLeft(2,'0')}';
+    final time='${local.hour.toString().padLeft(2,'0')}:${local.minute.toString().padLeft(2,'0')}';
+    return '$date $time';
+  }
+  String _runSubtitle(Map<String,dynamic> run){
+    final parts=<String>[
+      'الحالة: ${_runStatusLabel(run['status'])}',
+      'المحاولات: ${run['attempt_count']??0} من 5',
+      'بدأت: ${_formatRunTime(run['started_at'])}',
+    ];
+    if(run['completed_at']!=null)parts.add('انتهت: ${_formatRunTime(run['completed_at'])}');
+    if(run['status']=='queued'&&run['next_attempt_at']!=null){
+      parts.add('إعادة المحاولة: ${_formatRunTime(run['next_attempt_at'])}');
+    }
+    final error=run['error_message'];
+    if(error!=null&&error.toString().trim().isNotEmpty)parts.add('الخطأ: ${error.toString()}');
+    return parts.join(' • ');
+  }
   Future<void> _create() async{
     final db=ref.read(supabaseClientProvider);
     final uid=db?.auth.currentUser?.id;
     if(db==null||uid==null)return;
-    final values=await showDialog<Map<String,dynamic>>(context:context,builder:(_)=>const _AutomationRuleDialog());
+    final policy = ref.read(accessPolicyProvider).valueOrNull;
+    final values=await showDialog<Map<String,dynamic>>(
+      context:context,
+      builder:(_)=>_AutomationRuleDialog(
+        allowCreateTask: policy?.role == CodexRole.owner,
+      ),
+    );
     if(values==null||!mounted)return;
     try{
       await db.from('automation_rules').insert({...values,'created_by_uid':uid});
@@ -52,6 +87,29 @@ class _AutomationPageState extends ConsumerState<AutomationPage> with SingleTick
     final db=ref.read(supabaseClientProvider);if(db==null)return;
     try{await db.from('automation_rules').update({'is_active':active,'updated_at':DateTime.now().toUtc().toIso8601String()}).eq('id',rule['id']);_refresh();}
     catch(e){if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text('تعذر تحديث القاعدة: $e')));}
+  }
+  Future<void> _editRule(Map<String,dynamic> rule) async{
+    final db=ref.read(supabaseClientProvider);if(db==null)return;
+    final values=await showDialog<Map<String,dynamic>>(
+      context:context,
+      builder:(_)=>_EditAutomationRuleDialog(rule:rule),
+    );
+    if(values==null||!mounted)return;
+    try{
+      await db.from('automation_rules').update({
+        'name':values['name'],
+        'description':values['description'],
+        'updated_at':DateTime.now().toUtc().toIso8601String(),
+      }).eq('id',rule['id']);
+      _refresh();
+      if(mounted)ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content:Text('تم تحديث بيانات القاعدة مع الحفاظ على إجراءاتها وشروطها.')),
+      );
+    }catch(e){
+      if(mounted)ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content:Text('تعذر تعديل القاعدة: $e')),
+      );
+    }
   }
   @override
   Widget build(BuildContext context){
@@ -75,33 +133,46 @@ class _AutomationPageState extends ConsumerState<AutomationPage> with SingleTick
             Card(child:Padding(padding:const EdgeInsets.all(16),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
               const Text('محرك أتمتة داخلي',style:TextStyle(fontWeight:FontWeight.w900,fontSize:16)),
               const SizedBox(height:6),
-              const Text('القواعد النشطة تعمل عند إضافة عميل أو مشروع أو مهمة، وإكمال مهمة، واستلام دفعة، أو تفعيل عقد. الإجراءات المسموحة حاليًا: إنشاء مهمة وإرسال إشعار للمالك أو مستخدم محدد.'),
+              const Text('القواعد النشطة بتتعامل مع العملاء والمشروعات والمهام والعقود. الأحداث المالية خارج نطاق التطوير الحالي.'),
               const SizedBox(height:8),
               Text('قواعد: ${data.rules.length} • عمليات: ${data.runs.length}',style:Theme.of(context).textTheme.bodySmall),
             ]))),
             if(data.rules.isEmpty)const Padding(padding:EdgeInsets.all(24),child:Center(child:Text('لا توجد قواعد أتمتة بعد.'))),
             for(final rule in data.rules)
-              Card(child:SwitchListTile(
-                value:rule['is_active']==true,
-                onChanged:canManage?(v)=>_toggle(rule,v):null,
+              Card(child:ListTile(
+                leading:const Icon(Icons.bolt_outlined),
                 title:Text(rule['name'] as String? ?? 'قاعدة بدون اسم',style:const TextStyle(fontWeight:FontWeight.w800)),
-                subtitle:Text('${triggers[rule['trigger_event']]??rule['trigger_event']} • ${(rule['actions'] as List? ?? []).length} إجراء'),
-                secondary:const Icon(Icons.bolt_outlined),
+                subtitle:Text('${triggers[rule['trigger_event']]??(rule['trigger_event']=='payments.received'?'حدث مالي — خارج النطاق':rule['trigger_event'])} • ${(rule['actions'] as List? ?? []).length} إجراء'),
+                trailing:Wrap(
+                  spacing:0,
+                  crossAxisAlignment:WrapCrossAlignment.center,
+                  children:[
+                    IconButton(
+                      tooltip:'تعديل بيانات القاعدة',
+                      onPressed:canManage&&rule['trigger_event']!='payments.received'?()=>_editRule(rule):null,
+                      icon:const Icon(Icons.edit_outlined),
+                    ),
+                    Switch(
+                      value:rule['is_active']==true,
+                      onChanged:canManage&&rule['trigger_event']!='payments.received'?(v)=>_toggle(rule,v):null,
+                    ),
+                  ],
+                ),
               )),
           ]),
           ListView(padding:const EdgeInsets.all(16),children:[
             const CodexPageHeader(
               icon: Icons.history_rounded,
               title: 'سجل تنفيذ الأتمتة',
-              subtitle: 'راجع نتائج التشغيل والأخطاء وحالات انتظار الموافقة.',
+              subtitle: 'راجع نتائج التشغيل والأخطاء والمحاولات القادمة بعد الفشل.',
             ),
             const SizedBox(height:10),
             if(data.runs.isEmpty)const Padding(padding:EdgeInsets.all(24),child:Center(child:Text('لا توجد عمليات تنفيذ مسجلة بعد.'))),
             for(final run in data.runs)
               Card(child:ListTile(
-                leading:CircleAvatar(child:Icon(switch(run['status']){'succeeded'=>Icons.check,'failed'=>Icons.error_outline,'running'=>Icons.sync,'awaiting_approval'=>Icons.pending_outlined,_=>Icons.history})),
+                leading:CircleAvatar(child:Icon(switch(run['status']){'succeeded'=>Icons.check,'failed'=>Icons.error_outline,'running'=>Icons.sync,_=>Icons.history})),
                 title:Text(_AutomationPageState.triggers[run['trigger_event']] ?? (run['trigger_event'] as String? ?? 'حدث')),
-                subtitle:Text('${run['status']} • ${run['started_at']}\n${run['error_message']??''}'),
+                subtitle:Text(_runSubtitle(run)),
                 isThreeLine:true,
               )),
           ]),
@@ -110,12 +181,73 @@ class _AutomationPageState extends ConsumerState<AutomationPage> with SingleTick
     ));
   }
 }
+class _EditAutomationRuleDialog extends StatefulWidget{
+  const _EditAutomationRuleDialog({required this.rule});
+  final Map<String,dynamic> rule;
+  @override
+  State<_EditAutomationRuleDialog> createState()=>_EditAutomationRuleDialogState();
+}
+class _EditAutomationRuleDialogState extends State<_EditAutomationRuleDialog>{
+  late final TextEditingController _name;
+  late final TextEditingController _description;
+  @override
+  void initState(){
+    super.initState();
+    _name=TextEditingController(text:widget.rule['name'] as String? ?? '');
+    _description=TextEditingController(text:widget.rule['description'] as String? ?? '');
+  }
+  @override
+  void dispose(){_name.dispose();_description.dispose();super.dispose();}
+  @override
+  Widget build(BuildContext context)=>Directionality(
+    textDirection:TextDirection.rtl,
+    child:AlertDialog(
+      title:const Text('تعديل بيانات القاعدة'),
+      content:SizedBox(
+        width:420,
+        child:Column(
+          mainAxisSize:MainAxisSize.min,
+          children:[
+            TextField(controller:_name,onChanged:(_)=>setState(()=>{}),decoration:const InputDecoration(labelText:'اسم القاعدة *')),
+            const SizedBox(height:10),
+            TextField(controller:_description,maxLines:3,decoration:const InputDecoration(labelText:'الوصف')),
+            const SizedBox(height:10),
+            InputDecorator(
+              decoration:const InputDecoration(labelText:'حدث التشغيل',border:OutlineInputBorder()),
+              child:Text(
+                _AutomationPageState.triggers[widget.rule['trigger_event']] ??
+                    (widget.rule['trigger_event'] as String? ?? 'حدث غير معروف'),
+              ),
+            ),
+            const SizedBox(height:8),
+            const Text(
+              'تقدر تعدل الاسم والوصف فقط هنا؛ الحدث والإجراءات والشروط بتفضل زي ما هي لتجنب تغيير سلوك القاعدة بالخطأ.',
+              style:TextStyle(fontSize:12),
+            ),
+          ],
+        ),
+      ),
+      actions:[
+        TextButton(onPressed:()=>Navigator.pop(context),child:const Text('إلغاء')),
+        FilledButton(
+          onPressed:_name.text.trim().length<2?null:()=>Navigator.pop(context,{
+            'name':_name.text.trim(),
+            'description':_description.text.trim().isEmpty?null:_description.text.trim(),
+          }),
+          child:const Text('حفظ التعديلات'),
+        ),
+      ],
+    ),
+  );
+}
+
 class _AutomationData{
   const _AutomationData(this.rules,this.runs);
   final List<Map<String,dynamic>> rules,runs;
 }
 class _AutomationRuleDialog extends StatefulWidget{
-  const _AutomationRuleDialog();
+  const _AutomationRuleDialog({required this.allowCreateTask});
+  final bool allowCreateTask;
   @override
   State<_AutomationRuleDialog> createState()=>_AutomationRuleDialogState();
 }
@@ -139,10 +271,11 @@ class _AutomationRuleDialogState extends State<_AutomationRuleDialog>{
       const SizedBox(height:8),
       DropdownButtonFormField<String>(initialValue:_trigger,decoration:const InputDecoration(labelText:'عند حدوث'),items:_AutomationPageState.triggers.entries.map((e)=>DropdownMenuItem(value:e.key,child:Text(e.value))).toList(),onChanged:(v)=>setState(()=>_trigger=v??_trigger)),
       const SizedBox(height:8),
-      DropdownButtonFormField<String>(initialValue:_action,decoration:const InputDecoration(labelText:'نفّذ الإجراء'),items:const[
-        DropdownMenuItem(value:'notify_owner',child:Text('إشعار المالك')),
-        DropdownMenuItem(value:'notify_user',child:Text('إشعار منفذ الحدث')),
-        DropdownMenuItem(value:'create_task',child:Text('إنشاء مهمة تلقائيًا')),
+      DropdownButtonFormField<String>(initialValue:_action,decoration:const InputDecoration(labelText:'نفّذ الإجراء'),items:[
+        const DropdownMenuItem(value:'notify_owner',child:Text('إشعار المالك')),
+        const DropdownMenuItem(value:'notify_user',child:Text('إشعار منفذ الحدث')),
+        if(widget.allowCreateTask)
+          const DropdownMenuItem(value:'create_task',child:Text('إنشاء مهمة تلقائيًا')),
       ],onChanged:(v)=>setState(()=>_action=v??_action)),
       const SizedBox(height:8),
       TextField(controller:_actionTitle,decoration:InputDecoration(labelText:_action=='create_task'?'عنوان المهمة *':'عنوان الإشعار')),

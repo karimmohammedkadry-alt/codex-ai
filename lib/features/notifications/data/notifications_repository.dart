@@ -8,6 +8,7 @@ class CodexNotification {
     required this.body,
     required this.category,
     required this.relatedEntityId,
+    this.relatedEntityType,
     required this.createdAt,
     this.readAt,
   });
@@ -16,6 +17,7 @@ class CodexNotification {
   final String body;
   final String category;
   final String? relatedEntityId;
+  final String? relatedEntityType;
   final DateTime createdAt;
   final DateTime? readAt;
   bool get isRead => readAt != null;
@@ -35,12 +37,14 @@ class NotificationsRepository {
     final inactiveIds = <String>[];
 
     for (final task in tasks) {
-      if (task.status == TaskStatus.done || task.status == TaskStatus.cancelled) {
+      if (!task.hasDueDate ||
+          task.status == TaskStatus.done ||
+          task.status == TaskStatus.cancelled) {
         inactiveIds.add(task.id);
         continue;
       }
       final overdue = task.dueAt.isBefore(now);
-      final dueSoon = !overdue && task.dueAt.difference(now).inHours <= 24;
+      final dueSoon = !overdue && task.dueAt.difference(now) <= const Duration(hours: 24);
       if (overdue) {
         overdueIds.add(task.id);
       } else if (dueSoon) {
@@ -68,6 +72,7 @@ class NotificationsRepository {
       await _client.from('notifications')
           .update({'read_at': readAt})
           .eq('recipient_uid', uid)
+          .eq('is_active', true)
           .eq('category', category)
           .inFilter('related_entity_id', ids);
     }
@@ -82,7 +87,6 @@ class NotificationsRepository {
       await _client.from('notifications').upsert(
         notices,
         onConflict: 'recipient_uid,category,related_entity_id',
-        ignoreDuplicates: true,
       );
     }
 
@@ -92,10 +96,21 @@ class NotificationsRepository {
   Future<List<CodexNotification>> fetchNotifications() async {
     final uid = _client.auth.currentUser?.id;
     if (uid == null) throw const AuthException('يجب تسجيل الدخول أولاً.');
-    final rows = await _client.from('notifications')
-        .select('id,title,body,category,related_entity_id,read_at,created_at')
-        .order('created_at', ascending: false)
-        .limit(200);
+    const pageSize = 200;
+    final rows = <Map<String, dynamic>>[];
+    var from = 0;
+    while (true) {
+      final page = await _client.from('notifications')
+          .select('id,title,body,category,related_entity_type,related_entity_id,read_at,created_at')
+          .eq('recipient_uid', uid)
+          .eq('is_active', true)
+          .order('created_at', ascending: false)
+          .order('id', ascending: false)
+          .range(from, from + pageSize - 1);
+      rows.addAll(page.map((row) => Map<String, dynamic>.from(row)));
+      if (page.length < pageSize) break;
+      from += pageSize;
+    }
 
     return rows
         .map((row) => CodexNotification(
@@ -104,6 +119,7 @@ class NotificationsRepository {
           body: row['body'] as String? ?? '',
           category: row['category'] as String? ?? 'general',
           relatedEntityId: row['related_entity_id'] as String?,
+          relatedEntityType: row['related_entity_type'] as String?,
           createdAt: DateTime.tryParse(row['created_at'] as String? ?? '') ?? DateTime.now(),
           readAt: DateTime.tryParse(row['read_at'] as String? ?? ''),
         ))
@@ -111,15 +127,23 @@ class NotificationsRepository {
   }
 
   Future<void> markRead(String id) async {
+    final uid = _client.auth.currentUser?.id;
+    if (uid == null) throw const AuthException('يجب تسجيل الدخول أولاً.');
     await _client.from('notifications')
         .update({'read_at': DateTime.now().toUtc().toIso8601String()})
+        .eq('recipient_uid', uid)
+        .eq('is_active', true)
         .eq('id', id);
   }
 
   Future<void> markAllRead(List<String> ids) async {
+    final uid = _client.auth.currentUser?.id;
+    if (uid == null) throw const AuthException('يجب تسجيل الدخول أولاً.');
     if (ids.isEmpty) return;
     await _client.from('notifications')
         .update({'read_at': DateTime.now().toUtc().toIso8601String()})
+        .eq('recipient_uid', uid)
+        .eq('is_active', true)
         .inFilter('id', ids);
   }
 }

@@ -40,7 +40,7 @@ class TasksPage extends ConsumerWidget {
           error: (error, _) => Center(child: Text('تعذر تحميل المهام: $error')),
           data: (items) {
             final open = items.where((t) => _isOpen(t)).length;
-            final overdue = items.where((t) => _isOpen(t) && t.dueAt.isBefore(DateTime.now())).length;
+            final overdue = items.where((t) => _isOpen(t) && t.hasDueDate && t.dueAt.isBefore(DateTime.now())).length;
             var searchQuery = '';
             var filter = 'all';
             return StatefulBuilder(builder: (context, setLocalState) {
@@ -52,7 +52,7 @@ class TasksPage extends ConsumerWidget {
                     task.clientName.toLowerCase().contains(normalized);
                 final matchesFilter = switch (filter) {
                   'open' => _isOpen(task),
-                  'overdue' => _isOpen(task) && task.dueAt.isBefore(DateTime.now()),
+                  'overdue' => _isOpen(task) && task.hasDueDate && task.dueAt.isBefore(DateTime.now()),
                   'done' => task.status == TaskStatus.done,
                   _ => true,
                 };
@@ -137,7 +137,7 @@ class TasksPage extends ConsumerWidget {
                         decoration: task.status == TaskStatus.done ? TextDecoration.lineThrough : null,
                       )),
                       subtitle: Text(
-                        '${task.statusLabel} • أولوية ${task.priorityLabel}\n${_date(task.dueAt)}${task.clientName.isEmpty ? '' : ' • ${task.clientName}'}',
+                        '${task.statusLabel} • أولوية ${task.priorityLabel}\n${task.hasDueDate ? _date(task.dueAt) : 'بدون موعد تسليم'}${task.clientName.isEmpty ? '' : ' • ${task.clientName}'}',
                         maxLines: 2,
                       ),
                       isThreeLine: true,
@@ -332,6 +332,7 @@ class _TaskFormDialogState extends State<_TaskFormDialog> {
   final _description = TextEditingController();
   TaskPriority _priority = TaskPriority.medium;
   DateTime _due = DateTime.now().add(const Duration(days: 1));
+  bool _hasDueDate = true;
   String _clientId = '';
   String _clientName = '';
   String? _assignedToUid;
@@ -395,19 +396,27 @@ class _TaskFormDialogState extends State<_TaskFormDialog> {
                 },
               ),
               const SizedBox(height: 10),
-              OutlinedButton.icon(
-                onPressed: () async {
-                  final picked = await showDatePicker(
-                    context: context,
-                    firstDate: DateTime.now().subtract(const Duration(days: 365)),
-                    lastDate: DateTime.now().add(const Duration(days: 3650)),
-                    initialDate: _due,
-                  );
-                  if (picked != null) setState(() => _due = picked);
-                },
-                icon: const Icon(Icons.calendar_month),
-                label: Text('موعد التسليم: ${_date(_due)}'),
+              SwitchListTile(
+                contentPadding: EdgeInsets.zero,
+                title: const Text('تحديد موعد للتسليم'),
+                subtitle: const Text('يمكن إنشاء المهمة بدون موعد محدد.'),
+                value: _hasDueDate,
+                onChanged: (value) => setState(() => _hasDueDate = value),
               ),
+              if (_hasDueDate)
+                OutlinedButton.icon(
+                  onPressed: () async {
+                    final picked = await showDatePicker(
+                      context: context,
+                      firstDate: DateTime.now().subtract(const Duration(days: 365)),
+                      lastDate: DateTime.now().add(const Duration(days: 3650)),
+                      initialDate: _due,
+                    );
+                    if (picked != null) setState(() => _due = picked);
+                  },
+                  icon: const Icon(Icons.calendar_month),
+                  label: Text('موعد التسليم: ${_date(_due)}'),
+                ),
             ]),
           ),
         ),
@@ -427,6 +436,7 @@ class _TaskFormDialogState extends State<_TaskFormDialog> {
               clientId: _clientId,
               clientName: _clientName,
               assignedToUid: _assignedToUid ?? widget.currentUid,
+              hasDueDate: _hasDueDate,
             ));
           },
           child: const Text('حفظ'),
@@ -458,6 +468,7 @@ TaskItem _copyTask(TaskItem task, {TaskStatus? status}) => TaskItem(
   projectId: task.projectId,
   estimatedMinutes: task.estimatedMinutes,
   actualMinutes: task.actualMinutes,
+  hasDueDate: task.hasDueDate,
 );
 String _date(DateTime date) => '${date.day.toString().padLeft(2, '0')}/${date.month.toString().padLeft(2, '0')}/${date.year}';
 

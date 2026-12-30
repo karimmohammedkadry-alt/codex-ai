@@ -15,9 +15,11 @@ class SettingsPage extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final locale = ref.watch(preferredLocaleProvider);
-    final theme = ref.watch(preferredThemeProvider);
-    final notifications = ref.watch(notificationsEnabledProvider);
+    final preferences = ref.watch(userPreferencesProvider);
+    final persisted = preferences.valueOrNull;
+    final locale = persisted?.locale ?? ref.watch(preferredLocaleProvider);
+    final theme = persisted?.themeMode ?? ref.watch(preferredThemeProvider);
+    final notifications = persisted?.notificationsEnabled ?? ref.watch(notificationsEnabledProvider);
     final access = ref.watch(accessPolicyProvider);
     final user = ref.watch(sessionUserProvider).valueOrNull;
     final username = user?.userMetadata?['username']?.toString() ?? 'غير متاح';
@@ -69,14 +71,17 @@ class SettingsPage extends ConsumerWidget {
                 DropdownMenuItem(value: 'en', child: Text('English')),
               ], onChanged: (value) async {
                 if (value == null) return;
+                final previous = locale;
                 ref.read(preferredLocaleProvider.notifier).state = value;
                 try {
                   await ref.read(settingsRepositoryProvider).save(
                     locale: value,
-                    themeMode: ref.read(preferredThemeProvider),
-                    notificationsEnabled: ref.read(notificationsEnabledProvider),
+                    themeMode: theme,
+                    notificationsEnabled: notifications,
                   );
+                  ref.invalidate(userPreferencesProvider);
                 } catch (_) {
+                  ref.read(preferredLocaleProvider.notifier).state = previous;
                   if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(
                     const SnackBar(content: Text('تعذر حفظ اللغة في قاعدة البيانات.')),
                   );
@@ -94,14 +99,17 @@ class SettingsPage extends ConsumerWidget {
                 DropdownMenuItem(value: 'system', child: Text(locale == 'ar' ? 'حسب الجهاز' : 'System')),
               ], onChanged: (value) async {
                 if (value == null) return;
+                final previous = theme;
                 ref.read(preferredThemeProvider.notifier).state = value;
                 try {
                   await ref.read(settingsRepositoryProvider).save(
-                    locale: ref.read(preferredLocaleProvider),
+                    locale: locale,
                     themeMode: value,
-                    notificationsEnabled: ref.read(notificationsEnabledProvider),
+                    notificationsEnabled: notifications,
                   );
+                  ref.invalidate(userPreferencesProvider);
                 } catch (_) {
+                  ref.read(preferredThemeProvider.notifier).state = previous;
                   if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(
                     const SnackBar(content: Text('تعذر حفظ المظهر في قاعدة البيانات.')),
                   );
@@ -114,6 +122,7 @@ class SettingsPage extends ConsumerWidget {
               title: Text(locale == 'ar' ? 'الإشعارات داخل التطبيق' : 'In-app notifications'),
               value: notifications,
               onChanged: (value) async {
+                final previous = ref.read(notificationsEnabledProvider);
                 ref.read(notificationsEnabledProvider.notifier).state = value;
                 try {
                   await ref.read(settingsRepositoryProvider).save(
@@ -121,7 +130,9 @@ class SettingsPage extends ConsumerWidget {
                     themeMode: ref.read(preferredThemeProvider),
                     notificationsEnabled: value,
                   );
+                  ref.invalidate(userPreferencesProvider);
                 } catch (_) {
+                  ref.read(notificationsEnabledProvider.notifier).state = previous;
                   if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(
                     const SnackBar(content: Text('تعذر حفظ إعداد الإشعارات في قاعدة البيانات.')),
                   );
