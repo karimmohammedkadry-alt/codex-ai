@@ -135,6 +135,11 @@ async function requireToolPermission(
     await requirePermission(userClient, "projects.view");
     return;
   }
+  if (toolKey === "tasks.create_for_team") {
+    await requirePermission(userClient, "tasks.manage");
+    await requirePermission(userClient, "tasks.manage_team");
+    return;
+  }
   await requirePermission(userClient, permissionKey);
 }
 
@@ -223,6 +228,8 @@ async function loadAgentAndTools(
     } else if (!await permission(userClient, definition.permissionKey)) continue;
     if (tool.tool_key === "project.task_breakdown" &&
         !await permission(userClient, "projects.view")) continue;
+    if (tool.tool_key === "tasks.create_for_team" &&
+        !await permission(userClient, "tasks.manage")) continue;
     if (tool.tool_key === "team.workload" &&
         !await permission(userClient, "tasks.view")) continue;
     tools.push(tool);
@@ -1869,6 +1876,23 @@ async function executeRun(
         );
         if (breakdownError || !isObject(output)) {
           throw new Error(breakdownError?.message ?? "The project task breakdown could not be created.");
+        }
+        await heartbeatRun(adminClient, runId);
+        results.push({ tool_key: call.tool_key, status: "succeeded", output });
+        continue;
+      }
+
+      if (call.tool_key === "tasks.create_for_team") {
+        const { data: output, error: taskError } = await userClient.rpc(
+          "execute_codex_ai_agent_team_task_create",
+          {
+            p_run_id: runId,
+            p_tool_call_id: call.id,
+            p_input: validation.value,
+          },
+        );
+        if (taskError || !isObject(output)) {
+          throw new Error(taskError?.message ?? "The team task could not be created.");
         }
         await heartbeatRun(adminClient, runId);
         results.push({ tool_key: call.tool_key, status: "succeeded", output });
