@@ -1029,27 +1029,150 @@ async function executeTool(
       scope: "Generated on demand from the signed-in user's permitted modules and row-level security.",
     };
   }
+  if (key === "clients.followups") {
+    await requirePermission(userClient, "clients.view");
+    const days = Number(input.days ?? 14);
+    const limit = Number(input.limit ?? 50);
+    const until = new Date(Date.now() + days * 86400000).toISOString();
+    const baseSelect = "id,full_name,company_name,status,next_follow_up_at,last_contacted_at";
+    const [dueResult, unscheduledResult] = await Promise.all([
+      userClient.from("clients").select(baseSelect)
+        .eq("is_archived", false)
+        .not("next_follow_up_at", "is", null)
+        .lte("next_follow_up_at", until)
+        .order("next_follow_up_at", { ascending: true })
+        .limit(limit)
+        .abortSignal(AbortSignal.timeout(TOOL_QUERY_TIMEOUT_MS)),
+      userClient.from("clients").select(baseSelect)
+        .eq("is_archived", false)
+        .is("next_follow_up_at", null)
+        .order("updated_at", { ascending: false })
+        .limit(limit)
+        .abortSignal(AbortSignal.timeout(TOOL_QUERY_TIMEOUT_MS)),
+    ]);
+    if (dueResult.error || unscheduledResult.error) {
+      throw new Error("Client follow-up list could not be loaded.");
+    }
+    const now = Date.now();
+    const due = (dueResult.data ?? []).map((row) => {
+      const followUpAt = Date.parse(String(row.next_follow_up_at));
+      return {
+        client_name: row.full_name,
+        company_name: row.company_name,
+        status: row.status,
+        next_follow_up_at: row.next_follow_up_at,
+        last_contacted_at: row.last_contacted_at,
+        urgency: followUpAt < now ? "overdue" : "upcoming",
+      };
+    });
+    const unscheduled = (unscheduledResult.data ?? []).map((row) => ({
+      client_name: row.full_name,
+      company_name: row.company_name,
+      status: row.status,
+      last_contacted_at: row.last_contacted_at,
+    }));
+    return {
+      window_days: days,
+      overdue_count: due.filter((row) => row.urgency === "overdue").length,
+      upcoming_count: due.filter((row) => row.urgency === "upcoming").length,
+      unscheduled_count: unscheduled.length,
+      due,
+      unscheduled,
+      requested_limit_per_group: limit,
+      may_be_truncated: due.length === limit || unscheduled.length === limit,
+      privacy: "Names, company names, statuses, and follow-up dates only. No contact details or notes are returned.",
+    };
+  }
+  if (key === "clients.detail") {
+    await requirePermission(userClient, "clients.view");
+    const clientName = boundedText(input.client_name, 160);
+    const { data, error } = await userClient
+      .from("clients")
+      .select("id,full_name,company_name,status,source,last_contacted_at,next_follow_up_at")
+      .eq("full_name", clientName)
+      .eq("is_archived", false)
+      .limit(2);
+    if (error) throw new Error("Client details could not be loaded.");
+    if (!data || data.length !== 1) {
+      throw new Error(data && data.length > 1
+        ? "More than one visible active client has this exact name."
+        : "No accessible active client matches this exact name.");
+    }
+    const client = data[0];
+    return {
+      client_name: client.full_name,
+      company_name: client.company_name,
+      status: client.status,
+      source: client.source,
+      last_contacted_at: client.last_contacted_at,
+      next_follow_up_at: client.next_follow_up_at,
+      privacy: "No phone, email, address, or notes are returned.",
+    };
+  }
+  if (key === "sales.opportunity.detail") {
+    await requirePermission(userClient, "sales.view");
+    const title = boundedText(input.opportunity_title, 180);
+    const { data, error } = await userClient
+      .from("sales_opportunities")
+      .select("title,stage,amount,currency,probability,expected_close_date,source")
+      .eq("title", title)
+      .limit(2);
+    if (error) throw new Error("Sales opportunity details could not be loaded.");
+    if (!data || data.length !== 1) {
+      throw new Error(data && data.length > 1
+        ? "More than one visible sales opportunity has this exact title."
+        : "No accessible sales opportunity matches this exact title.");
+    }
+    const opportunity = data[0];
+    return {
+      title: opportunity.title,
+      stage: opportunity.stage,
+      amount: Number(opportunity.amount),
+      currency: opportunity.currency,
+      probability: opportunity.probability,
+      expected_close_date: opportunity.expected_close_date,
+      source: opportunity.source,
+      privacy: "No client identifier, opportunity notes, or employee identity is returned.",
+    };
+  }
   if (key === "followups.suggest") {
     await requirePermission(userClient, "clients.view");
     const days = Number(input.days ?? 14);
     const limit = Number(input.limit ?? 500);
-    const summary = await executeTool(userClient, "clients.summary", { days, limit });
-    const followUps = isObject(summary.follow_ups) ? summary.follow_ups : {};
-    const overdue = Number(followUps.overdue ?? 0);
-    const upcoming = Number(followUps.upcoming ?? 0);
-    const unscheduled = Number(followUps.without_scheduled_date ?? 0);
-    const suggestions: string[] = [];
-    if (overdue > 0) suggestions.push("ابدأ بالمتابعات المتأخرة، ورتّبها حسب أقدم موعد متابعة.");
-    if (unscheduled > 0) suggestions.push("راجع العملاء النشطين بدون موعد متابعة وحدد لكل حالة خطوة وموعدًا واضحًا.");
-    if (upcoming > 0) suggestions.push("جهّز نقاط التواصل للمتابعات القادمة قبل موعدها.");
-    if (suggestions.length === 0) suggestions.push("لا تظهر متابعات متأخرة أو غير مجدولة ضمن البيانات المتاحة؛ حافظ على مواعيد المتابعة الحالية.");
+    const followUpList = await executeTool(userClient, "clients.followups", { days, limit: Math.min(limit, 100) });
+    const due = Array.isArray(followUpList.due) ? followUpList.due as JsonObject[] : [];
+    const unscheduled = Array.isArray(followUpList.unscheduled) ? followUpList.unscheduled as JsonObject[] : [];
+    const suggestions: JsonObject[] = [];
+    for (const client of due) {
+      suggestions.push({
+        client_name: client.client_name,
+        company_name: client.company_name,
+        urgency: client.urgency,
+        next_follow_up_at: client.next_follow_up_at,
+        recommended_action: client.urgency === "overdue"
+          ? "تواصل مع العميل في أقرب وقت وحدّث نتيجة المتابعة."
+          : "جهّز نقاط التواصل قبل موعد المتابعة.",
+      });
+    }
+    for (const client of unscheduled) {
+      suggestions.push({
+        client_name: client.client_name,
+        company_name: client.company_name,
+        urgency: "unscheduled",
+        recommended_action: "حدد موعد متابعة واضح وخطوة تالية مناسبة.",
+      });
+    }
     return {
-      follow_up_counts: followUps,
+      follow_up_counts: {
+        overdue: followUpList.overdue_count,
+        upcoming: followUpList.upcoming_count,
+        without_scheduled_date: followUpList.unscheduled_count,
+      },
       suggestions,
       requested_window_days: days,
-      may_be_truncated: summary.may_be_truncated === true,
+      may_be_truncated: followUpList.may_be_truncated === true,
       actions_taken: false,
-      privacy: "Suggestions are based on aggregate counts only. No client identities, contact details, or notes are returned, and no messages are sent.",
+      privacy: "Only RLS-visible client names, company names, and follow-up dates are returned. No contact details or notes are included, and no messages are sent.",
     };
   }
   if (key === "company.overview") {
