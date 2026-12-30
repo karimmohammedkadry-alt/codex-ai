@@ -23,9 +23,9 @@ The runtime is configured with JWT verification enabled. The Flutter client obta
 
 The Flutter repository does not query or mutate business tables directly, apart from reading the RLS-scoped Agent run history. Server-side permissions and scope checks remain authoritative. The UI restores pending approvals and queued, approved runs from this history after navigation or refresh.
 
-## Enabled tool surface currently present in Production
+## Production tool surface and feature-branch additions
 
-The database currently enables these five tool keys:
+Production currently enables these five tool keys:
 
 - `tasks.summary`
 - `projects.summary`
@@ -33,11 +33,18 @@ The database currently enables these five tool keys:
 - `sales.pipeline.summary`
 - `tasks.create`
 
-The `finance.cash.summary` database row remains disabled. The runtime registry does not expose it. The AI screen no longer loads Finance tables or reads/writes legacy `ai_action_logs`.
+The feature branch now adds two aggregate-only, read-only tools to the code-owned registry and runtime:
+
+- `tasks.analysis` — counts by status and priority, overdue open tasks, and upcoming due dates. It returns aggregates only, without task titles, descriptions, or assignee identities.
+- `projects.analysis` — counts by status and priority, overdue open projects, and upcoming due dates. It returns aggregates only, without project names, descriptions, or client identities.
+
+Two corresponding migrations are staged in this feature branch. They have **not** been applied to Production, so these two tools are not yet available to users there. Both require the existing `tasks.view` / `projects.view` permission respectively and are classified as low-risk, read-only tools.
+
+The `finance.cash.summary` database row remains disabled. The code-owned registry does not expose it. The AI screen no longer loads Finance tables or reads/writes legacy `ai_action_logs`.
 
 ## Remaining planned work
 
-The broader approved product scope contains 33 operational tasks plus general chat. The 14 logical tools previously mapped for that scope are not all implemented or enabled yet. The nine additional tool definitions/handlers, their exact permission and data-scope contracts, and the corresponding database configuration must be completed before the full task list can be represented as available.
+The broader approved product scope contains 33 operational tasks plus general chat. Seven of the 14 logical tool groups still need implementation or consolidation, with exact permission and data-scope contracts, server-side handlers, and database configuration. Some existing summary tools already cover parts of the requested workflows; do not create duplicate tools where a safe existing capability can be extended.
 
 Quotation data already has dedicated `sales_quotations` and `sales_quotation_items` tables. Future quotation drafting must reuse that schema rather than create a parallel quotation system.
 
