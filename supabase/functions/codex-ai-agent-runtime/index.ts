@@ -1086,8 +1086,8 @@ async function executeRun(
     .from("codex_ai_agent_runs").select("*").eq("id", runId).single();
   if (runError || !run) throw new Error("Agent run not found.");
   if (run.status !== "queued") throw new Error("Only queued Agent runs can execute.");
-  if (run.requested_by_uid !== userId) {
-    throw new Error("Only the run owner can execute this Agent run.");
+  if (run.requested_by_uid !== userId && !await permission(userClient, "ai.manage")) {
+    throw new Error("Only the run owner or an AI manager can execute this run.");
   }
   const { agent, tools: enabledTools } = await loadAgentAndTools(
     userClient, userId, String(run.agent_id),
