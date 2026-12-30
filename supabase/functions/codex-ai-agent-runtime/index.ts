@@ -1109,6 +1109,60 @@ async function executeTool(
       privacy: "No phone, email, address, or notes are returned.",
     };
   }
+  if (key === "tasks.blockers") {
+    await requirePermission(userClient, "tasks.view");
+    const limit = Number(input.limit ?? 300);
+    const { data: dependencies, error: dependencyError } = await userClient
+      .from("task_dependencies")
+      .select("task_id,depends_on_task_id,dependency_type")
+      .limit(limit)
+      .abortSignal(AbortSignal.timeout(TOOL_QUERY_TIMEOUT_MS));
+    if (dependencyError) throw new Error("Task dependency analysis could not be loaded.");
+    const edges = dependencies ?? [];
+    const taskIds = Array.from(new Set(edges.flatMap((edge) => [
+      String(edge.task_id),
+      String(edge.depends_on_task_id),
+    ])));
+    const { data: taskRows, error: taskError } = taskIds.length
+      ? await userClient.from("tasks")
+        .select("id,status,due_at")
+        .in("id", taskIds)
+        .abortSignal(AbortSignal.timeout(TOOL_QUERY_TIMEOUT_MS))
+      : { data: [], error: null };
+    if (taskError) throw new Error("Visible task states could not be loaded.");
+    const taskById = new Map((taskRows ?? []).map((task) => [String(task.id), task]));
+    const blockedTaskIds = new Set<string>();
+    const overdueBlockedIds = new Set<string>();
+    const byDependencyType: Record<string, number> = {};
+    let blockedEdges = 0;
+    const now = Date.now();
+    for (const edge of edges) {
+      const dependent = taskById.get(String(edge.task_id));
+      const prerequisite = taskById.get(String(edge.depends_on_task_id));
+      if (!dependent || !prerequisite) continue;
+      const prerequisiteStatus = String(prerequisite.status ?? "unknown").toLowerCase();
+      const dependentStatus = String(dependent.status ?? "unknown").toLowerCase();
+      if (["done", "completed", "cancelled"].includes(prerequisiteStatus) ||
+          ["done", "completed", "cancelled"].includes(dependentStatus)) continue;
+      blockedEdges++;
+      blockedTaskIds.add(String(dependent.id));
+      const dependencyType = String(edge.dependency_type ?? "unspecified");
+      byDependencyType[dependencyType] = (byDependencyType[dependencyType] ?? 0) + 1;
+      const dueAt = dependent.due_at ? Date.parse(String(dependent.due_at)) : Number.NaN;
+      if (Number.isFinite(dueAt) && dueAt < now) overdueBlockedIds.add(String(dependent.id));
+    }
+    return {
+      dependency_edges_loaded: edges.length,
+      blocked_dependency_edges: blockedEdges,
+      blocked_tasks: blockedTaskIds.size,
+      overdue_blocked_tasks: overdueBlockedIds.size,
+      by_dependency_type: byDependencyType,
+      requested_limit: limit,
+      may_be_truncated: edges.length === limit,
+      scope: "Only dependencies where both tasks are visible under the caller's task RLS are analyzed.",
+      privacy: "Aggregate blocker counts only. No task titles, descriptions, or employee identities are returned.",
+    };
+  }
   if (key === "sales.close_plan") {
     await requirePermission(userClient, "sales.view");
     const opportunity = await executeTool(userClient, "sales.opportunity.detail", {
