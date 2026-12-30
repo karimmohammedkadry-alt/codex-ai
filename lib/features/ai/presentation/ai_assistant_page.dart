@@ -621,6 +621,7 @@ class _RunHistoryCard extends StatelessWidget {
     final dateLabel = timestamp == null ? '' : '$day/$month/$year  $hour:$minute';
     final statusLabel = switch (status) {
       'succeeded' => 'اكتمل',
+      'partial' => 'اكتمل جزئيًا',
       'failed' => 'فشل',
       'cancelled' => 'اتلغى',
       'queued' => 'في الانتظار',
@@ -630,6 +631,7 @@ class _RunHistoryCard extends StatelessWidget {
     };
     final statusColor = switch (status) {
       'succeeded' => Colors.green.shade700,
+      'partial' => Colors.orange.shade800,
       'failed' => Theme.of(context).colorScheme.error,
       'cancelled' => Colors.grey.shade700,
       'awaiting_approval' => Colors.orange.shade800,
