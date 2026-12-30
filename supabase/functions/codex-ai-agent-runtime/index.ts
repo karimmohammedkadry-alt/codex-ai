@@ -1109,6 +1109,64 @@ async function executeTool(
       privacy: "No phone, email, address, or notes are returned.",
     };
   }
+  if (key === "sales.close_plan") {
+    await requirePermission(userClient, "sales.view");
+    const opportunity = await executeTool(userClient, "sales.opportunity.detail", {
+      opportunity_title: input.opportunity_title,
+    });
+    const stage = String(opportunity.stage ?? "").toLowerCase();
+    const probability = Number(opportunity.probability ?? 0);
+    const closeDate = opportunity.expected_close_date
+      ? Date.parse(String(opportunity.expected_close_date) + "T23:59:59Z")
+      : Number.NaN;
+    const actions: string[] = [];
+    let nextStep = "راجع آخر تواصل مع العميل وحدد خطوة تالية بموعد واضح.";
+    if (stage.includes("lead")) {
+      actions.push("تأكد من احتياج العميل ومدى ملاءمة الخدمة له.");
+      actions.push("حدد صاحب قرار الشراء والميزانية والإطار الزمني.");
+      actions.push("اتفق على مكالمة اكتشاف قصيرة وحدد مخرجها.");
+      nextStep = "تأهيل العميل وتحديد موعد اكتشاف الاحتياج.";
+    } else if (stage.includes("qualif")) {
+      actions.push("ثبّت نطاق العمل والمتطلبات الأساسية.");
+      actions.push("أكد الميزانية وصاحب القرار والموعد المتوقع.");
+      actions.push("جهّز عرضًا مناسبًا للاحتياج بدل عرض عام.");
+      nextStep = "تأكيد النطاق والميزانية قبل إرسال العرض.";
+    } else if (stage.includes("proposal") || stage.includes("quote")) {
+      actions.push("تأكد أن العميل استلم العرض وفهم البنود.");
+      actions.push("حدد جلسة لمراجعة العرض والأسئلة والاعتراضات.");
+      actions.push("اتفق على تاريخ واضح لقرار العميل.");
+      nextStep = "متابعة العرض وتحديد موعد قرار واضح.";
+    } else if (stage.includes("negotiat")) {
+      actions.push("حدد الاعتراض الرئيسي: السعر أو النطاق أو التوقيت.");
+      actions.push("اعرض بدائل واضحة دون تغيير السعر أو النطاق تلقائيًا.");
+      actions.push("أكد شروط الدفع والتسليم وصلاحية العرض.");
+      actions.push("اطلب قرارًا صريحًا أو موعدًا نهائيًا للقرار.");
+      nextStep = "حل الاعتراض الأساسي والاتفاق على شروط الإغلاق.";
+    } else if (stage.includes("won") || stage.includes("lost")) {
+      return {
+        opportunity,
+        next_step: stage.includes("won") ? "الفرصة مغلقة بالفعل؛ انتقل للتسليم والمتابعة." : "الفرصة مغلقة كخسارة؛ وثّق سبب الخسارة قبل إعادة الاستهداف.",
+        recommended_actions: [],
+        actions_taken: false,
+      };
+    } else {
+      actions.push("راجع آخر تحديث للفرصة والمرحلة الحالية.");
+      actions.push("حدد العائق الحقيقي والقرار المطلوب من العميل.");
+      actions.push("سجل خطوة تالية وموعد متابعة محدد.");
+    }
+    const riskFlags: string[] = [];
+    if (probability < 30) riskFlags.push("احتمالية الإغلاق منخفضة؛ راجع التأهيل والاحتياج.");
+    if (!Number.isFinite(closeDate)) riskFlags.push("لا يوجد تاريخ إغلاق متوقع مسجل.");
+    else if (closeDate < Date.now()) riskFlags.push("تاريخ الإغلاق المتوقع عدى؛ حدّث التوقع بعد التواصل.");
+    return {
+      opportunity,
+      next_step: nextStep,
+      recommended_actions: actions,
+      risk_flags: riskFlags,
+      actions_taken: false,
+      privacy: "Recommendations only. No opportunity fields are modified and no client is contacted.",
+    };
+  }
   if (key === "sales.opportunity.detail") {
     await requirePermission(userClient, "sales.view");
     const title = boundedText(input.opportunity_title, 180);
