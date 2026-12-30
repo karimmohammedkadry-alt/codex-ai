@@ -45,7 +45,7 @@ The `finance.cash.summary` database row remains disabled. The code-owned registr
 
 ## Remaining planned work
 
-The broader approved product scope contains 33 operational tasks plus general chat. Six of the 14 logical tool groups still need implementation or consolidation, with exact permission and data-scope contracts, server-side handlers, and database configuration. Some existing summary tools already cover parts of the requested workflows; do not create duplicate tools where a safe existing capability can be extended.
+The broader approved product scope contains 33 operational tasks plus general chat. Nine of the 14 logical tool groups still need implementation or consolidation, with exact permission and data-scope contracts, server-side handlers, and database configuration. Some existing summary tools already cover parts of the requested workflows; do not create duplicate tools where a safe existing capability can be extended.
 
 Quotation data already has dedicated `sales_quotations` and `sales_quotation_items` tables. Future quotation drafting must reuse that schema rather than create a parallel quotation system.
 
