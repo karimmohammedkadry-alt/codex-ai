@@ -84,12 +84,13 @@ class AiAgentRepository {
   }
 
   Future<Map<String, dynamic>> _invoke(Map<String, dynamic> body) async {
-    final response = await _client.functions.invoke(
-      'codex-ai-agent-runtime',
-      body: body,
-    );
+    try {
+      final response = await _client.functions.invoke(
+        'codex-ai-agent-runtime',
+        body: body,
+      );
 
-    final raw = response.data;
+      final raw = response.data;
     final Map<String, dynamic> data;
     if (raw is Map) {
       data = Map<String, dynamic>.from(raw);
@@ -103,12 +104,24 @@ class AiAgentRepository {
       data = <String, dynamic>{};
     }
 
-    if (response.status < 200 || response.status >= 300) {
+      if (response.status < 200 || response.status >= 300) {
+        throw AiAgentException(
+          data['error']?.toString() ?? 'تعذر تنفيذ طلب المساعد.',
+          code: data['code']?.toString(),
+        );
+      }
+      return data;
+    } on FunctionException catch (error) {
+      final details = error.details;
+      if (details is Map) {
+        throw AiAgentException(
+          details['error']?.toString() ?? 'تعذر تنفيذ طلب المساعد.',
+          code: details['code']?.toString(),
+        );
+      }
       throw AiAgentException(
-        (data['error'] as String?) ?? 'تعذر تنفيذ طلب المساعد.',
-        code: data['code'] as String?,
+        'تعذر تنفيذ طلب المساعد (${error.status}).',
       );
     }
-    return data;
   }
 }
