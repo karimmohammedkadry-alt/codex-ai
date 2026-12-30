@@ -904,6 +904,118 @@ async function executeTool(
   key: string,
   input: JsonObject,
 ): Promise<JsonObject> {
+  if (key === "goals.review") {
+    await requirePermission(userClient, "targets.view");
+    const periodType = typeof input.period_type === "string" ? input.period_type.trim() : "monthly";
+    const limit = Number(input.limit ?? 300);
+    const today = new Date().toISOString().slice(0, 10);
+    const { data, error } = await userClient
+      .from("employee_targets")
+      .select("department_key,metric_key,metric_label,period_type,period_start,period_end,target_value,actual_value,unit")
+      .eq("period_type", periodType)
+      .lte("period_start", today)
+      .gte("period_end", today)
+      .limit(limit)
+      .abortSignal(AbortSignal.timeout(TOOL_QUERY_TIMEOUT_MS));
+    if (error) throw new Error("Goal review could not be loaded.");
+    const rows = data ?? [];
+    const groups = new Map<string, {
+      department: string;
+      metric_key: string;
+      metric_label: string;
+      unit: string;
+      target_total: number;
+      actual_total: number;
+      target_rows: number;
+    }>();
+    for (const row of rows) {
+      const department = String(row.department_key ?? "general");
+      const metricKey = String(row.metric_key ?? "unknown");
+      const unit = String(row.unit ?? "");
+      const groupKey = department + "::" + metricKey + "::" + unit;
+      const aggregate = groups.get(groupKey) ?? {
+        department,
+        metric_key: metricKey,
+        metric_label: String(row.metric_label ?? metricKey),
+        unit,
+        target_total: 0,
+        actual_total: 0,
+        target_rows: 0,
+      };
+      aggregate.target_total += Number(row.target_value ?? 0);
+      aggregate.actual_total += Number(row.actual_value ?? 0);
+      aggregate.target_rows++;
+      groups.set(groupKey, aggregate);
+    }
+    const targets = Array.from(groups.values()).map((target) => ({
+      ...target,
+      achievement_percent: target.target_total > 0
+        ? Math.round((target.actual_total / target.target_total) * 10000) / 100
+        : null,
+      remaining: Math.max(0, target.target_total - target.actual_total),
+    }));
+    return {
+      period_type: periodType,
+      target_rows: rows.length,
+      requested_limit: limit,
+      may_be_truncated: rows.length === limit,
+      targets,
+      scope: await permission(userClient, "reports.view_all")
+        ? "All target rows allowed by current RLS."
+        : "Only target rows visible to the signed-in employee under current RLS.",
+      privacy: "Aggregated by department, metric, and unit only. No employee identities or notes are returned.",
+    };
+  }
+  if (key === "reports.generate") {
+    await requirePermission(userClient, "reports.view");
+    const days = Number(input.due_within_days ?? 14);
+    const limit = Number(input.limit ?? 150);
+    const overview = await executeTool(userClient, "company.overview", {
+      due_within_days: days,
+      limit,
+    });
+    const productivity = await permission(userClient, "tasks.view")
+      ? await executeTool(userClient, "productivity.analysis", { limit })
+      : null;
+    const goals = await permission(userClient, "targets.view")
+      ? await executeTool(userClient, "goals.review", { period_type: "monthly", limit })
+      : null;
+    return {
+      report_type: "operational_snapshot",
+      generated_at: new Date().toISOString(),
+      sections: {
+        company_overview: overview,
+        task_productivity: productivity,
+        goal_review: goals,
+      },
+      persistence: "not_saved",
+      delivery: "not_sent",
+      scope: "Generated on demand from the signed-in user's permitted modules and row-level security.",
+    };
+  }
+  if (key === "followups.suggest") {
+    await requirePermission(userClient, "clients.view");
+    const days = Number(input.days ?? 14);
+    const limit = Number(input.limit ?? 500);
+    const summary = await executeTool(userClient, "clients.summary", { days, limit });
+    const followUps = isObject(summary.follow_ups) ? summary.follow_ups : {};
+    const overdue = Number(followUps.overdue ?? 0);
+    const upcoming = Number(followUps.upcoming_within_days ?? 0);
+    const unscheduled = Number(followUps.without_scheduled_follow_up ?? 0);
+    const suggestions: string[] = [];
+    if (overdue > 0) suggestions.push("ابدأ بالمتابعات المتأخرة، ورتّبها حسب أقدم موعد متابعة.");
+    if (unscheduled > 0) suggestions.push("راجع العملاء النشطين بدون موعد متابعة وحدد لكل حالة خطوة وموعدًا واضحًا.");
+    if (upcoming > 0) suggestions.push("جهّز نقاط التواصل للمتابعات القادمة قبل موعدها.");
+    if (suggestions.length === 0) suggestions.push("لا تظهر متابعات متأخرة أو غير مجدولة ضمن البيانات المتاحة؛ حافظ على مواعيد المتابعة الحالية.");
+    return {
+      follow_up_counts: followUps,
+      suggestions,
+      requested_window_days: days,
+      may_be_truncated: summary.may_be_truncated === true,
+      actions_taken: false,
+      privacy: "Suggestions are based on aggregate counts only. No client identities, contact details, or notes are returned, and no messages are sent.",
+    };
+  }
   if (key === "company.overview") {
     await requirePermission(userClient, "ai.view");
     const days = Number(input.due_within_days ?? 14);
