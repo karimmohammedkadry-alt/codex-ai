@@ -61,6 +61,7 @@ The `finance.cash.summary` database row remains disabled. The code-owned registr
 ## Current capability boundaries
 
 - Tool execution currently returns structured data to the Flutter screen; a second provider pass that turns tool results into a narrative analysis has not been added.
+- If one or more tool calls succeed and a later call fails, the run is marked `partial` and stores the completed results; successful writes are not rolled back. This state requires the matching branch migration before rollout.
 - Client follow-up lookup returns RLS-visible names and dates, and `followups.suggest` now includes Arabic and English message drafts. Drafts are never sent; scheduled reminders and notifications are still not created.
 - Reports are generated on demand only. Weekly/daily scheduling remains unavailable while the AI worker and Cron jobs are paused.
 - Team performance and productivity are current-period/current-snapshot views; historical trend analysis and period-over-period comparisons are not yet implemented.
