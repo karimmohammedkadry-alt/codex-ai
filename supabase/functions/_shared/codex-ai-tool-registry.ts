@@ -258,7 +258,7 @@ const definitions: Record<string, CodexToolDefinition> = {
   "quotes.draft": {
     key: "quotes.draft",
     description: "Create a draft-only sales quotation for one uniquely matched client using the existing atomic quotation RPC. Never send, accept, or issue the quotation. Requires sales.manage or sales.create_own plus clients.view and always requires human approval.",
-    permissionKey: "sales.manage",
+    permissionKey: "ai.view",
     risk: "high",
     approvalRequired: true,
     inputSchema: {
