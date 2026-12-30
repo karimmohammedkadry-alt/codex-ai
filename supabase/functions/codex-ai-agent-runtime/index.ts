@@ -947,6 +947,19 @@ async function executeTool(
   key: string,
   input: JsonObject,
 ): Promise<JsonObject> {
+  if (key === "sales.team_performance") {
+    await requirePermission(userClient, "sales.manage");
+    const days = Number(input.period_days ?? 30);
+    const limit = Number(input.limit ?? 100);
+    const { data, error } = await userClient.rpc("codex_ai_sales_team_performance", {
+      p_period_days: days,
+      p_limit: limit,
+    });
+    if (error || !isObject(data)) {
+      throw new Error("Sales team performance could not be loaded.");
+    }
+    return data;
+  }
   if (key === "performance.compare_periods") {
     const days = Number(input.period_days ?? 30);
     const limit = Number(input.limit ?? 500);
