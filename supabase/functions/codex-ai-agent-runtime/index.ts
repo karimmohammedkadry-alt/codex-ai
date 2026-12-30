@@ -943,7 +943,7 @@ async function executeTool(
   if (key === "goals.review") {
     await requirePermission(userClient, "targets.view");
     const periodType = typeof input.period_type === "string" ? input.period_type.trim() : "monthly";
-    const limit = Number(input.limit ?? 100);
+    const limit = Number(input.limit ?? 300);
     const today = new Date().toISOString().slice(0, 10);
     const { data, error } = await userClient
       .from("employee_targets")
@@ -1111,7 +1111,7 @@ async function executeTool(
   }
   if (key === "tasks.blockers") {
     await requirePermission(userClient, "tasks.view");
-    const limit = Number(input.limit ?? 300);
+    const limit = Number(input.limit ?? 100);
     const { data: dependencies, error: dependencyError } = await userClient
       .from("task_dependencies")
       .select("task_id,depends_on_task_id,dependency_type")
