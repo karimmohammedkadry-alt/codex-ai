@@ -65,6 +65,7 @@ The `finance.cash.summary` database row remains disabled. The code-owned registr
 - Client follow-up lookup returns RLS-visible names and dates, and `followups.suggest` now includes Arabic and English message drafts. Drafts are never sent; scheduled reminders and notifications are still not created.
 - Reports are generated on demand only. Weekly/daily scheduling remains unavailable while the AI worker and Cron jobs are paused.
 - Team performance and productivity are current-period/current-snapshot views; historical trend analysis and period-over-period comparisons are not yet implemented.
+- Team workload now includes employee-level task counts and overdue/urgent load for authorized Managers and Owners. It does not automatically reassign tasks or infer employee capacity from task counts.
 - Task blocker analysis detects unresolved dependency links only; it cannot infer the real-world reason for a delay when that reason is not stored in structured data.
 - Sales close plans are stage-aware operational templates, not a second AI-generated analysis pass.
 - Individual Sales-rep performance, automatic opportunity discovery, and workload-balancing recommendations are not yet implemented; current Sales analysis covers existing RLS-visible opportunities and aggregate pipeline data. Arabic/English follow-up message drafts are available.
