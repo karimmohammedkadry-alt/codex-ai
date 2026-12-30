@@ -37,14 +37,15 @@ The feature branch now adds two aggregate-only, read-only tools to the code-owne
 
 - `tasks.analysis` — counts by status and priority, overdue open tasks, and upcoming due dates. It returns aggregates only, without task titles, descriptions, or assignee identities.
 - `projects.analysis` — counts by status and priority, overdue open projects, and upcoming due dates. It returns aggregates only, without project names, descriptions, or client identities.
+- `sales.pipeline.analysis` — counts by stage, pipeline value and probability-weighted value by currency, and expected closing-date aggregates. Won/lost opportunities are excluded; currencies are never combined.
 
-Two corresponding migrations are staged in this feature branch. They have **not** been applied to Production, so these two tools are not yet available to users there. Both require the existing `tasks.view` / `projects.view` permission respectively and are classified as low-risk, read-only tools.
+Three corresponding migrations are staged in this feature branch. They have **not** been applied to Production, so these tools are not yet available to users there. They require the existing `tasks.view`, `projects.view`, and `sales.view` permissions respectively and are classified as low-risk, read-only tools.
 
 The `finance.cash.summary` database row remains disabled. The code-owned registry does not expose it. The AI screen no longer loads Finance tables or reads/writes legacy `ai_action_logs`.
 
 ## Remaining planned work
 
-The broader approved product scope contains 33 operational tasks plus general chat. Seven of the 14 logical tool groups still need implementation or consolidation, with exact permission and data-scope contracts, server-side handlers, and database configuration. Some existing summary tools already cover parts of the requested workflows; do not create duplicate tools where a safe existing capability can be extended.
+The broader approved product scope contains 33 operational tasks plus general chat. Six of the 14 logical tool groups still need implementation or consolidation, with exact permission and data-scope contracts, server-side handlers, and database configuration. Some existing summary tools already cover parts of the requested workflows; do not create duplicate tools where a safe existing capability can be extended.
 
 Quotation data already has dedicated `sales_quotations` and `sales_quotation_items` tables. Future quotation drafting must reuse that schema rather than create a parallel quotation system.
 
