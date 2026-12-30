@@ -33,7 +33,7 @@ Production currently enables these five tool keys:
 - `sales.pipeline.summary`
 - `tasks.create`
 
-The feature branch now adds ten read-only tools plus three approval-gated write tools to the code-owned registry and runtime:
+The feature branch now adds thirteen read-only tools plus three approval-gated write tools to the code-owned registry and runtime:
 
 - `tasks.analysis` — counts by status and priority, overdue open tasks, and upcoming due dates. It returns aggregates only, without task titles, descriptions, or assignee identities.
 - `projects.analysis` — counts by status and priority, overdue open projects, and upcoming due dates. It returns aggregates only, without project names, descriptions, or client identities.
@@ -48,8 +48,11 @@ The feature branch now adds ten read-only tools plus three approval-gated write 
 - `quotes.draft` — creates a draft-only quotation through the existing atomic `create_codex_sales_quotation` RPC after human approval. The client must uniquely match a name visible under RLS, and approval must come from a different authorized user; it never sends or accepts a quote.
 - `project.task_breakdown` — creates up to 20 tasks linked to one accessible project through a dedicated atomic, approval-gated RPC. Tasks are assigned to the requester only, and approval must come from a different authorized user.
 - `tasks.create_for_team` — creates a task assigned to an active employee through a dedicated atomic RPC. Owners can assign company-wide; Managers are restricted to their own department; Employees cannot use it. A different authorized user must approve.
+- `clients.followups` — lists overdue, upcoming, and unscheduled clients visible under client RLS, with names and dates only.
+- `clients.detail` — minimal individual client profile under RLS, excluding contact details and notes.
+- `sales.opportunity.detail` — minimal opportunity detail under sales RLS, excluding client identifiers, notes, and employee identities.
 
-Thirteen corresponding migrations are staged in this feature branch. They have **not** been applied to Production, so these tools are not yet available to users there. They require the existing `tasks.view`, `projects.view`, and `sales.view` permissions for the first three tools, plus `tasks.manage_team` and `reports.view_all` for team workload and performance respectively. Team workload additionally rechecks `tasks.view` at execution. The ten analytics tools are low-risk and read-only; quotation drafting, project task breakdown, and team task assignment are high-risk write tools and require independent human approval.
+Sixteen corresponding migrations are staged in this feature branch. They have **not** been applied to Production, so these tools are not yet available to users there. They require the existing `tasks.view`, `projects.view`, and `sales.view` permissions for the first three tools, plus `tasks.manage_team` and `reports.view_all` for team workload and performance respectively. Team workload additionally rechecks `tasks.view` at execution. The thirteen read-only analysis and lookup tools are low-risk; quotation drafting, project task breakdown, and team task assignment are high-risk write tools and require independent human approval.
 
 The `finance.cash.summary` database row remains disabled. The code-owned registry does not expose it. The AI screen no longer loads Finance tables or reads/writes legacy `ai_action_logs`.
 
