@@ -55,7 +55,7 @@ The feature branch now adds seventeen read-only tools plus four approval-gated w
 - `sales.close_plan` — stage-aware suggested next steps for a visible opportunity; it never changes the deal or contacts the client.
 - `tasks.blockers` — detects incomplete task dependencies and overdue blocked tasks using only dependency edges and tasks visible under current RLS.
 
-Twenty-three corresponding migrations are staged in this feature branch. They have **not** been applied to Production, so these tools are not yet available to users there. They require the existing `tasks.view`, `projects.view`, and `sales.view` permissions for the first three tools, plus `tasks.manage_team` and `reports.view_all` for team workload and performance respectively. Team workload additionally rechecks `tasks.view` at execution. The nineteen read-only analysis and lookup tools are low-risk; task creation for self, team task assignment, team task reassignment, project task breakdown, and quotation drafting are high-risk write tools and require independent human approval.
+Twenty-four corresponding AI migrations are staged in this feature branch. They have **not** been applied to Production, so these tools are not yet available to users there. They require the existing `tasks.view`, `projects.view`, and `sales.view` permissions for the first three tools, plus `tasks.manage_team` and `reports.view_all` for team workload and performance respectively. Team workload additionally rechecks `tasks.view` at execution. The twenty-one read-only analysis and lookup tools are low-risk; task creation for self, team task assignment, team task reassignment, project task breakdown, and quotation drafting are high-risk write tools and require independent human approval.
 
 The `finance.cash.summary` database row remains disabled. The code-owned registry does not expose it. The AI screen no longer loads Finance tables or reads/writes legacy `ai_action_logs`.
 
@@ -76,7 +76,7 @@ The `finance.cash.summary` database row remains disabled. The code-owned registr
 
 ## Remaining operational gaps
 
-The current tool surface does not yet complete every one of the 33 requested user-facing workflows. The following need separate implementation before claiming full operational coverage:
+The current code-owned registry contains 26 tool keys: 21 read-only tools and five approval-gated write tools. The current tool surface does not yet complete every one of the 33 requested user-facing workflows. The following need separate implementation before claiming full operational coverage:
 
 - Scheduled client reminders/notifications and delivery scheduling; Arabic/English follow-up message drafts are available but remain manual.
 - Automatic workload balancing and batch reassignment remain unavailable; a single uniquely matched task can now be reassigned after independent approval.
