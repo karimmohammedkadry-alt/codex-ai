@@ -1,6 +1,9 @@
 -- Read-only, aggregate sales-rep performance for Owners and Sales Managers.
 -- Branch-only: do not apply to Production until rollout approval.
 
+create index if not exists sales_activities_performer_timeline_idx
+  on public.sales_activities(performed_by_uid, occurred_at desc);
+
 create or replace function public.codex_ai_sales_team_performance(
   p_period_days integer default 30,
   p_limit integer default 100
