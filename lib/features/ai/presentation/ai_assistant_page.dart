@@ -328,7 +328,7 @@ class _AiAssistantPageState extends ConsumerState<AiAssistantPage> {
       if (item is! Map) return item.toString();
       final tool = item['tool_key']?.toString() ?? 'نتيجة';
       final output = item['output'];
-      final encodedOutput = const JsonEncoder.withIndent('  ').convert(output ?? item);
+      final encodedOutput = JsonEncoder.withIndent('  ').convert(output ?? item);
       return '$tool\n$encodedOutput';
     }).join('\n\n');
     return [if (summary != null && summary.isNotEmpty) summary, details].join('\n\n');
