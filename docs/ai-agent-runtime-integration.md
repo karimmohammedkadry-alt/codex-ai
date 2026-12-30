@@ -64,6 +64,8 @@ The `finance.cash.summary` database row remains disabled. The code-owned registr
 - Client follow-up lookup returns RLS-visible names and dates, but does not create scheduled reminders, notifications, WhatsApp messages, or emails.
 - Reports are generated on demand only. Weekly/daily scheduling remains unavailable while the AI worker and Cron jobs are paused.
 - Team performance and productivity are current-period/current-snapshot views; historical trend analysis and period-over-period comparisons are not yet implemented.
+- Task blocker analysis detects unresolved dependency links only; it cannot infer the real-world reason for a delay when that reason is not stored in structured data.
+- Sales close plans are stage-aware operational templates, not a second AI-generated analysis pass.
 - Client and opportunity detail tools intentionally omit contact details, notes, and employee identities.
 - Employee task assignment is limited to Owners company-wide and Managers within their own department. Employees can create tasks for themselves; project breakdown tasks are assigned to the requester.
 
