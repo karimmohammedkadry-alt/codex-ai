@@ -2207,11 +2207,26 @@ async function executeRun(
     if (finishRunError || !finishedRun) throw new Error("Unable to finalize Agent run because its state changed.");
     return { status: "succeeded", results };
   } catch (error) {
-    const partial = results.length > 0;
+    // Recover successful RPC-backed writes from persisted tool-call state too.
+    // A heartbeat failure can happen after an atomic RPC committed its result
+    // but before this process appended that result to the in-memory array.
+    const { data: persistedCalls } = await adminClient
+      .from("codex_ai_agent_tool_calls")
+      .select("tool_key,output_summary")
+      .eq("run_id", runId)
+      .eq("status", "succeeded")
+      .order("created_at");
+    const persistedResults = (persistedCalls ?? []).map((call) => ({
+      tool_key: String(call.tool_key),
+      status: "succeeded",
+      output: boundedText(call.output_summary, 3000),
+    }));
+    const completedResults = persistedResults.length > 0 ? persistedResults : results;
+    const partial = completedResults.length > 0;
     const partialSummary = partial
       ? JSON.stringify({
         partial_execution: true,
-        completed_tool_calls: results.map((result) => ({
+        completed_tool_calls: completedResults.map((result) => ({
           tool_key: result.tool_key,
           status: result.status,
           output: result.output,
