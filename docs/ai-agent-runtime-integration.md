@@ -33,7 +33,7 @@ Production currently enables these five tool keys:
 - `sales.pipeline.summary`
 - `tasks.create`
 
-The feature branch now adds thirteen read-only tools plus three approval-gated write tools to the code-owned registry and runtime:
+The feature branch now adds fourteen read-only tools plus three approval-gated write tools to the code-owned registry and runtime:
 
 - `tasks.analysis` — counts by status and priority, overdue open tasks, and upcoming due dates. It returns aggregates only, without task titles, descriptions, or assignee identities.
 - `projects.analysis` — counts by status and priority, overdue open projects, and upcoming due dates. It returns aggregates only, without project names, descriptions, or client identities.
@@ -51,8 +51,9 @@ The feature branch now adds thirteen read-only tools plus three approval-gated w
 - `clients.followups` — lists overdue, upcoming, and unscheduled clients visible under client RLS, with names and dates only.
 - `clients.detail` — minimal individual client profile under RLS, excluding contact details and notes.
 - `sales.opportunity.detail` — minimal opportunity detail under sales RLS, excluding client identifiers, notes, and employee identities.
+- `sales.close_plan` — stage-aware suggested next steps for a visible opportunity; it never changes the deal or contacts the client.
 
-Sixteen corresponding migrations are staged in this feature branch. They have **not** been applied to Production, so these tools are not yet available to users there. They require the existing `tasks.view`, `projects.view`, and `sales.view` permissions for the first three tools, plus `tasks.manage_team` and `reports.view_all` for team workload and performance respectively. Team workload additionally rechecks `tasks.view` at execution. The thirteen read-only analysis and lookup tools are low-risk; quotation drafting, project task breakdown, and team task assignment are high-risk write tools and require independent human approval.
+Seventeen corresponding migrations are staged in this feature branch. They have **not** been applied to Production, so these tools are not yet available to users there. They require the existing `tasks.view`, `projects.view`, and `sales.view` permissions for the first three tools, plus `tasks.manage_team` and `reports.view_all` for team workload and performance respectively. Team workload additionally rechecks `tasks.view` at execution. The fourteen read-only analysis and lookup tools are low-risk; quotation drafting, project task breakdown, and team task assignment are high-risk write tools and require independent human approval.
 
 The `finance.cash.summary` database row remains disabled. The code-owned registry does not expose it. The AI screen no longer loads Finance tables or reads/writes legacy `ai_action_logs`.
 
