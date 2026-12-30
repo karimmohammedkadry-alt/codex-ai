@@ -34,6 +34,23 @@ class AiAgentRepository {
     return Map<String, dynamic>.from(row);
   }
 
+
+  /// Loads only runs visible under the caller's RLS policies:
+  /// own runs for employees, and the wider review scope for AI managers.
+  Future<List<Map<String, dynamic>>> loadRecentRuns({int limit = 25}) async {
+    final rows = await _client
+        .from('codex_ai_agent_runs')
+        .select(
+          'id,status,input_summary,output_summary,error_message,created_at,'
+          'finished_at,approval_required,requested_by_uid,tool_trace',
+        )
+        .order('created_at', ascending: false)
+        .limit(limit);
+    return rows
+        .map((row) => Map<String, dynamic>.from(row))
+        .toList(growable: false);
+  }
+
   Future<Map<String, dynamic>> plan({
     required String agentId,
     required String prompt,
