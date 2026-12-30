@@ -2170,6 +2170,23 @@ async function executeRun(
         continue;
       }
 
+      if (call.tool_key === "tasks.reassign_for_team") {
+        const { data: output, error: reassignmentError } = await userClient.rpc(
+          "execute_codex_ai_agent_team_task_reassign",
+          {
+            p_run_id: runId,
+            p_tool_call_id: call.id,
+            p_input: validation.value,
+          },
+        );
+        if (reassignmentError || !isObject(output)) {
+          throw new Error(reassignmentError?.message ?? "The team task could not be reassigned.");
+        }
+        await heartbeatRun(adminClient, runId);
+        results.push({ tool_key: call.tool_key, status: "succeeded", output });
+        continue;
+      }
+
       if (call.tool_key === "tasks.create_for_team") {
         const { data: output, error: taskError } = await userClient.rpc(
           "execute_codex_ai_agent_team_task_create",
