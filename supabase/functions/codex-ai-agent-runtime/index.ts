@@ -1264,6 +1264,13 @@ async function executeTool(
         recommended_action: client.urgency === "overdue"
           ? "تواصل مع العميل في أقرب وقت وحدّث نتيجة المتابعة."
           : "جهّز نقاط التواصل قبل موعد المتابعة.",
+        message_draft_ar: client.urgency === "overdue"
+          ? `أهلًا أستاذ/ة ${String(client.client_name ?? "").trim()}، بنرجع لحضرتك بخصوص تواصلنا السابق. حابين نعرف إذا في أي تحديث أو استفسار نقدر نساعد فيه. يناسب حضرتك نحدد وقت مناسب للتواصل؟`
+          : `أهلًا أستاذ/ة ${String(client.client_name ?? "").trim()}، بنأكد مع حضرتك موعد متابعتنا المتفق عليه. لو في أي نقاط تحب نجهزها قبل التواصل، ابعتها لنا وهنكون جاهزين.`,
+        message_draft_en: client.urgency === "overdue"
+          ? `Hello ${String(client.client_name ?? "").trim()}, we're following up on our previous conversation. Please let us know if you have any updates or questions we can help with. Would a suitable time to reconnect work for you?`
+          : `Hello ${String(client.client_name ?? "").trim()}, this is a quick confirmation of our planned follow-up. If there are any points you'd like us to prepare, please let us know.`,
+        message_status: "draft_only",
       });
     }
     for (const client of unscheduled) {
@@ -1272,6 +1279,9 @@ async function executeTool(
         company_name: client.company_name,
         urgency: "unscheduled",
         recommended_action: "حدد موعد متابعة واضح وخطوة تالية مناسبة.",
+        message_draft_ar: `أهلًا أستاذ/ة ${String(client.client_name ?? "").trim()}، حابين نتابع مع حضرتك ونشوف أنسب وقت للتواصل ومناقشة الخطوة الجاية. يناسب حضرتك نحدد موعد؟`,
+        message_draft_en: `Hello ${String(client.client_name ?? "").trim()}, we'd like to reconnect and discuss the next step. Would you be available to schedule a suitable time?`,
+        message_status: "draft_only",
       });
     }
     return {
