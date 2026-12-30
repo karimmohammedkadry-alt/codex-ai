@@ -121,6 +121,11 @@ async function requireToolPermission(
   toolKey: string,
   permissionKey: string,
 ): Promise<void> {
+  if (toolKey === "sales.opportunities.discover") {
+    await requirePermission(userClient, "clients.view");
+    await requirePermission(userClient, permissionKey);
+    return;
+  }
   if (toolKey === "quotes.draft") {
     const canManageSales = await permission(userClient, "sales.manage");
     const canCreateOwnSales = await permission(userClient, "sales.create_own");
@@ -220,6 +225,8 @@ async function loadAgentAndTools(
     if (tool.permission_key !== definition.permissionKey) {
       throw new Error(`Tool permission mismatch: ${tool.tool_key}`);
     }
+    if (tool.tool_key === "sales.opportunities.discover" &&
+        !await permission(userClient, "clients.view")) continue;
     if (tool.tool_key === "quotes.draft") {
       const canManageSales = await permission(userClient, "sales.manage");
       const canCreateOwnSales = await permission(userClient, "sales.create_own");
@@ -940,6 +947,160 @@ async function executeTool(
   key: string,
   input: JsonObject,
 ): Promise<JsonObject> {
+  if (key === "performance.compare_periods") {
+    const days = Number(input.period_days ?? 30);
+    const limit = Number(input.limit ?? 500);
+    const now = new Date();
+    const currentStart = new Date(now.getTime() - days * 86400000);
+    const previousStart = new Date(now.getTime() - days * 2 * 86400000);
+    const iso = (date: Date) => date.toISOString();
+    const currentFrom = iso(currentStart);
+    const previousFrom = iso(previousStart);
+    const currentTo = iso(now);
+    const canTasks = await permission(userClient, "tasks.view");
+    const canProjects = await permission(userClient, "projects.view");
+    const canSales = await permission(userClient, "sales.view");
+    const period = {
+      tasks_created: 0,
+      tasks_completed: 0,
+      projects_created: 0,
+      opportunities_created: 0,
+      sales_activities: 0,
+      sales_activity_types: {} as Record<string, number>,
+    };
+    const previous = { ...period, sales_activity_types: {} as Record<string, number> };
+    let mayBeTruncated = false;
+    if (canTasks) {
+      const [currentCreated, previousCreated, currentCompleted, previousCompleted] = await Promise.all([
+        userClient.from("tasks").select("id").gte("created_at", currentFrom).lt("created_at", currentTo).limit(limit),
+        userClient.from("tasks").select("id").gte("created_at", previousFrom).lt("created_at", currentFrom).limit(limit),
+        userClient.from("tasks").select("id").gte("completed_at", currentFrom).lt("completed_at", currentTo).limit(limit),
+        userClient.from("tasks").select("id").gte("completed_at", previousFrom).lt("completed_at", currentFrom).limit(limit),
+      ]);
+      if ([currentCreated, previousCreated, currentCompleted, previousCompleted].some((result) => result.error)) {
+        throw new Error("Task period comparison could not be loaded.");
+      }
+      period.tasks_created = currentCreated.data?.length ?? 0;
+      previous.tasks_created = previousCreated.data?.length ?? 0;
+      period.tasks_completed = currentCompleted.data?.length ?? 0;
+      previous.tasks_completed = previousCompleted.data?.length ?? 0;
+      mayBeTruncated ||= [currentCreated, previousCreated, currentCompleted, previousCompleted].some((result) => (result.data?.length ?? 0) === limit);
+    }
+    if (canProjects) {
+      const [currentProjects, previousProjects] = await Promise.all([
+        userClient.from("projects").select("id").gte("created_at", currentFrom).lt("created_at", currentTo).limit(limit),
+        userClient.from("projects").select("id").gte("created_at", previousFrom).lt("created_at", currentFrom).limit(limit),
+      ]);
+      if (currentProjects.error || previousProjects.error) throw new Error("Project period comparison could not be loaded.");
+      period.projects_created = currentProjects.data?.length ?? 0;
+      previous.projects_created = previousProjects.data?.length ?? 0;
+      mayBeTruncated ||= (currentProjects.data?.length ?? 0) === limit || (previousProjects.data?.length ?? 0) === limit;
+    }
+    if (canSales) {
+      const [currentOpportunities, previousOpportunities, currentActivities, previousActivities] = await Promise.all([
+        userClient.from("sales_opportunities").select("id").gte("created_at", currentFrom).lt("created_at", currentTo).limit(limit),
+        userClient.from("sales_opportunities").select("id").gte("created_at", previousFrom).lt("created_at", currentFrom).limit(limit),
+        userClient.from("sales_activities").select("activity_type").gte("occurred_at", currentFrom).lt("occurred_at", currentTo).limit(limit),
+        userClient.from("sales_activities").select("activity_type").gte("occurred_at", previousFrom).lt("occurred_at", currentFrom).limit(limit),
+      ]);
+      if ([currentOpportunities, previousOpportunities, currentActivities, previousActivities].some((result) => result.error)) {
+        throw new Error("Sales period comparison could not be loaded.");
+      }
+      period.opportunities_created = currentOpportunities.data?.length ?? 0;
+      previous.opportunities_created = previousOpportunities.data?.length ?? 0;
+      const currentRows = currentActivities.data ?? [];
+      const previousRows = previousActivities.data ?? [];
+      period.sales_activities = currentRows.length;
+      previous.sales_activities = previousRows.length;
+      for (const row of currentRows) {
+        const type = String(row.activity_type ?? "unknown");
+        period.sales_activity_types[type] = (period.sales_activity_types[type] ?? 0) + 1;
+      }
+      for (const row of previousRows) {
+        const type = String(row.activity_type ?? "unknown");
+        previous.sales_activity_types[type] = (previous.sales_activity_types[type] ?? 0) + 1;
+      }
+      mayBeTruncated ||= [currentOpportunities, previousOpportunities, currentActivities, previousActivities].some((result) => (result.data?.length ?? 0) === limit);
+    }
+    const delta = (current: number, prior: number) => ({
+      current,
+      previous: prior,
+      change: current - prior,
+      change_percent: prior > 0 ? Math.round(((current - prior) / prior) * 10000) / 100 : null,
+    });
+    return {
+      period_days: days,
+      current_window: { from: currentFrom, to: currentTo },
+      previous_window: { from: previousFrom, to: currentFrom },
+      metrics: {
+        tasks_created: delta(period.tasks_created, previous.tasks_created),
+        tasks_completed: delta(period.tasks_completed, previous.tasks_completed),
+        projects_created: delta(period.projects_created, previous.projects_created),
+        opportunities_created: delta(period.opportunities_created, previous.opportunities_created),
+        sales_activities: delta(period.sales_activities, previous.sales_activities),
+        sales_activity_types: { current: period.sales_activity_types, previous: previous.sales_activity_types },
+      },
+      available_modules: [
+        ...(canTasks ? ["tasks"] : []),
+        ...(canProjects ? ["projects"] : []),
+        ...(canSales ? ["sales"] : []),
+      ],
+      may_be_truncated: mayBeTruncated,
+      methodology: "Compares timestamped creation/completion/activity events in two equal windows. It does not reconstruct historical status snapshots or infer causes. Percentage change is null when the previous period is zero.",
+      privacy: "Aggregate counts only; no task, project, client, opportunity, or employee identities are returned.",
+    };
+  }
+  if (key === "sales.opportunities.discover") {
+    await requirePermission(userClient, "sales.view");
+    await requirePermission(userClient, "clients.view");
+    const recentDays = Number(input.recent_client_days ?? 90);
+    const limit = Number(input.limit ?? 50);
+    const since = new Date(Date.now() - recentDays * 86400000).toISOString();
+    const [clientResult, opportunityResult] = await Promise.all([
+      userClient.from("clients")
+        .select("id,full_name,company_name,status,source,created_at")
+        .eq("is_archived", false)
+        .gte("created_at", since)
+        .order("created_at", { ascending: false })
+        .limit(1000)
+        .abortSignal(AbortSignal.timeout(TOOL_QUERY_TIMEOUT_MS)),
+      userClient.from("sales_opportunities")
+        .select("client_id")
+        .not("stage", "in", "(won,lost)")
+        .limit(5000)
+        .abortSignal(AbortSignal.timeout(TOOL_QUERY_TIMEOUT_MS)),
+    ]);
+    if (clientResult.error || opportunityResult.error) {
+      throw new Error("Potential sales opportunity discovery could not be loaded.");
+    }
+    if ((opportunityResult.data?.length ?? 0) >= 5000) {
+      throw new Error("Sales opportunity scan reached its safety limit; discovery was stopped to avoid false matches.");
+    }
+    const clients = clientResult.data ?? [];
+    const openClientIds = new Set((opportunityResult.data ?? []).map((row) => String(row.client_id)));
+    const candidates = clients
+      .filter((client) => !openClientIds.has(String(client.id)))
+      .slice(0, limit)
+      .map((client) => ({
+        client_name: client.full_name,
+        company_name: client.company_name,
+        status: client.status,
+        source: client.source,
+        client_created_at: client.created_at,
+        reason: "No currently open sales opportunity is visible for this client.",
+        recommendation: "Review the client's fit and recent interaction before creating a sales opportunity.",
+      }));
+    return {
+      recent_client_days: recentDays,
+      candidates,
+      candidate_count_returned: candidates.length,
+      scanned_clients: clients.length,
+      may_be_truncated: clients.length === 1000 || candidates.length === limit,
+      actions_taken: false,
+      methodology: "Candidates are recent, non-archived clients with no open sales opportunity visible under the caller's RLS. This is a review list, not a confirmed lead or automatically created opportunity.",
+      privacy: "Client names, company names, status, source, and creation date only. No contact details or notes are returned.",
+    };
+  }
   if (key === "goals.review") {
     await requirePermission(userClient, "targets.view");
     const periodType = typeof input.period_type === "string" ? input.period_type.trim() : "monthly";
