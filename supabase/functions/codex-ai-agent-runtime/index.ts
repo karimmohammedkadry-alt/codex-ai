@@ -1440,11 +1440,19 @@ async function executeTool(
     if (employeeBreakdownError || !isObject(employeeBreakdown)) {
       throw new Error("Employee workload breakdown could not be loaded.");
     }
+    const rawEmployeeWorkloads = Array.isArray(employeeBreakdown.employee_workloads)
+      ? employeeBreakdown.employee_workloads.filter(isObject)
+      : [];
+    const employeeWorkloads = rawEmployeeWorkloads.map((employee) => {
+      const attentionFlags: string[] = [];
+      if (Number(employee.overdue_open_tasks ?? 0) > 0) attentionFlags.push("overdue_tasks");
+      if (Number(employee.urgent_open_tasks ?? 0) > 0) attentionFlags.push("urgent_tasks");
+      if (Number(employee.due_soon_open_tasks ?? 0) >= 3) attentionFlags.push("multiple_due_soon_tasks");
+      return { ...employee, attention_flags: attentionFlags };
+    });
     return {
       count: rows.length,
-      employee_workloads: Array.isArray(employeeBreakdown.employee_workloads)
-        ? employeeBreakdown.employee_workloads
-        : [],
+      employee_workloads: employeeWorkloads,
       employees_returned: Number(employeeBreakdown.employees_returned ?? 0),
       employees_total: Number(employeeBreakdown.employees_total ?? 0),
       employees_may_be_truncated: employeeBreakdown.may_be_truncated === true,
@@ -1467,8 +1475,8 @@ async function executeTool(
         tasks_with_estimates: tasksWithEstimate,
         tasks_with_actual_time: tasksWithActual,
       },
-      scope: "Team-wide task data is available only when the caller has both tasks.view and tasks.manage_team.",
-      privacy: "Aggregate counts and time totals only. No employee identities, task titles, or descriptions are returned.",
+      scope: "Team-wide workload breakdown is available only when the caller has both tasks.view and tasks.manage_team; the database RPC rechecks both permissions.",
+      privacy: "Employee names, departments, job titles, and task workload counts are visible only to authorized Managers and Owners. Employee IDs, contact details, task titles, and descriptions are never returned.",
     };
   }
   if (key === "team.performance") {
